@@ -95,12 +95,12 @@ function Choice({
   );
 }
 
-function Pill({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+function Pill({ selected, onClick, children, small }: { selected: boolean; onClick: () => void; children: React.ReactNode; small?: boolean }) {
   return (
     <motion.button
       type="button" onClick={onClick} whileTap={{ scale: 0.95 }} transition={spring}
       style={{
-        padding: "12px 18px", borderRadius: 999, fontSize: 15, fontWeight: 600, cursor: "pointer",
+        padding: small ? "9px 13px" : "12px 18px", borderRadius: 999, fontSize: small ? 14 : 15, fontWeight: 600, cursor: "pointer",
         backgroundColor: selected ? NAVY : SURFACE, color: selected ? "#FAF8F5" : MUTED,
         border: `1.5px solid ${selected ? NAVY : BORDER}`, transition: "background-color .2s, color .2s, border-color .2s",
       }}
@@ -298,12 +298,12 @@ export default function FitForm({ token }: { token?: string }) {
   ];
   const groups = (list: { title: string; icon: string; options: string[] }[], k: "highlights" | "concerns", none: string) => (<>
     {list.map((g) => (
-      <div key={g.title} style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "16px 16px 18px", marginBottom: 14 }}>
+      <div key={g.title} style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "14px 14px 16px", marginBottom: 12 }}>
         <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
           <Icon name={g.icon} size={20} color={NAVY} />
           <p style={{ fontSize: 15, fontWeight: 700, color: NAVY, margin: 0 }}>{g.title}</p>
         </div>
-        <div className="flex gap-2 flex-wrap">{g.options.map((x) => <Pill key={x} selected={a[k].includes(x)} onClick={() => toggle(k, x)}>{x}</Pill>)}</div>
+        <div className="flex gap-2 flex-wrap">{g.options.map((x) => <Pill small key={x} selected={a[k].includes(x)} onClick={() => toggle(k, x)}>{x}</Pill>)}</div>
       </div>
     ))}
     <div style={{ margin: "4px 0 24px" }}><Pill selected={a[k].includes(none)} onClick={() => toggle(k, none)}>{none}</Pill></div>
