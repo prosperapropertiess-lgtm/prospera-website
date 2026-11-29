@@ -25,7 +25,7 @@ export async function notifyFitSubmitted(callId: string, landlordName: string): 
     const { data: call } = await getSupabaseAdmin().from("discovery_calls").select("*").eq("id", callId).single();
     const rows = Object.entries(call ?? {})
       .filter(([k, v]) => !SKIP.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length))
-      .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#666;vertical-align:top;">${esc(label(k))}</td><td style="padding:4px 0;">${esc(Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v))}</td></tr>`)
+      .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#666;vertical-align:top;">${esc(label(k))}</td><td style="padding:4px 0;">${esc(Array.isArray(v) ? (v.filter((x) => !String(x).startsWith("None of these (")).join(", ") || "None") : typeof v === "object" ? JSON.stringify(v) : String(v))}</td></tr>`)
       .join("");
 
     const resend = new Resend(process.env.RESEND_API_KEY);

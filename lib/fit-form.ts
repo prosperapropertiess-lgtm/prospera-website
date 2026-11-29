@@ -24,14 +24,15 @@ export const LAUNDRY = ["In the unit", "Shared", "None"] as const;
 export const AIR = ["Central air", "Window or wall units", "None"] as const;
 export const PARKING = ["0", "1", "2", "3+"] as const;
 
-export const NONE_OF_THESE = "None of these";
+/** Each group has its own "None of these"; it's saved as e.g. "None of these (Inside the home)". */
+export const noneFor = (group: string) => `None of these (${group})`;
+export const isNone = (v: string) => v.startsWith("None of these (");
 export const HIGHLIGHT_GROUPS: { title: string; icon: string; options: string[] }[] = [
   { title: "Inside the home", icon: "chair", options: ["Updated kitchen", "Updated bathroom", "Newer appliances", "Finished basement", "Lots of light", "Lots of storage"] },
   { title: "Outside the home", icon: "yard", options: ["Fenced yard", "Big yard", "Deck or patio", "Garage", "Private entrance"] },
   { title: "Living there", icon: "location_city", options: ["Quiet street", "Close to shopping", "Close to a bus route", "Near parks or trails", "Easy highway access", "Near a school, hospital or university"] },
 ];
 
-export const NOTHING = "Nothing I can think of";
 export const CONCERN_GROUPS: { title: string; icon: string; options: string[] }[] = [
   { title: "Inside the home", icon: "chair", options: ["Older kitchen or bathroom", "Older appliances", "Small bedrooms", "Drafty or old windows", "Needs paint or flooring", "Had pests before"] },
   { title: "Outside the home", icon: "yard", options: ["Small or no yard", "Yard needs work", "Shared driveway", "Street parking only"] },
@@ -62,7 +63,12 @@ export const OCCUPANCY = [
   { label: "It's empty", icon: "door_open" },
   { label: "Someone lives there now", icon: "person" },
 ] as const;
-export const NEEDED_BY = ["Within a month", "1 to 2 months", "2 to 3 months", "Not sure yet"] as const;
+/** The 1st of each of the next 3 months, from today, so the options never go stale. */
+export function neededByOptions(now = new Date()): string[] {
+  return [1, 2, 3].map((n) => new Date(now.getFullYear(), now.getMonth() + n, 1)
+    .toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" }))
+    .concat("Not sure yet");
+}
 export const SERVICES = ["Full management", "Just find me a tenant", "Not sure yet"] as const;
 export const TIMELINES = ["As soon as possible", "Within a month", "Just looking"] as const;
 

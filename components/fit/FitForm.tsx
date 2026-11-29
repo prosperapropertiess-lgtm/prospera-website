@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import BalloonBurst from "@/components/fit/BalloonBurst";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHT_GROUPS, NONE_OF_THESE, CONCERN_GROUPS, NOTHING,
-  RENT_SOURCE, LAST_RENTED, RENT_FLEXIBILITY, UPDATES, RENTED_BEFORE, OCCUPANCY, NEEDED_BY, SERVICES, TIMELINES,
+  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHT_GROUPS, CONCERN_GROUPS, noneFor, isNone,
+  RENT_SOURCE, LAST_RENTED, RENT_FLEXIBILITY, UPDATES, RENTED_BEFORE, OCCUPANCY, neededByOptions, SERVICES, TIMELINES,
 } from "@/lib/fit-form";
 
 const BG = "#F7F5F2";
@@ -133,7 +133,13 @@ function AnimatedCheck() {
   );
 }
 
-const DRAFT_KEY = "prospera_fit_draft_v3";
+type Group = { title: string; icon: string; options: string[] };
+// Each box needs a tap: at least one option, or its "None of these".
+const everyGroupAnswered = (groups: Group[], picked: string[]) =>
+  groups.every((g) => picked.includes(noneFor(g.title)) || g.options.some((o) => picked.includes(o)));
+const listPicks = (picked: string[], note: string) => [...picked.filter((x) => !isNone(x)), note.trim()].filter(Boolean).join(", ") || "None";
+
+const DRAFT_KEY = "prospera_fit_draft_v4";
 
 export default function FitForm({ token }: { token?: string }) {
   const [state, setState] = useState<"loading" | "form" | "done" | "missing">(token ? "loading" : "form");
@@ -180,8 +186,8 @@ export default function FitForm({ token }: { token?: string }) {
   const steps = useMemo(() => [
     { key: "you", valid: !!a.name.trim() && (!!token || /\S+@\S+\.\S+/.test(a.email)) && !!a.address.trim() && !!a.city },
     { key: "place", valid: !!a.laundry && !!a.air && !!a.parking },
-    { key: "good", valid: a.highlights.length > 0 || !!a.highlightsNote.trim() },
-    { key: "bad", valid: a.concerns.length > 0 || !!a.concernsNote.trim() },
+    { key: "good", valid: everyGroupAnswered(HIGHLIGHT_GROUPS, a.highlights) },
+    { key: "bad", valid: everyGroupAnswered(CONCERN_GROUPS, a.concerns) },
     { key: "rent", valid: !!a.rentRange && !!a.rentSource && (!rented || !!a.lastRented) && !!a.rentFlex },
     { key: "updates", valid: !!a.updates },
     { key: "now", valid: a.occupancy === "It's empty" ? !!a.condition : a.occupancy === "Someone lives there now" ? !!a.neededBy : false },
@@ -252,16 +258,13 @@ export default function FitForm({ token }: { token?: string }) {
         {showBalloons && <BalloonBurst />}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ maxWidth: 460, textAlign: "center" }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}><AnimatedCheck /></div>
-          <h1 style={{ fontFamily: "var(--font-cormorant)", fontSize: 36, fontWeight: 700, color: NAVY, margin: "0 0 12px" }}>Got it, thank you.</h1>
-          <p style={{ fontSize: 17, color: MUTED, lineHeight: 1.7, margin: "0 0 28px" }}>
-            Ebin will look over your details personally and email you the next steps.
-          </p>
+          <h1 style={{ fontFamily: "var(--font-cormorant)", fontSize: 36, fontWeight: 700, color: NAVY, margin: "0 0 24px" }}>Got it, thank you.</h1>
           <motion.ol initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.1, delayChildren: 0.4 } } }}
             style={{ listStyle: "none", margin: 0, textAlign: "left", backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "8px 20px" }}>
-            {[["Ebin reviews your property", "Usually within one business day"], ["You get an email", "Either way, with clear next steps"], ["We take it from there", "Agreement, listing, tenant search"]].map(([t, s], i) => (
+            {["We review your property", "You get a call from us", "We get your home rented"].map((t, i) => (
               <motion.li key={t} variants={{ hidden: { opacity: 0, x: -12 }, show: { opacity: 1, x: 0 } }} className="flex gap-4 items-center" style={{ padding: "14px 0", borderBottom: i < 2 ? `1px solid ${BORDER}` : "none" }}>
                 <span style={{ width: 30, height: 30, borderRadius: "50%", backgroundColor: "#F0EDE8", color: NAVY, fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
-                <span><span style={{ display: "block", fontWeight: 600, color: TEXT, fontSize: 15 }}>{t}</span><span style={{ fontSize: 13.5, color: MUTED }}>{s}</span></span>
+                <span style={{ fontWeight: 600, color: TEXT, fontSize: 16 }}>{t}</span>
               </motion.li>
             ))}
           </motion.ol>
@@ -271,12 +274,13 @@ export default function FitForm({ token }: { token?: string }) {
   }
 
   const first = a.name.trim().split(" ")[0];
-  const toggle = (k: "highlights" | "concerns", v: string) => setA((p) => {
+  // Within one box, "None of these" and the real options cancel each other out.
+  const toggle = (k: "highlights" | "concerns", g: Group, v: string) => setA((p) => {
     const cur = p[k];
-    const none = k === "concerns" ? NOTHING : NONE_OF_THESE; // picking it clears the rest, and vice versa
-    if (v === none) return { ...p, [k]: cur.includes(v) ? [] : [v] };
-    const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== none), v];
-    return { ...p, [k]: next };
+    const none = noneFor(g.title);
+    if (cur.includes(v)) return { ...p, [k]: cur.filter((x) => x !== v) };
+    const cleared = v === none ? cur.filter((x) => !g.options.includes(x)) : cur.filter((x) => x !== none);
+    return { ...p, [k]: [...cleared, v] };
   });
   const pills = (opts: readonly string[], value: string, k: keyof Answers) => (
     <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{opts.map((x) => <Pill key={x} selected={value === x} onClick={() => set(k, x as never)}>{x}</Pill>)}</div>
@@ -289,24 +293,27 @@ export default function FitForm({ token }: { token?: string }) {
   const summary: [string, string][] = [
     ["Property", `${a.address}${a.city ? `, ${a.city}` : ""}`],
     ["The place", `Laundry: ${a.laundry.toLowerCase()}. AC: ${a.air.toLowerCase()}. Parking: ${a.parking}`],
-    ["The good", [...a.highlights, a.highlightsNote.trim()].filter(Boolean).join(", ")],
-    ["The not so good", [...a.concerns, a.concernsNote.trim()].filter(Boolean).join(", ")],
+    ["The good", listPicks(a.highlights, a.highlightsNote)],
+    ["The not so good", listPicks(a.concerns, a.concernsNote)],
     ["Rent", `${a.rentRange}. ${a.rentSource}${rented ? ` (${a.lastRented.toLowerCase()})` : ""}. ${a.rentFlex}`],
     ["Updates", a.updates],
     ["Right now", a.occupancy === "It's empty" ? `Empty. Move-in ready: ${a.condition.toLowerCase()}` : `Occupied. New tenant needed: ${a.neededBy.toLowerCase()}`],
     ["Rented before", a.rentedBefore],
   ];
-  const groups = (list: { title: string; icon: string; options: string[] }[], k: "highlights" | "concerns", none: string) => (<>
+  const groups = (list: Group[], k: "highlights" | "concerns") => (<>
     {list.map((g) => (
       <div key={g.title} style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "14px 14px 16px", marginBottom: 12 }}>
         <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
           <Icon name={g.icon} size={20} color={NAVY} />
           <p style={{ fontSize: 15, fontWeight: 700, color: NAVY, margin: 0 }}>{g.title}</p>
         </div>
-        <div className="flex gap-2 flex-wrap">{g.options.map((x) => <Pill small key={x} selected={a[k].includes(x)} onClick={() => toggle(k, x)}>{x}</Pill>)}</div>
+        <div className="flex gap-2 flex-wrap">
+          {g.options.map((x) => <Pill small key={x} selected={a[k].includes(x)} onClick={() => toggle(k, g, x)}>{x}</Pill>)}
+          <Pill small selected={a[k].includes(noneFor(g.title))} onClick={() => toggle(k, g, noneFor(g.title))}>None of these</Pill>
+        </div>
       </div>
     ))}
-    <div style={{ margin: "4px 0 24px" }}><Pill selected={a[k].includes(none)} onClick={() => toggle(k, none)}>{none}</Pill></div>
+    <div style={{ height: 12 }} />
   </>);
   // One-question screens move on by themselves, after a beat so the tap registers.
   const pickAndGo = <K extends keyof Answers>(k: K, v: Answers[K]) => {
@@ -336,13 +343,13 @@ export default function FitForm({ token }: { token?: string }) {
       {pills(PARKING, a.parking, "parking")}
     </>),
     good: (<>
-      <Question title="What's good about it?" sub="Tap everything that fits." />
-      {groups(HIGHLIGHT_GROUPS, "highlights", NONE_OF_THESE)}
+      <Question title="What's good about it?" sub="Tap everything that fits, or None of these." />
+      {groups(HIGHLIGHT_GROUPS, "highlights")}
       {note("Anything else? (optional)", a.highlightsNote, "highlightsNote")}
     </>),
     bad: (<>
-      <Question title="What's not so good?" sub="Every place has something. Tap anything that fits." />
-      {groups(CONCERN_GROUPS, "concerns", NOTHING)}
+      <Question title="What's not so good?" sub="Every place has something. Tap what fits, or None of these." />
+      {groups(CONCERN_GROUPS, "concerns")}
       {note("Anything else? (optional)", a.concernsNote, "concernsNote")}
     </>),
     rent: (<>
@@ -388,7 +395,7 @@ export default function FitForm({ token }: { token?: string }) {
         {a.occupancy === "Someone lives there now" && (
           <motion.div key="occupied" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} style={{ overflow: "hidden" }}>
             <Label>When do you need a new tenant in?</Label>
-            {pills(NEEDED_BY, a.neededBy, "neededBy")}
+            {pills(neededByOptions(), a.neededBy, "neededBy")}
           </motion.div>
         )}
       </AnimatePresence>
