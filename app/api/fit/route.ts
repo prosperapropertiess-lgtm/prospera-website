@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { notifyFitSubmitted } from "@/lib/fit-notify";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { rateLimit } from "@/lib/rate-limit";
-import { FIT_WRITABLE_FIELDS, cityFromArea } from "@/lib/fit-form";
+import { FIT_WRITABLE_FIELDS, cleanFitValue } from "@/lib/fit-form";
 
 // Evergreen entry point: anyone can submit, each submission becomes its own discovery row.
 export async function POST(req: NextRequest) {
@@ -24,11 +24,8 @@ export async function POST(req: NextRequest) {
   const row: Record<string, unknown> = {};
   for (const f of FIT_WRITABLE_FIELDS) {
     if (!(f in body)) continue;
-    const v = body[f];
-    row[f] = typeof v === "string" ? v.trim().slice(0, 2000) || null : v;
+    row[f] = cleanFitValue(body[f]);
   }
-  if (typeof row.area === "string" && !row.property_city) row.property_city = cityFromArea(row.area) || null;
-  if (row.address_disclosed === false) row.property_address = null;
 
   const now = new Date().toISOString();
   const db = getSupabaseAdmin();

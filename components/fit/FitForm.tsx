@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BalloonBurst from "@/components/fit/BalloonBurst";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AREAS, RENT_RANGES, RENT_BASIS, RENT_FLEXIBILITY, MAINTENANCE_LEVELS, CONDITIONS,
-  PROPERTY_TYPES, OCCUPANCY, SERVICES, INVOLVEMENT, TIMELINES, cityFromArea,
+  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHTS, CONCERNS, RENT_FLEXIBILITY,
+  UPDATES, REPLY_SPEED, REPAIRS, PREP, RENTED_BEFORE, OCCUPANCY, SERVICES, TIMELINES,
 } from "@/lib/fit-form";
 
 const BG = "#F7F5F2";
@@ -17,35 +17,22 @@ const ACCENT = "#8B2030";
 
 interface Answers {
   name: string; email: string; phone: string; numProps: string;
-  area: string; share: "" | "yes" | "no"; address: string;
-  propType: string; beds: number; baths: number; occupancy: string;
-  condition: string; maintenance: string; notes: string;
-  rentRange: string; rentBasis: string; rentFlex: string;
-  service: string; involvement: string; timeline: string;
+  address: string; city: string;
+  condition: string; laundry: string; air: string; parking: string;
+  highlights: string[]; highlightsNote: string; concerns: string[]; concernsNote: string;
+  rentRange: string; rentFlex: string;
+  updates: string; reply: string; repairs: string; prep: string;
+  rentedBefore: string; pastNote: string; occupancy: string;
+  service: string; timeline: string; notes: string;
 }
 
 const BLANK: Answers = {
-  name: "", email: "", phone: "", numProps: "", area: "", share: "", address: "",
-  propType: "", beds: 2, baths: 1, occupancy: "", condition: "", maintenance: "", notes: "",
-  rentRange: "", rentBasis: "", rentFlex: "", service: "", involvement: "", timeline: "",
+  name: "", email: "", phone: "", numProps: "", address: "", city: "",
+  condition: "", laundry: "", air: "", parking: "",
+  highlights: [], highlightsNote: "", concerns: [], concernsNote: "",
+  rentRange: "", rentFlex: "", updates: "", reply: "", repairs: "", prep: "",
+  rentedBefore: "", pastNote: "", occupancy: "", service: "", timeline: "", notes: "",
 };
-
-const AREA_HINTS: Record<string, string> = {
-  "London: North": "Masonville, Medway, Stoneybrook",
-  "London: East": "Argyle, Hamilton Rd, Old East",
-  "London: South": "Wortley, Southcrest, White Oaks",
-  "London: West": "Byron, Oakridge, Westmount",
-  "London: Downtown / Old East": "The core, Wortley, SoHo",
-};
-const CONDITION_HINTS: Record<string, string> = {
-  "Excellent": "Could list it tomorrow",
-  "Good": "Clean, minor touch-ups at most",
-  "Needs some work": "Paint, flooring or small repairs first",
-  "Needs major repairs": "Real work before anyone moves in",
-};
-const MAINT_ICONS = ["auto_awesome", "verified", "handyman", "warning"];
-const FLEX_ICONS = ["lock", "tune", "bolt", "forum"];
-const CONDITION_ICONS = ["star", "thumb_up", "construction", "build"];
 
 const spring = { type: "spring" as const, stiffness: 380, damping: 30 };
 
@@ -121,26 +108,6 @@ function Pill({ selected, onClick, children }: { selected: boolean; onClick: () 
   );
 }
 
-function Stepper({ label, value, onChange, min, max, step = 1 }: { label: string; value: number; onChange: (n: number) => void; min: number; max: number; step?: number }) {
-  const btn = (disabled: boolean): React.CSSProperties => ({
-    width: 44, height: 44, borderRadius: "50%", border: `1.5px solid ${BORDER}`, backgroundColor: SURFACE,
-    display: "flex", alignItems: "center", justifyContent: "center", opacity: disabled ? 0.35 : 1, cursor: disabled ? "default" : "pointer",
-  });
-  return (
-    <div style={{ flex: 1, backgroundColor: SURFACE, border: `1.5px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px" }}>
-      <p style={{ fontSize: 13, color: MUTED, margin: "0 0 8px", fontWeight: 600 }}>{label}</p>
-      <div className="flex items-center justify-between">
-        <motion.button type="button" whileTap={{ scale: 0.88 }} style={btn(value <= min)} onClick={() => value > min && onChange(value - step)} aria-label={`Fewer ${label}`}><Icon name="remove" size={20} color={NAVY} /></motion.button>
-        <AnimatePresence mode="popLayout">
-          <motion.span key={value} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.15 }}
-            style={{ fontSize: 28, fontWeight: 700, color: NAVY, minWidth: 40, textAlign: "center" }}>{value}</motion.span>
-        </AnimatePresence>
-        <motion.button type="button" whileTap={{ scale: 0.88 }} style={btn(value >= max)} onClick={() => value < max && onChange(value + step)} aria-label={`More ${label}`}><Icon name="add" size={20} color={NAVY} /></motion.button>
-      </div>
-    </div>
-  );
-}
-
 const inputStyle: React.CSSProperties = {
   width: "100%", padding: "16px 18px", borderRadius: 14, fontSize: 17, outline: "none",
   border: `1.5px solid ${BORDER}`, backgroundColor: SURFACE, color: TEXT, transition: "border-color .2s, box-shadow .2s",
@@ -166,7 +133,7 @@ function AnimatedCheck() {
   );
 }
 
-const DRAFT_KEY = "prospera_fit_draft_v1";
+const DRAFT_KEY = "prospera_fit_draft_v2";
 
 export default function FitForm({ token }: { token?: string }) {
   const [state, setState] = useState<"loading" | "form" | "done" | "missing">(token ? "loading" : "form");
@@ -178,7 +145,6 @@ export default function FitForm({ token }: { token?: string }) {
   const [error, setError] = useState("");
   const [showBalloons, setShowBalloons] = useState(false);
   const [celebrate, setCelebrate] = useState(false); // only after a fresh submit, not on a revisit
-  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftKey = `${DRAFT_KEY}:${token ?? "open"}`;
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((p) => ({ ...p, [k]: v }));
@@ -193,7 +159,7 @@ export default function FitForm({ token }: { token?: string }) {
       .then(async (r) => {
         if (!r.ok) return setState("missing");
         const d = await r.json();
-        setA((p) => ({ ...p, name: p.name || d.name || "", phone: p.phone || d.phone || "" }));
+        setA((p) => ({ ...p, name: p.name || d.name || "", phone: p.phone || d.phone || "", address: p.address || d.address || "" }));
         setState(d.submitted ? "done" : "form");
       })
       .catch(() => setState("missing"));
@@ -211,14 +177,14 @@ export default function FitForm({ token }: { token?: string }) {
   }, [state, celebrate]);
 
   const steps = useMemo(() => [
-    { key: "you", valid: !!a.name.trim() && (!!token || /\S+@\S+\.\S+/.test(a.email)) },
-    { key: "area", valid: !!a.area },
-    { key: "address", valid: a.share === "no" || (a.share === "yes" && !!a.address.trim()) },
-    { key: "property", valid: !!a.propType && !!a.occupancy },
-    { key: "condition", valid: !!a.condition },
-    { key: "care", valid: !!a.maintenance },
-    { key: "rent", valid: !!a.rentRange && !!a.rentBasis },
-    { key: "flex", valid: !!a.rentFlex },
+    { key: "you", valid: !!a.name.trim() && (!!token || /\S+@\S+\.\S+/.test(a.email)) && !!a.address.trim() && !!a.city },
+    { key: "place", valid: !!a.condition && !!a.laundry && !!a.air && !!a.parking },
+    { key: "love", valid: a.highlights.length > 0 || !!a.highlightsNote.trim() },
+    { key: "watch", valid: a.concerns.length > 0 || !!a.concernsNote.trim() },
+    { key: "rent", valid: !!a.rentRange && !!a.rentFlex },
+    { key: "touch", valid: !!a.updates && !!a.reply },
+    { key: "repairs", valid: !!a.repairs && !!a.prep },
+    { key: "history", valid: !!a.rentedBefore && !!a.occupancy },
     { key: "want", valid: true },
     { key: "review", valid: true },
   ], [a, token]);
@@ -228,18 +194,10 @@ export default function FitForm({ token }: { token?: string }) {
   const minsLeft = Math.max(1, Math.ceil(((last - step) * 20) / 60));
 
   function go(n: number) {
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
     setDir(n > step ? 1 : -1);
     setStep(Math.max(0, Math.min(last, n)));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  // Single-choice screens move on by themselves, after a beat so the selection registers
-  function pickAndAdvance<K extends keyof Answers>(k: K, v: Answers[K]) {
-    set(k, v);
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => { setDir(1); setStep((s) => Math.min(last, s + 1)); window.scrollTo({ top: 0, behavior: "smooth" }); }, 380);
-  }
-
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Enter" && !(e.target instanceof HTMLTextAreaElement) && steps[step].valid && step < last) { e.preventDefault(); go(step + 1); }
@@ -259,14 +217,14 @@ export default function FitForm({ token }: { token?: string }) {
         body: JSON.stringify({
           landlord_name: a.name, landlord_email: a.email, website, landlord_phone: a.phone,
           num_properties_owned: a.numProps ? Number(a.numProps) : null,
-          area: a.area, property_city: cityFromArea(a.area),
-          address_disclosed: a.share === "yes", property_address: a.share === "yes" ? a.address : null,
-          property_type: a.propType, bedrooms: a.beds, bathrooms: a.baths, occupancy_status: a.occupancy,
-          property_condition: a.condition, maintenance_level: a.maintenance, condition_notes: a.notes,
-          rent_expectation: a.rentRange, rent_basis: a.rentBasis, rent_flexibility: a.rentFlex,
-          approx_monthly_rent: range?.mid ?? null,
-          service_type: a.service === "Not sure yet" ? "" : a.service,
-          involvement_level: a.involvement, timeline: a.timeline,
+          property_address: a.address, property_city: a.city === "Somewhere else" ? "" : a.city,
+          property_condition: a.condition, laundry: a.laundry, air_conditioning: a.air, parking_spots: a.parking,
+          highlights: a.highlights, highlights_note: a.highlightsNote, concerns: a.concerns, concerns_note: a.concernsNote,
+          rent_expectation: a.rentRange, rent_flexibility: a.rentFlex, approx_monthly_rent: range?.mid ?? null,
+          update_frequency: a.updates, reply_speed: a.reply, repair_approval: a.repairs, prep_willingness: a.prep,
+          rented_before: a.rentedBefore, past_manager_note: a.rentedBefore === "Yes, with another company" ? a.pastNote : "",
+          occupancy_status: a.occupancy,
+          service_type: a.service === "Not sure yet" ? "" : a.service, timeline: a.timeline, condition_notes: a.notes,
         }),
       });
       if (res.ok) { try { localStorage.removeItem(draftKey); } catch {} setCelebrate(true); setState("done"); }
@@ -310,58 +268,63 @@ export default function FitForm({ token }: { token?: string }) {
   }
 
   const first = a.name.trim().split(" ")[0];
+  const toggle = (k: "highlights" | "concerns", v: string) => setA((p) => {
+    const cur = p[k];
+    if (k === "concerns" && v === "Nothing I know of") return { ...p, concerns: cur.includes(v) ? [] : [v] };
+    const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== "Nothing I know of"), v];
+    return { ...p, [k]: next };
+  });
+  const pills = (opts: readonly string[], value: string, k: keyof Answers) => (
+    <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{opts.map((x) => <Pill key={x} selected={value === x} onClick={() => set(k, x as never)}>{x}</Pill>)}</div>
+  );
+  const note = (label: string, value: string, k: "highlightsNote" | "concernsNote" | "pastNote" | "notes") => (<>
+    <Label>{label}</Label>
+    <textarea rows={3} value={value} onChange={(e) => set(k, e.target.value)} style={{ ...inputStyle, resize: "vertical" }} />
+  </>);
+
   const summary: [string, string][] = [
-    ["Area", a.area], ["Address", a.share === "yes" ? a.address : "Not shared yet"],
-    ["Property", `${a.propType}, ${a.beds} bd / ${a.baths} ba, ${a.occupancy.toLowerCase()}`],
-    ["Condition", `${a.condition}. ${a.maintenance}`],
-    ["Rent", `${a.rentRange} (${a.rentBasis.toLowerCase()}); ${a.rentFlex.toLowerCase()}`],
+    ["Property", `${a.address}${a.city ? `, ${a.city}` : ""}`],
+    ["The place", `${a.condition}. Laundry: ${a.laundry.toLowerCase()}. AC: ${a.air.toLowerCase()}. Parking: ${a.parking}`],
+    ["Renters will like", [...a.highlights, a.highlightsNote.trim()].filter(Boolean).join(", ")],
+    ["Renters might ask about", [...a.concerns, a.concernsNote.trim()].filter(Boolean).join(", ")],
+    ["Rent", `${a.rentRange}. ${a.rentFlex}`],
+    ["Updates", `${a.updates}. Replies: ${a.reply.toLowerCase()}`],
+    ["Repairs", `${a.repairs}. Before renting: ${a.prep.toLowerCase()}`],
+    ["Rented before", a.rentedBefore],
   ];
 
   const body: Record<string, React.ReactNode> = {
     you: (<>
-      <Question title="Let's start with you" sub="About 3 minutes. No wrong answers, we just want to see if we're the right match." />
+      <Question title="Let's start with you" sub="About 3 minutes. No wrong answers. We just want to see if we're a good match." />
       <Input label="Your name" value={a.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" autoFocus />
       {!token && <Input label="Email" type="email" inputMode="email" value={a.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />}
       <Input label="Phone (optional)" inputMode="tel" value={a.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" />
-      <Input label="How many rental properties do you own? (optional)" inputMode="numeric" value={a.numProps} onChange={(e) => set("numProps", e.target.value.replace(/\D/g, ""))} />
+      <Input label="Property address" value={a.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" />
+      <Label>City</Label>
+      {pills(CITIES, a.city, "city")}
+      <Input label="How many rentals do you own? (optional)" inputMode="numeric" value={a.numProps} onChange={(e) => set("numProps", e.target.value.replace(/\D/g, ""))} />
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 0, height: 0, opacity: 0 }} />
     </>),
-    area: (<>
-      <Question title={first ? `${first}, where is the property?` : "Where is the property?"} sub="Pick the closest area. You don't need the exact address yet." />
-      <div className="grid gap-3">{AREAS.map((x) => <Choice key={x} selected={a.area === x} onClick={() => pickAndAdvance("area", x)} title={x.replace("London: ", "")} hint={AREA_HINTS[x] ?? (x.startsWith("London") ? undefined : undefined)} icon={x.startsWith("London") ? "location_on" : "pin_drop"} />)}</div>
+    place: (<>
+      <Question title={first ? `${first}, tell us about the place` : "Tell us about the place"} sub="Be honest. Nothing here is a deal-breaker on its own." />
+      <Label>What shape is it in?</Label>
+      <div className="grid gap-3" style={{ marginBottom: 24 }}>{CONDITIONS.map((c) => <Choice key={c.label} selected={a.condition === c.label} onClick={() => set("condition", c.label)} title={c.label} hint={c.hint} icon={c.icon} />)}</div>
+      <Label>Laundry</Label>
+      {pills(LAUNDRY, a.laundry, "laundry")}
+      <Label>Air conditioning</Label>
+      {pills(AIR, a.air, "air")}
+      <Label>Parking spots</Label>
+      {pills(PARKING, a.parking, "parking")}
     </>),
-    address: (<>
-      <Question title="Share the exact address?" sub="Totally optional. We can start with the area." />
-      <div className="grid gap-3">
-        <Choice selected={a.share === "yes"} onClick={() => set("share", "yes")} title="Yes, I'll share it" icon="home_pin" />
-        <Choice selected={a.share === "no"} onClick={() => pickAndAdvance("share", "no")} title="Not yet" hint="We'll ask again once we've talked" icon="visibility_off" />
-      </div>
-      <AnimatePresence>
-        {a.share === "yes" && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} style={{ overflow: "hidden", marginTop: 18 }}>
-            <Input label="Street address" value={a.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" autoFocus />
-          </motion.div>
-        )}
-      </AnimatePresence>
+    love: (<>
+      <Question title="What will renters like about it?" sub="Tap everything that fits." />
+      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{HIGHLIGHTS.map((x) => <Pill key={x} selected={a.highlights.includes(x)} onClick={() => toggle("highlights", x)}>{x}</Pill>)}</div>
+      {note("Anything else that makes it stand out? (optional)", a.highlightsNote, "highlightsNote")}
     </>),
-    property: (<>
-      <Question title="Tell us about the place" />
-      <Label>Type</Label>
-      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{PROPERTY_TYPES.map((x) => <Pill key={x} selected={a.propType === x} onClick={() => set("propType", x)}>{x}</Pill>)}</div>
-      <div className="flex gap-3" style={{ marginBottom: 24 }}>
-        <Stepper label="Bedrooms" value={a.beds} min={0} max={8} onChange={(n) => set("beds", n)} />
-        <Stepper label="Bathrooms" value={a.baths} min={1} max={6} step={0.5} onChange={(n) => set("baths", n)} />
-      </div>
-      <Label>Is anyone living there now?</Label>
-      <div className="flex gap-2 flex-wrap">{OCCUPANCY.map((x) => <Pill key={x} selected={a.occupancy === x} onClick={() => set("occupancy", x)}>{x}</Pill>)}</div>
-    </>),
-    condition: (<>
-      <Question title="What condition is it in?" sub="Be honest. It helps us plan, and nothing here is a deal-breaker on its own." />
-      <div className="grid gap-3">{CONDITIONS.map((x, i) => <Choice key={x} selected={a.condition === x} onClick={() => pickAndAdvance("condition", x)} title={x} hint={CONDITION_HINTS[x]} icon={CONDITION_ICONS[i]} />)}</div>
-    </>),
-    care: (<>
-      <Question title="How has it been looked after?" />
-      <div className="grid gap-3">{MAINTENANCE_LEVELS.map((x, i) => <Choice key={x} selected={a.maintenance === x} onClick={() => pickAndAdvance("maintenance", x)} title={x} icon={MAINT_ICONS[i]} />)}</div>
+    watch: (<>
+      <Question title="What might renters ask about?" sub="Every place has something. Knowing now helps us price it right and avoid surprises." />
+      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{CONCERNS.map((x) => <Pill key={x} selected={a.concerns.includes(x)} onClick={() => toggle("concerns", x)}>{x}</Pill>)}</div>
+      {note("Anything else we should know? (optional)", a.concernsNote, "concernsNote")}
     </>),
     rent: (<>
       <Question title="What rent do you have in mind?" sub="A rough range is fine." />
@@ -376,23 +339,43 @@ export default function FitForm({ token }: { token?: string }) {
           );
         })}
       </div>
-      <Label>That number is…</Label>
-      <div className="flex gap-2 flex-wrap">{RENT_BASIS.map((x) => <Pill key={x} selected={a.rentBasis === x} onClick={() => set("rentBasis", x)}>{x}</Pill>)}</div>
+      <Label>How firm is that number?</Label>
+      <div className="grid gap-3">{RENT_FLEXIBILITY.map((x) => <Choice key={x.label} selected={a.rentFlex === x.label} onClick={() => set("rentFlex", x.label)} title={x.label} icon={x.icon} />)}</div>
     </>),
-    flex: (<>
-      <Question title="How flexible are you on rent?" />
-      <div className="grid gap-3">{RENT_FLEXIBILITY.map((x, i) => <Choice key={x} selected={a.rentFlex === x} onClick={() => pickAndAdvance("rentFlex", x)} title={x} icon={FLEX_ICONS[i]} />)}</div>
+    touch: (<>
+      <Question title="Staying in touch" sub="So we know what works for you." />
+      <Label>How often do you want to hear from us?</Label>
+      <div className="grid gap-3" style={{ marginBottom: 24 }}>{UPDATES.map((x) => <Choice key={x.label} selected={a.updates === x.label} onClick={() => set("updates", x.label)} title={x.label} icon={x.icon} />)}</div>
+      <Label>When we text or email you, you usually reply…</Label>
+      {pills(REPLY_SPEED, a.reply, "reply")}
+    </>),
+    repairs: (<>
+      <Question title="When something needs fixing" />
+      <Label>Day to day, we should…</Label>
+      <div className="grid gap-3" style={{ marginBottom: 24 }}>{REPAIRS.map((x) => <Choice key={x.label} selected={a.repairs === x.label} onClick={() => set("repairs", x.label)} title={x.label} icon={x.icon} />)}</div>
+      <Label>If it needs work before it rents well…</Label>
+      {pills(PREP, a.prep, "prep")}
+    </>),
+    history: (<>
+      <Question title="Has it been rented before?" />
+      <div className="grid gap-3" style={{ marginBottom: 24 }}>{RENTED_BEFORE.map((x) => <Choice key={x.label} selected={a.rentedBefore === x.label} onClick={() => set("rentedBefore", x.label)} title={x.label} icon={x.icon} />)}</div>
+      <AnimatePresence>
+        {a.rentedBefore === "Yes, with another company" && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} style={{ overflow: "hidden", marginBottom: 24 }}>
+            {note("What didn't work? (optional)", a.pastNote, "pastNote")}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Label>Right now…</Label>
+      {pills(OCCUPANCY, a.occupancy, "occupancy")}
     </>),
     want: (<>
       <Question title="What are you looking for?" sub="Skip anything you're unsure about." />
       <Label>Help you want</Label>
-      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 22 }}>{SERVICES.map((x) => <Pill key={x} selected={a.service === x} onClick={() => set("service", x)}>{x}</Pill>)}</div>
-      <Label>How involved do you want to be?</Label>
-      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 22 }}>{INVOLVEMENT.map((x) => <Pill key={x} selected={a.involvement === x} onClick={() => set("involvement", x)}>{x}</Pill>)}</div>
+      {pills(SERVICES, a.service, "service")}
       <Label>When do you want to start?</Label>
-      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 22 }}>{TIMELINES.map((x) => <Pill key={x} selected={a.timeline === x} onClick={() => set("timeline", x)}>{x}</Pill>)}</div>
-      <Label>Anything else we should know? (optional)</Label>
-      <textarea rows={3} value={a.notes} onChange={(e) => set("notes", e.target.value)} style={{ ...inputStyle, resize: "vertical" }} />
+      {pills(TIMELINES, a.timeline, "timeline")}
+      {note("Anything else? (optional)", a.notes, "notes")}
     </>),
     review: (<>
       <Question title="Look good?" sub="Tap Back to change anything. Then send it to Ebin." />
@@ -410,8 +393,7 @@ export default function FitForm({ token }: { token?: string }) {
   };
 
   const key = steps[step].key;
-  const autoAdvances = ["area", "condition", "care", "flex"].includes(key);
-  const showContinue = step < last && !autoAdvances && !(key === "address" && a.share === "no");
+  const showContinue = step < last;
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: BG, display: "flex", flexDirection: "column" }}>
