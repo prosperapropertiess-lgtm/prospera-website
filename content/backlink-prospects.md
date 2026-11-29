@@ -3509,3 +3509,123 @@ Maintained by the Backlink Prospector agent. Each entry includes enough context 
 - researcher_notes: Canadian personal finance site, non-competitor. Active 2026 content. No direct contact email found — reach via website contact form. Data-led pitch is ideal: offer specific London/St. Thomas management fee benchmarks and rental cost data to enhance their Ontario landlord guides. Live URL verification not possible from this environment.
 
 ---
+
+## GTA Landlord Blog — RE/MAX Plus City Ontario Landlord Education
+- url: https://remaxpluscity.com/gtalandlord-blogs.html
+- type: blog
+- why: Ontario landlord education blog writing about LTB avoidance, rent increases, and tenant screening — could feature Prospera as a trusted SW Ontario PM resource or link to our LTB guides
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via contact form at gtalandlord.ca (no direct email found)
+- site_focus: Ontario landlord tips blog writing monthly since 2024, active 2026 content. Covers LTB avoidance through professional tenant screening, 2026 rent increase guideline (2.1%), and an RTA cheat sheet. GTA-based but province-wide audience.
+- hook: Their post on avoiding the LTB through professional tenant screening directly supports Prospera's value prop — offer a SW Ontario perspective on tenant screening outcomes or a link exchange on our eviction and N4 guides.
+- specific_content: "The ultimate secret to surviving and thriving as a real estate investor in Ontario — avoiding the LTB altogether through professional tenant screening"
+- researcher_notes: Active Ontario landlord blog affiliated with RE/MAX Plus City. No direct email found — contact via gtalandlord.ca contact form. Province-wide readership makes a SW Ontario PM perspective a natural fit.
+
+---
+
+## Sonnet Insurance Blog — Canadian Digital Landlord Insurance
+- url: https://www.sonnet.ca/blog
+- type: blog
+- why: Canadian digital insurer with dedicated Ontario landlord insurance content and a first-time landlord tips post — could reference Prospera's practitioner guides as complementary resources
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via contact form at sonnet.ca (no direct content editor email found)
+- site_focus: Sonnet is a Canadian digital insurance company writing landlord and tenant insurance guides for Ontario property owners. Has "Top 5 Tips for First-Time Landlords" and a detailed landlord insurance guide. Active blog covering Ontario rental rules and insurance gaps.
+- hook: Sonnet's first-time landlord tips post is light on operational depth — Prospera's London/SW Ontario landlord guides and rental-property-insurance-ontario.md are complementary practitioner-level resources for their audience.
+- specific_content: "Top 5 Tips for First-Time Landlords" covering lease agreements, insurance, and tenant responsibilities; also "What You Need to Know About Landlord Insurance"
+- researcher_notes: Canadian digital insurer, non-competitor. National audience of Ontario landlords buying insurance online. No direct content editor email found — reach via website contact form. Resource mention or brief guest contribution are both appropriate asks.
+
+---
+
+## RENX — Real Estate News Exchange
+- url: https://renx.ca
+- type: other
+- why: Canadian commercial real estate news publication with active 2026 coverage of SW Ontario's multifamily market — Ebin can pitch as an on-the-ground expert source for future stories
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: thankyou@renx.ca
+- site_focus: Canadian B2B real estate news for investors, developers, and operators. Published a 2026 article on SW Ontario's multifamily market testing traditional models as new supply absorbs London demand. Editorial team of professional journalists who quote industry sources. Op-ed contributors accepted.
+- hook: RENX's 2026 SW Ontario multifamily piece needs on-the-ground operator perspective — Prospera's London/St. Thomas vacancy data and tenant acquisition experience is exactly what their editorial team values for local colour.
+- specific_content: "A tilt in SWO's residential market to multifamily is testing traditional models" — 2026 article on London multifamily supply, demand, and changing occupancy patterns in the RENX Residential section.
+- researcher_notes: Professional real estate media. Contact: thankyou@renx.ca (general), sales@renx.ca (advertising). Best approach is expert source pitch for a future SW Ontario multifamily story, or short op-ed contribution.
+
+---
+
+## Canadian Money Saver — DIY Investor Personal Finance Magazine
+- url: https://canadianmoneysaver.ca
+- type: blog
+- why: Long-running (since 1981) Canadian personal finance magazine with rental property investing articles — audience of DIY investors who eventually need a property manager
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via contact form at canadianmoneysaver.ca (no direct editor email found)
+- site_focus: Independent Canadian personal finance magazine with a "Real estate" learning path. "How To Get The Most Out Of Your Rental Property" covers Ontario rent controls, capital cost allowance, and landlord responsibilities. Audience is experienced DIY investors.
+- hook: Canadian Money Saver's rental property audience is exactly who Prospera serves — experienced investors who want operational depth. Guest article on "What London/SW Ontario Landlords Actually Spend" would add local numbers their audience rarely sees.
+- specific_content: "How To Get The Most Out Of Your Rental Property" — covers Ontario rent controls, CCA strategy, landlord responsibilities, and when professional help makes sense.
+- researcher_notes: Independent, well-established Canadian personal finance magazine. Non-competitor. No direct editor email found — reach via website contact form or editorial submissions page. Guest article pitch is best approach given their contributor model.
+
+---
+
+## Well Off Podcast — Ontario Real Estate Investing
+- url: https://welloffpodcast.ca
+- type: other
+- why: Ontario real estate investing podcast and blog reaching active investors who are potential Prospera clients, with guest-based format creating backlink opportunities via show notes
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via website form at welloffpodcast.ca or Instagram (no direct email found)
+- site_focus: Ontario real estate investing podcast hosted by Georges El Masri. Covers portfolio building, tenant management, and Ontario landlord topics for investors scaling in Ontario. Guest-based format with show notes published to website. Active 2026 episodes.
+- hook: Well Off Podcast guests include Ontario landlord advocates and operators — Ebin as the go-to SW Ontario property management expert would give their London/secondary-market audience a credible regional voice.
+- specific_content: Show format features Ontario investors and operators sharing practical experience; topics include LTB strategy, rent laws, and finding properties in secondary markets outside the GTA.
+- researcher_notes: Ontario-focused investing podcast with website show notes. No direct email found — reach via welloffpodcast.ca contact form or Instagram DM to Georges El Masri. Guest appearance pitch is best approach for a backlink via episode show notes.
+
+---
+
+## Northern Credit Union — Investment Property Knowledge Centre
+- url: https://northerncu.com
+- type: other
+- why: Northern Ontario credit union whose investment property education article specifically flags tenant eviction complexity — Prospera's LTB guides are a natural resource mention for their first-time landlord readers
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via contact form at northerncu.com (no direct content email found)
+- site_focus: Northern Credit Union (Northern Ontario) financial education resource. "Buying an Investment Property" article in the Northern Knowledge Centre covers cap rate, cash-on-cash return, and Ontario tenancy rules, specifically noting that evicting a tenant can be a long and expensive process for landlords.
+- hook: Their investment property guide warns about eviction complexity but provides no how-to resources — Prospera's eviction, LTB, and landlord-responsibilities guides are a natural resource link for readers considering their first rental.
+- specific_content: "Buying an Investment Property" in the Northern Knowledge Centre — covers cash flow calculation, Ontario tenancy rules, and advises readers to learn landlord responsibilities thoroughly.
+- researcher_notes: Northern Ontario credit union, non-competitor geographically. No direct content email found — reach via website contact form. Resource mention pitch fits their financial education format and credibility-first approach.
+
+---
+
+## Wahi Learning Centre — Canadian Real Estate Marketplace
+- url: https://wahi.com/ca/en/learning-centre/
+- type: other
+- why: Canadian home buying platform (RE/MAX-backed) with Ontario landlord and investment content reaching buyers at the exact moment they consider becoming landlords
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via contact form at wahi.com (no direct content editor email found)
+- site_focus: Wahi is a Canadian PropTech home buying platform with a comprehensive learning centre. Ontario guides include "Renting Out Basement Ontario," "Buying a Rental Property," and a "Real Estate Investing Handbook." Audience is active Ontario home buyers researching investment.
+- hook: Wahi's basement rental and investment property guides are Ontario-specific but lack local market data for SW Ontario — Prospera's London/Strathroy/St. Thomas rent benchmarks and landlord guides are a natural regional resource link.
+- specific_content: "Renting Out Basement Ontario" guide — covers insurance disclosure requirements, standard lease mandate, and Ontario landlord obligations; also "Real Estate Investing Handbook" covering Ontario rules.
+- researcher_notes: Well-funded Canadian PropTech platform (RE/MAX-backed). Non-competitor. No direct content editor email found — reach via website contact/partnership form. Resource link or guest contribution to their learning centre are both appropriate asks.
+
+---
+
+## GetSmarterAboutMoney — OSC Ontario Financial Education
+- url: https://www.getsmarteraboutmoney.ca
+- type: association
+- why: Ontario Securities Commission-funded financial education site with a rental property investing article — high domain authority and Ontario government affiliation makes a resource link here valuable
+- researched: true
+- drafted: true
+- added: 2026-11-29
+- contact_email: via contact form at getsmarteraboutmoney.ca (no direct email found)
+- site_focus: Ontario financial education resource funded by the Ontario Securities Commission. Real estate learning path includes "Investing in a Rental Property: The Pros and Cons" covering Ontario-specific rules, risks, and when to hire a property manager. Audience is retail investors considering their first rental.
+- hook: Their rental property article specifically mentions that many first-time landlords hire a property manager — Prospera as a credible SW Ontario PM is a natural "find help near you" resource reference for their Ontario-based reader.
+- specific_content: "Investing in a Rental Property: The Pros and Cons" in the Real Estate learning path — covers Ontario rent rules, tenant management, and the decision to hire professional management help.
+- researcher_notes: OSC-funded financial education site with strong domain authority. Non-competitor. No direct content email found — reach via website contact form. Resource mention pitch is best approach; they link to external credible operators in some guides.
+
+---

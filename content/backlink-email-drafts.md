@@ -4474,3 +4474,131 @@ I'd be glad to contribute SW Ontario management fee and operating cost data for 
 Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
 
 ---
+
+## GTA Landlord Blog — 2026-11-29
+To: via contact form at gtalandlord.ca
+Subject: SW Ontario perspective for your tenant screening piece
+
+Hi,
+
+Your post on avoiding the LTB through professional tenant screening is the clearest framing I've seen on this topic — avoiding the board altogether is exactly right.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy, Ontario. We manage rentals across SW Ontario and handle most of our own screening.
+
+I'd be glad to contribute a paragraph or two on what we see from a SW Ontario perspective — approval rates, common red flags in the London market, what actually predicts a smooth tenancy. Happy to do a link exchange with our LTB guides if that works better.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## Sonnet Insurance Blog — 2026-11-29
+To: via contact form at sonnet.ca
+Subject: Practitioner resource for your first-time landlord guide
+
+Hi,
+
+Your "Top 5 Tips for First-Time Landlords" is well-structured — it covers the right fundamentals. One gap I notice is the operational side: what a London or SW Ontario landlord actually encounters in year one.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy. We work with first-time landlords regularly.
+
+I'd be happy to contribute a brief guest piece on "What First-Time London Landlords Don't Expect" for your blog, or simply offer our insurance and landlord responsibilities guides as linked resources for your Ontario readers.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## RENX — Real Estate News Exchange — 2026-11-29
+To: thankyou@renx.ca
+Subject: SW Ontario PM source for your multifamily coverage
+
+Hi,
+
+Your 2026 piece on SW Ontario's multifamily market testing traditional models caught my attention — the supply vs. demand dynamics you described map closely to what we're seeing on the ground in London and St. Thomas.
+
+I'm Ebin Jaison, I run Prospera Properties across London, St. Thomas, and Strathroy, Ontario.
+
+If your editorial team is developing further SW Ontario coverage, I'd be glad to provide vacancy data, tenant acquisition timelines, or an operator's perspective on how smaller landlords are faring alongside new purpose-built supply. Available for a quote or a brief comment anytime.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## Canadian Money Saver — 2026-11-29
+To: via contact form at canadianmoneysaver.ca
+Subject: Guest article — What London/SW Ontario Landlords Actually Spend
+
+Hi,
+
+Your "How To Get The Most Out Of Your Rental Property" piece is a solid overview — the CCA strategy section is especially useful for the audience you're writing for.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy, Ontario.
+
+I'd like to contribute a guest article on what SW Ontario landlords actually spend — real property management fee benchmarks, maintenance budgets, and vacancy cost data for London and area. The kind of local numbers your readers can't find anywhere else. Happy to submit a draft for your review.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## Well Off Podcast — 2026-11-29
+To: via contact form at welloffpodcast.ca
+Subject: Guest — SW Ontario PM perspective for your London investors
+
+Hi Georges,
+
+I've listened to several episodes — the operational depth you get into is genuinely useful for investors building outside the GTA.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy, Ontario. I manage residential rentals and work mostly with investors expanding into SW Ontario secondary markets.
+
+I'd love to come on as a guest to talk about what managing rentals in London actually looks like in 2026 — the LTB changes, what's working in tenant acquisition, and what GTA investors get wrong when they buy here. Happy to work around your schedule.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## Northern Credit Union — 2026-11-29
+To: via contact form at northerncu.com
+Subject: Resource for your investment property guide
+
+Hi,
+
+Your "Buying an Investment Property" article in the Northern Knowledge Centre gives a clear overview for first-time investors. The note about eviction complexity is accurate — and it's exactly where most new landlords underestimate the work involved.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy, Ontario.
+
+We've written detailed guides on the Ontario eviction process, LTB timelines, and what a first-time landlord in SW Ontario should know. I'd be glad to offer these as linked resources for readers who want to go deeper on the operational side before they buy.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## Wahi Learning Centre — 2026-11-29
+To: via contact form at wahi.com
+Subject: SW Ontario data for your Ontario rental guides
+
+Hi,
+
+Your "Renting Out Basement Ontario" guide is thorough — the insurance disclosure point is one most new landlords miss entirely. The London/SW Ontario market specifics are where I think your readers would benefit from more local data.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy, Ontario.
+
+I'd be glad to contribute London-area rent benchmarks, vacancy rates, and practical tips specific to SW Ontario for your learning centre guides — either as a named contributor or a linked resource. Happy to discuss what would be most useful.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
+
+## GetSmarterAboutMoney (OSC) — 2026-11-29
+To: via contact form at getsmarteraboutmoney.ca
+Subject: SW Ontario PM resource for your rental investing article
+
+Hi,
+
+Your "Investing in a Rental Property: The Pros and Cons" article is one of the clearer guides I've seen for first-time Ontario investors — especially the section on when to hire a property manager.
+
+I'm Ebin Jaison, I run Prospera Properties in London, St. Thomas, and Strathroy, Ontario. We work with first-time and experienced Ontario landlords.
+
+We've published comprehensive guides on the Ontario landlord-tenant process, LTB applications, and property management costs — written specifically for the Ontario market. I'd be glad to offer these as linked resources for readers who want operational guidance after reading your overview.
+
+Ebin Jaison / Prospera Properties / (519) 697-1227 / prosperaproperties.co
+
+---
