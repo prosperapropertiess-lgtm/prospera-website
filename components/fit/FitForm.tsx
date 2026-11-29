@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import BalloonBurst from "@/components/fit/BalloonBurst";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHT_GROUPS, NONE_OF_THESE, CONCERNS, RENT_FLEXIBILITY,
-  UPDATES, REPLY_SPEED, REPAIRS, PREP, RENTED_BEFORE, OCCUPANCY, SERVICES, TIMELINES,
+  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHT_GROUPS, NONE_OF_THESE, CONCERN_GROUPS, NOTHING,
+  RENT_SOURCE, LAST_RENTED, RENT_FLEXIBILITY, UPDATES, RENTED_BEFORE, OCCUPANCY, NEEDED_BY, SERVICES, TIMELINES,
 } from "@/lib/fit-form";
 
 const BG = "#F7F5F2";
@@ -20,9 +20,9 @@ interface Answers {
   address: string; city: string;
   condition: string; laundry: string; air: string; parking: string;
   highlights: string[]; highlightsNote: string; concerns: string[]; concernsNote: string;
-  rentRange: string; rentFlex: string;
-  updates: string; reply: string; repairs: string; prep: string;
-  rentedBefore: string; pastNote: string; occupancy: string;
+  rentRange: string; rentSource: string; lastRented: string; rentFlex: string;
+  updates: string; occupancy: string; neededBy: string;
+  rentedBefore: string; pastNote: string;
   service: string; timeline: string; notes: string;
 }
 
@@ -30,8 +30,8 @@ const BLANK: Answers = {
   name: "", email: "", phone: "", numProps: "", address: "", city: "",
   condition: "", laundry: "", air: "", parking: "",
   highlights: [], highlightsNote: "", concerns: [], concernsNote: "",
-  rentRange: "", rentFlex: "", updates: "", reply: "", repairs: "", prep: "",
-  rentedBefore: "", pastNote: "", occupancy: "", service: "", timeline: "", notes: "",
+  rentRange: "", rentSource: "", lastRented: "", rentFlex: "", updates: "", occupancy: "", neededBy: "",
+  rentedBefore: "", pastNote: "", service: "", timeline: "", notes: "",
 };
 
 const spring = { type: "spring" as const, stiffness: 380, damping: 30 };
@@ -133,7 +133,7 @@ function AnimatedCheck() {
   );
 }
 
-const DRAFT_KEY = "prospera_fit_draft_v2";
+const DRAFT_KEY = "prospera_fit_draft_v3";
 
 export default function FitForm({ token }: { token?: string }) {
   const [state, setState] = useState<"loading" | "form" | "done" | "missing">(token ? "loading" : "form");
@@ -172,22 +172,23 @@ export default function FitForm({ token }: { token?: string }) {
 
   useEffect(() => {
     if (state !== "done" || !celebrate) return;
-    const t = setTimeout(() => setShowBalloons(true), 600);
+    const t = setTimeout(() => setShowBalloons(true), 150);
     return () => clearTimeout(t);
   }, [state, celebrate]);
 
+  const rented = a.rentSource === "I've rented it for that";
   const steps = useMemo(() => [
     { key: "you", valid: !!a.name.trim() && (!!token || /\S+@\S+\.\S+/.test(a.email)) && !!a.address.trim() && !!a.city },
-    { key: "place", valid: !!a.condition && !!a.laundry && !!a.air && !!a.parking },
-    { key: "love", valid: a.highlights.length > 0 || !!a.highlightsNote.trim() },
-    { key: "watch", valid: a.concerns.length > 0 || !!a.concernsNote.trim() },
-    { key: "rent", valid: !!a.rentRange && !!a.rentFlex },
-    { key: "touch", valid: !!a.updates && !!a.reply },
-    { key: "repairs", valid: !!a.repairs && !!a.prep },
-    { key: "history", valid: !!a.rentedBefore && !!a.occupancy },
+    { key: "place", valid: !!a.laundry && !!a.air && !!a.parking },
+    { key: "good", valid: a.highlights.length > 0 || !!a.highlightsNote.trim() },
+    { key: "bad", valid: a.concerns.length > 0 || !!a.concernsNote.trim() },
+    { key: "rent", valid: !!a.rentRange && !!a.rentSource && (!rented || !!a.lastRented) && !!a.rentFlex },
+    { key: "updates", valid: !!a.updates },
+    { key: "now", valid: a.occupancy === "It's empty" ? !!a.condition : a.occupancy === "Someone lives there now" ? !!a.neededBy : false },
+    { key: "history", valid: !!a.rentedBefore },
     { key: "want", valid: true },
     { key: "review", valid: true },
-  ], [a, token]);
+  ], [a, token, rented]);
 
   const last = steps.length - 1;
   const pct = Math.round(((step + (step === last ? 1 : 0)) / steps.length) * 100);
@@ -196,7 +197,7 @@ export default function FitForm({ token }: { token?: string }) {
   function go(n: number) {
     setDir(n > step ? 1 : -1);
     setStep(Math.max(0, Math.min(last, n)));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
   }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -218,12 +219,14 @@ export default function FitForm({ token }: { token?: string }) {
           landlord_name: a.name, landlord_email: a.email, website, landlord_phone: a.phone,
           num_properties_owned: a.numProps ? Number(a.numProps) : null,
           property_address: a.address, property_city: a.city === "Somewhere else" ? "" : a.city,
-          property_condition: a.condition, laundry: a.laundry, air_conditioning: a.air, parking_spots: a.parking,
+          property_condition: a.occupancy === "It's empty" ? a.condition : "", laundry: a.laundry, air_conditioning: a.air, parking_spots: a.parking,
           highlights: a.highlights, highlights_note: a.highlightsNote, concerns: a.concerns, concerns_note: a.concernsNote,
-          rent_expectation: a.rentRange, rent_flexibility: a.rentFlex, approx_monthly_rent: range?.mid ?? null,
-          update_frequency: a.updates, reply_speed: a.reply, repair_approval: a.repairs, prep_willingness: a.prep,
-          rented_before: a.rentedBefore, past_manager_note: a.rentedBefore === "Yes, with another company" ? a.pastNote : "",
+          rent_expectation: a.rentRange, rent_basis: a.rentSource, rent_last_rented: rented ? a.lastRented : "",
+          rent_flexibility: a.rentFlex, approx_monthly_rent: range?.mid ?? null,
+          update_frequency: a.updates,
           occupancy_status: a.occupancy,
+          tenant_needed_by: a.occupancy === "Someone lives there now" ? a.neededBy : "",
+          rented_before: a.rentedBefore, past_manager_note: a.rentedBefore === "Yes, with another company" ? a.pastNote : "",
           service_type: a.service === "Not sure yet" ? "" : a.service, timeline: a.timeline, condition_notes: a.notes,
         }),
       });
@@ -253,7 +256,7 @@ export default function FitForm({ token }: { token?: string }) {
           <p style={{ fontSize: 17, color: MUTED, lineHeight: 1.7, margin: "0 0 28px" }}>
             Ebin will look over your details personally and email you the next steps.
           </p>
-          <motion.ol initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.18, delayChildren: 0.9 } } }}
+          <motion.ol initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.1, delayChildren: 0.4 } } }}
             style={{ listStyle: "none", margin: 0, textAlign: "left", backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "8px 20px" }}>
             {[["Ebin reviews your property", "Usually within one business day"], ["You get an email", "Either way, with clear next steps"], ["We take it from there", "Agreement, listing, tenant search"]].map(([t, s], i) => (
               <motion.li key={t} variants={{ hidden: { opacity: 0, x: -12 }, show: { opacity: 1, x: 0 } }} className="flex gap-4 items-center" style={{ padding: "14px 0", borderBottom: i < 2 ? `1px solid ${BORDER}` : "none" }}>
@@ -270,7 +273,7 @@ export default function FitForm({ token }: { token?: string }) {
   const first = a.name.trim().split(" ")[0];
   const toggle = (k: "highlights" | "concerns", v: string) => setA((p) => {
     const cur = p[k];
-    const none = k === "concerns" ? "Nothing I know of" : NONE_OF_THESE; // picking it clears the rest, and vice versa
+    const none = k === "concerns" ? NOTHING : NONE_OF_THESE; // picking it clears the rest, and vice versa
     if (v === none) return { ...p, [k]: cur.includes(v) ? [] : [v] };
     const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== none), v];
     return { ...p, [k]: next };
@@ -285,14 +288,31 @@ export default function FitForm({ token }: { token?: string }) {
 
   const summary: [string, string][] = [
     ["Property", `${a.address}${a.city ? `, ${a.city}` : ""}`],
-    ["The place", `${a.condition}. Laundry: ${a.laundry.toLowerCase()}. AC: ${a.air.toLowerCase()}. Parking: ${a.parking}`],
-    ["Renters will like", [...a.highlights, a.highlightsNote.trim()].filter(Boolean).join(", ")],
-    ["Renters might ask about", [...a.concerns, a.concernsNote.trim()].filter(Boolean).join(", ")],
-    ["Rent", `${a.rentRange}. ${a.rentFlex}`],
-    ["Updates", `${a.updates}. Replies: ${a.reply.toLowerCase()}`],
-    ["Repairs", `${a.repairs}. Before renting: ${a.prep.toLowerCase()}`],
+    ["The place", `Laundry: ${a.laundry.toLowerCase()}. AC: ${a.air.toLowerCase()}. Parking: ${a.parking}`],
+    ["The good", [...a.highlights, a.highlightsNote.trim()].filter(Boolean).join(", ")],
+    ["The not so good", [...a.concerns, a.concernsNote.trim()].filter(Boolean).join(", ")],
+    ["Rent", `${a.rentRange}. ${a.rentSource}${rented ? ` (${a.lastRented.toLowerCase()})` : ""}. ${a.rentFlex}`],
+    ["Updates", a.updates],
+    ["Right now", a.occupancy === "It's empty" ? `Empty. Move-in ready: ${a.condition.toLowerCase()}` : `Occupied. New tenant needed: ${a.neededBy.toLowerCase()}`],
     ["Rented before", a.rentedBefore],
   ];
+  const groups = (list: { title: string; icon: string; options: string[] }[], k: "highlights" | "concerns", none: string) => (<>
+    {list.map((g) => (
+      <div key={g.title} style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "16px 16px 18px", marginBottom: 14 }}>
+        <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
+          <Icon name={g.icon} size={20} color={NAVY} />
+          <p style={{ fontSize: 15, fontWeight: 700, color: NAVY, margin: 0 }}>{g.title}</p>
+        </div>
+        <div className="flex gap-2 flex-wrap">{g.options.map((x) => <Pill key={x} selected={a[k].includes(x)} onClick={() => toggle(k, x)}>{x}</Pill>)}</div>
+      </div>
+    ))}
+    <div style={{ margin: "4px 0 24px" }}><Pill selected={a[k].includes(none)} onClick={() => toggle(k, none)}>{none}</Pill></div>
+  </>);
+  // One-question screens move on by themselves, after a beat so the tap registers.
+  const pickAndGo = <K extends keyof Answers>(k: K, v: Answers[K]) => {
+    set(k, v);
+    setTimeout(() => { setDir(1); setStep((s) => Math.min(last, s + 1)); window.scrollTo({ top: 0 }); }, 220);
+  };
 
   const body: Record<string, React.ReactNode> = {
     you: (<>
@@ -307,9 +327,7 @@ export default function FitForm({ token }: { token?: string }) {
       <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 0, height: 0, opacity: 0 }} />
     </>),
     place: (<>
-      <Question title={first ? `${first}, tell us about the place` : "Tell us about the place"} sub="Be honest. Nothing here is a deal-breaker on its own." />
-      <Label>What shape is it in?</Label>
-      <div className="grid gap-3" style={{ marginBottom: 24 }}>{CONDITIONS.map((c) => <Choice key={c.label} selected={a.condition === c.label} onClick={() => set("condition", c.label)} title={c.label} hint={c.hint} icon={c.icon} />)}</div>
+      <Question title={first ? `${first}, tell us about the place` : "Tell us about the place"} />
       <Label>Laundry</Label>
       {pills(LAUNDRY, a.laundry, "laundry")}
       <Label>Air conditioning</Label>
@@ -317,26 +335,15 @@ export default function FitForm({ token }: { token?: string }) {
       <Label>Parking spots</Label>
       {pills(PARKING, a.parking, "parking")}
     </>),
-    love: (<>
-      <Question title="What will renters like about it?" sub="Tap everything that fits." />
-      {HIGHLIGHT_GROUPS.map((g) => (
-        <div key={g.title} style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "16px 16px 18px", marginBottom: 14 }}>
-          <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
-            <Icon name={g.icon} size={20} color={NAVY} />
-            <p style={{ fontSize: 15, fontWeight: 700, color: NAVY, margin: 0 }}>{g.title}</p>
-          </div>
-          <div className="flex gap-2 flex-wrap">{g.options.map((x) => <Pill key={x} selected={a.highlights.includes(x)} onClick={() => toggle("highlights", x)}>{x}</Pill>)}</div>
-        </div>
-      ))}
-      <div style={{ margin: "4px 0 24px" }}>
-        <Pill selected={a.highlights.includes(NONE_OF_THESE)} onClick={() => toggle("highlights", NONE_OF_THESE)}>{NONE_OF_THESE}</Pill>
-      </div>
-      {note("Anything else that makes it stand out? (optional)", a.highlightsNote, "highlightsNote")}
+    good: (<>
+      <Question title="What's good about it?" sub="Tap everything that fits." />
+      {groups(HIGHLIGHT_GROUPS, "highlights", NONE_OF_THESE)}
+      {note("Anything else? (optional)", a.highlightsNote, "highlightsNote")}
     </>),
-    watch: (<>
-      <Question title="What might renters ask about?" sub="Every place has something. Knowing now helps us price it right and avoid surprises." />
-      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{CONCERNS.map((x) => <Pill key={x} selected={a.concerns.includes(x)} onClick={() => toggle("concerns", x)}>{x}</Pill>)}</div>
-      {note("Anything else we should know? (optional)", a.concernsNote, "concernsNote")}
+    bad: (<>
+      <Question title="What's not so good?" sub="Every place has something. Tap anything that fits." />
+      {groups(CONCERN_GROUPS, "concerns", NOTHING)}
+      {note("Anything else? (optional)", a.concernsNote, "concernsNote")}
     </>),
     rent: (<>
       <Question title="What rent do you have in mind?" sub="A rough range is fine." />
@@ -351,35 +358,51 @@ export default function FitForm({ token }: { token?: string }) {
           );
         })}
       </div>
+      <Label>Where does that number come from?</Label>
+      {pills(RENT_SOURCE, a.rentSource, "rentSource")}
+      <AnimatePresence>
+        {rented && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} style={{ overflow: "hidden" }}>
+            <Label>When was that?</Label>
+            {pills(LAST_RENTED, a.lastRented, "lastRented")}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <Label>How firm is that number?</Label>
       <div className="grid gap-3">{RENT_FLEXIBILITY.map((x) => <Choice key={x.label} selected={a.rentFlex === x.label} onClick={() => set("rentFlex", x.label)} title={x.label} icon={x.icon} />)}</div>
     </>),
-    touch: (<>
-      <Question title="Staying in touch" sub="So we know what works for you." />
-      <Label>How often do you want to hear from us?</Label>
-      <div className="grid gap-3" style={{ marginBottom: 24 }}>{UPDATES.map((x) => <Choice key={x.label} selected={a.updates === x.label} onClick={() => set("updates", x.label)} title={x.label} icon={x.icon} />)}</div>
-      <Label>When we text or email you, you usually reply…</Label>
-      {pills(REPLY_SPEED, a.reply, "reply")}
+    updates: (<>
+      <Question title="How often do you want to hear from us?" />
+      <div className="grid gap-3">{UPDATES.map((x) => <Choice key={x.label} selected={a.updates === x.label} onClick={() => pickAndGo("updates", x.label)} title={x.label} icon={x.icon} />)}</div>
     </>),
-    repairs: (<>
-      <Question title="When something needs fixing" />
-      <Label>Day to day, we should…</Label>
-      <div className="grid gap-3" style={{ marginBottom: 24 }}>{REPAIRS.map((x) => <Choice key={x.label} selected={a.repairs === x.label} onClick={() => set("repairs", x.label)} title={x.label} icon={x.icon} />)}</div>
-      <Label>If it needs work before it rents well…</Label>
-      {pills(PREP, a.prep, "prep")}
+    now: (<>
+      <Question title="Is anyone living there now?" />
+      <div className="grid gap-3" style={{ marginBottom: 24 }}>{OCCUPANCY.map((x) => <Choice key={x.label} selected={a.occupancy === x.label} onClick={() => set("occupancy", x.label)} title={x.label} icon={x.icon} />)}</div>
+      <AnimatePresence mode="wait">
+        {a.occupancy === "It's empty" && (
+          <motion.div key="empty" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} style={{ overflow: "hidden" }}>
+            <Label>Is it move-in ready?</Label>
+            <div className="grid gap-3">{CONDITIONS.map((c) => <Choice key={c.label} selected={a.condition === c.label} onClick={() => set("condition", c.label)} title={c.label} hint={c.hint} icon={c.icon} />)}</div>
+          </motion.div>
+        )}
+        {a.occupancy === "Someone lives there now" && (
+          <motion.div key="occupied" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} style={{ overflow: "hidden" }}>
+            <Label>When do you need a new tenant in?</Label>
+            {pills(NEEDED_BY, a.neededBy, "neededBy")}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>),
     history: (<>
       <Question title="Has it been rented before?" />
       <div className="grid gap-3" style={{ marginBottom: 24 }}>{RENTED_BEFORE.map((x) => <Choice key={x.label} selected={a.rentedBefore === x.label} onClick={() => set("rentedBefore", x.label)} title={x.label} icon={x.icon} />)}</div>
       <AnimatePresence>
         {a.rentedBefore === "Yes, with another company" && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} style={{ overflow: "hidden", marginBottom: 24 }}>
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.15 }} style={{ overflow: "hidden", marginBottom: 24 }}>
             {note("What didn't work? (optional)", a.pastNote, "pastNote")}
           </motion.div>
         )}
       </AnimatePresence>
-      <Label>Right now…</Label>
-      {pills(OCCUPANCY, a.occupancy, "occupancy")}
     </>),
     want: (<>
       <Question title="What are you looking for?" sub="Skip anything you're unsure about." />
@@ -393,7 +416,7 @@ export default function FitForm({ token }: { token?: string }) {
       <Question title="Look good?" sub="Tap Back to change anything. Then send it to Ebin." />
       <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "6px 20px" }}>
         {summary.map(([k, v], i) => (
-          <motion.div key={k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+          <motion.div key={k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03, duration: 0.15 }}
             style={{ padding: "14px 0", borderBottom: i < summary.length - 1 ? `1px solid ${BORDER}` : "none" }}>
             <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "#999999", margin: "0 0 2px" }}>{k}</p>
             <p style={{ fontSize: 16, color: TEXT, margin: 0, fontWeight: 500 }}>{v}</p>
@@ -405,7 +428,7 @@ export default function FitForm({ token }: { token?: string }) {
   };
 
   const key = steps[step].key;
-  const showContinue = step < last;
+  const showContinue = step < last && key !== "updates";
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: BG, display: "flex", flexDirection: "column" }}>
@@ -421,7 +444,7 @@ export default function FitForm({ token }: { token?: string }) {
             <span style={{ fontSize: 13, color: MUTED, minWidth: 56, textAlign: "right" }}>{step === last ? "Last step" : `~${minsLeft} min`}</span>
           </div>
           <div style={{ height: 6, borderRadius: 999, backgroundColor: "#E7E2DA", overflow: "hidden" }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <motion.div initial={false} animate={{ width: `${pct}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} style={{ height: "100%", borderRadius: 999, backgroundColor: NAVY }} />
+            <motion.div initial={false} animate={{ width: `${pct}%` }} transition={{ type: "spring", stiffness: 260, damping: 28 }} style={{ height: "100%", borderRadius: 999, backgroundColor: NAVY }} />
           </div>
           <p style={{ fontSize: 12, color: "#999999", margin: "6px 0 0" }}>Step {step + 1} of {steps.length}</p>
         </div>
@@ -431,8 +454,8 @@ export default function FitForm({ token }: { token?: string }) {
       <div style={{ flex: 1, maxWidth: 600, width: "100%", margin: "0 auto", padding: "32px 20px 140px", position: "relative", overflowX: "hidden" }}>
         <AnimatePresence mode="wait" custom={dir} initial={false}>
           <motion.div key={key} custom={dir}
-            variants={{ enter: (d: number) => ({ opacity: 0, x: 40 * d }), center: { opacity: 1, x: 0 }, exit: (d: number) => ({ opacity: 0, x: -40 * d }) }}
-            initial="enter" animate="center" exit="exit" transition={{ duration: 0.22, ease: "easeOut" }}>
+            variants={{ enter: (d: number) => ({ opacity: 0, x: 24 * d }), center: { opacity: 1, x: 0 }, exit: (d: number) => ({ opacity: 0, x: -24 * d }) }}
+            initial="enter" animate="center" exit="exit" transition={{ duration: 0.14, ease: "easeOut" }}>
             {body[key]}
           </motion.div>
         </AnimatePresence>

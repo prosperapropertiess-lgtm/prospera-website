@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 
 // Brand-palette balloons (navy, burgundy, warm neutrals) spread across the full width.
-const COLORS = ["#1F2F3A", "#8B2030", "#D8D2C8", "#3C5566", "#B8505F", "#F0EDE8", "#5A7080"];
+// Party colours: the only place on the site outside the brand palette, on purpose.
+const COLORS = ["#E63946", "#F4A261", "#FFD166", "#06D6A0", "#118AB2", "#8338EC", "#FF5DA2", "#8B2030"];
 const COUNT = 28;
 
 interface B { id: number; left: number; size: number; color: string; delay: number; duration: number; sway: number; rotate: number; }
@@ -19,8 +20,8 @@ export default function BalloonBurst({ onDone }: { onDone?: () => void }) {
       left: ((slot + Math.random()) / COUNT) * 100,
       size: 38 + Math.random() * 52,
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      delay: Math.random() * 2.2,
-      duration: 4.8 + Math.random() * 3.2,
+      delay: Math.random() * 1.2,
+      duration: 3.6 + Math.random() * 2.4,
       sway: (Math.random() > 0.5 ? 1 : -1) * (18 + Math.random() * 42),
       rotate: (Math.random() - 0.5) * 24,
     }));

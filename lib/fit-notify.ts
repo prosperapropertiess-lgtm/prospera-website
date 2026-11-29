@@ -7,11 +7,12 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 const SKIP = new Set(["id", "fit_token", "fit_sent_at", "fit_submitted_at", "created_at", "updated_at", "outcome", "source", "onboarding_token"]);
 const LABELS: Record<string, string> = {
-  highlights: "Renters will like", highlights_note: "Stands out (their words)",
-  concerns: "Renters might ask about", concerns_note: "Drawbacks (their words)",
+  highlights: "The good", highlights_note: "The good (their words)",
+  concerns: "The not so good", concerns_note: "The not so good (their words)",
+  rent_basis: "Rent number comes from", rent_last_rented: "Last rented at that", tenant_needed_by: "New tenant needed", occupancy_status: "Right now",
   update_frequency: "Wants updates", reply_speed: "Usually replies", repair_approval: "Repairs",
   prep_willingness: "Work before renting", rented_before: "Rented before", past_manager_note: "What didn't work last time",
-  property_condition: "Condition", air_conditioning: "Air conditioning", parking_spots: "Parking spots",
+  property_condition: "Move-in ready", air_conditioning: "Air conditioning", parking_spots: "Parking spots",
   rent_expectation: "Rent in mind", rent_flexibility: "Rent flexibility", condition_notes: "Anything else",
 };
 const label = (k: string) => LABELS[k] ?? k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

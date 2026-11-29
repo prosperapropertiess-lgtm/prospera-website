@@ -16,7 +16,7 @@ export const RENT_RANGES: { label: string; mid: number }[] = [
 ];
 
 export const CONDITIONS = [
-  { label: "Ready to rent", hint: "Clean, everything works", icon: "star" },
+  { label: "Yes, ready now", hint: "Clean, everything works", icon: "star" },
   { label: "A few small fixes", hint: "Paint, touch-ups, small repairs", icon: "construction" },
   { label: "Needs real work first", hint: "Flooring, repairs, bigger jobs", icon: "build" },
 ] as const;
@@ -31,10 +31,15 @@ export const HIGHLIGHT_GROUPS: { title: string; icon: string; options: string[] 
   { title: "Living there", icon: "location_city", options: ["Quiet street", "Close to shopping", "Close to a bus route", "Near parks or trails", "Easy highway access", "Near a school, hospital or university"] },
 ];
 
-export const CONCERNS = [
-  "Busy road or noise", "Older appliances", "Old windows or drafty", "Small bedrooms",
-  "Had pests before", "Trouble with a past tenant", "Repairs I've put off", "Nothing I know of",
-] as const;
+export const NOTHING = "Nothing I can think of";
+export const CONCERN_GROUPS: { title: string; icon: string; options: string[] }[] = [
+  { title: "Inside the home", icon: "chair", options: ["Older kitchen or bathroom", "Older appliances", "Small bedrooms", "Drafty or old windows", "Needs paint or flooring", "Had pests before"] },
+  { title: "Outside the home", icon: "yard", options: ["Small or no yard", "Yard needs work", "Shared driveway", "Street parking only"] },
+  { title: "Living there", icon: "location_city", options: ["Busy road or noisy", "Far from a bus route", "Far from shopping"] },
+];
+
+export const RENT_SOURCE = ["I've rented it for that", "It's what I think it's worth", "I'm not sure"] as const;
+export const LAST_RENTED = ["This year", "1 to 2 years ago", "More than 2 years ago"] as const;
 
 export const RENT_FLEXIBILITY = [
   { label: "That's my number", icon: "lock" },
@@ -48,21 +53,16 @@ export const UPDATES = [
   { label: "Once a week", icon: "date_range" },
   { label: "Only the big stuff", icon: "notifications" },
 ] as const;
-export const REPLY_SPEED = ["Same day", "In a day or two", "It can take a while"] as const;
-
-export const REPAIRS = [
-  { label: "Fix small things, tell me after", icon: "handyman" },
-  { label: "Ask me first, every time", icon: "help" },
-  { label: "Just handle it", icon: "verified" },
-] as const;
-export const PREP = ["I'll fix it", "Only what's needed", "I'd rather rent it as is"] as const;
-
 export const RENTED_BEFORE = [
   { label: "Yes, I managed it myself", icon: "person" },
   { label: "Yes, with another company", icon: "apartment" },
   { label: "No, first time", icon: "key" },
 ] as const;
-export const OCCUPANCY = ["Someone lives there now", "It's empty"] as const;
+export const OCCUPANCY = [
+  { label: "It's empty", icon: "door_open" },
+  { label: "Someone lives there now", icon: "person" },
+] as const;
+export const NEEDED_BY = ["Within a month", "1 to 2 months", "2 to 3 months", "Not sure yet"] as const;
 export const SERVICES = ["Full management", "Just find me a tenant", "Not sure yet"] as const;
 export const TIMELINES = ["As soon as possible", "Within a month", "Just looking"] as const;
 
@@ -72,8 +72,8 @@ export const FIT_WRITABLE_FIELDS = [
   "property_address", "property_city", "occupancy_status",
   "property_condition", "laundry", "air_conditioning", "parking_spots",
   "highlights", "highlights_note", "concerns", "concerns_note",
-  "rent_expectation", "rent_flexibility", "approx_monthly_rent",
-  "update_frequency", "reply_speed", "repair_approval", "prep_willingness",
+  "rent_expectation", "rent_basis", "rent_last_rented", "rent_flexibility", "approx_monthly_rent",
+  "update_frequency", "tenant_needed_by",
   "rented_before", "past_manager_note",
   "service_type", "timeline", "condition_notes",
 ] as const;
