@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import BalloonBurst from "@/components/fit/BalloonBurst";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHTS, CONCERNS, RENT_FLEXIBILITY,
+  CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHT_GROUPS, NONE_OF_THESE, CONCERNS, RENT_FLEXIBILITY,
   UPDATES, REPLY_SPEED, REPAIRS, PREP, RENTED_BEFORE, OCCUPANCY, SERVICES, TIMELINES,
 } from "@/lib/fit-form";
 
@@ -270,8 +270,9 @@ export default function FitForm({ token }: { token?: string }) {
   const first = a.name.trim().split(" ")[0];
   const toggle = (k: "highlights" | "concerns", v: string) => setA((p) => {
     const cur = p[k];
-    if (k === "concerns" && v === "Nothing I know of") return { ...p, concerns: cur.includes(v) ? [] : [v] };
-    const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== "Nothing I know of"), v];
+    const none = k === "concerns" ? "Nothing I know of" : NONE_OF_THESE; // picking it clears the rest, and vice versa
+    if (v === none) return { ...p, [k]: cur.includes(v) ? [] : [v] };
+    const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== none), v];
     return { ...p, [k]: next };
   });
   const pills = (opts: readonly string[], value: string, k: keyof Answers) => (
@@ -318,7 +319,18 @@ export default function FitForm({ token }: { token?: string }) {
     </>),
     love: (<>
       <Question title="What will renters like about it?" sub="Tap everything that fits." />
-      <div className="flex gap-2 flex-wrap" style={{ marginBottom: 24 }}>{HIGHLIGHTS.map((x) => <Pill key={x} selected={a.highlights.includes(x)} onClick={() => toggle("highlights", x)}>{x}</Pill>)}</div>
+      {HIGHLIGHT_GROUPS.map((g) => (
+        <div key={g.title} style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 18, padding: "16px 16px 18px", marginBottom: 14 }}>
+          <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
+            <Icon name={g.icon} size={20} color={NAVY} />
+            <p style={{ fontSize: 15, fontWeight: 700, color: NAVY, margin: 0 }}>{g.title}</p>
+          </div>
+          <div className="flex gap-2 flex-wrap">{g.options.map((x) => <Pill key={x} selected={a.highlights.includes(x)} onClick={() => toggle("highlights", x)}>{x}</Pill>)}</div>
+        </div>
+      ))}
+      <div style={{ margin: "4px 0 24px" }}>
+        <Pill selected={a.highlights.includes(NONE_OF_THESE)} onClick={() => toggle("highlights", NONE_OF_THESE)}>{NONE_OF_THESE}</Pill>
+      </div>
       {note("Anything else that makes it stand out? (optional)", a.highlightsNote, "highlightsNote")}
     </>),
     watch: (<>

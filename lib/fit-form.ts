@@ -24,11 +24,12 @@ export const LAUNDRY = ["In the unit", "Shared", "None"] as const;
 export const AIR = ["Central air", "Window or wall units", "None"] as const;
 export const PARKING = ["0", "1", "2", "3+"] as const;
 
-export const HIGHLIGHTS = [
-  "Updated kitchen", "Updated bathroom", "Newer appliances", "Fenced yard", "Garage",
-  "Finished basement", "Lots of light", "Quiet street", "Close to shopping", "Close to a bus route",
-  "Near a school, hospital or university",
-] as const;
+export const NONE_OF_THESE = "None of these";
+export const HIGHLIGHT_GROUPS: { title: string; icon: string; options: string[] }[] = [
+  { title: "Inside the home", icon: "chair", options: ["Updated kitchen", "Updated bathroom", "Newer appliances", "Finished basement", "Lots of light", "Lots of storage"] },
+  { title: "Outside the home", icon: "yard", options: ["Fenced yard", "Big yard", "Deck or patio", "Garage", "Private entrance"] },
+  { title: "Living there", icon: "location_city", options: ["Quiet street", "Close to shopping", "Close to a bus route", "Near parks or trails", "Easy highway access", "Near a school, hospital or university"] },
+];
 
 export const CONCERNS = [
   "Busy road or noise", "Older appliances", "Old windows or drafty", "Small bedrooms",
