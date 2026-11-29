@@ -17,7 +17,7 @@ export const infoRequestIdFromToken = (token: string) => verifyId("more_info", t
 /** Documents an applicant can be asked for (SingleKey is ours to run). */
 export const REQUESTABLE: DocType[] = ["id", "paystub", "employment_letter", "bank_statement", "credit_report", "notice_of_assessment", "income_proof"];
 
-async function sendEmail(to: string, subject: string, html: string) {
+export async function sendEmail(to: string, subject: string, html: string) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error("RESEND_API_KEY not configured");
   const { Resend } = await import("resend");

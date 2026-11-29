@@ -38,7 +38,7 @@ function logAuthFailure(reason: string, authHeader: string | null) {
 }
 
 /** Verifies the Authorization: Bearer <key> header against the api_keys table. */
-export async function verifyApiKey(req: NextRequest): Promise<{ valid: boolean; keyId?: string }> {
+export async function verifyApiKey(req: NextRequest, scope: "listings" | "applications" = "listings"): Promise<{ valid: boolean; keyId?: string }> {
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
     logAuthFailure("missing or malformed Authorization header", authHeader);
@@ -53,7 +53,7 @@ export async function verifyApiKey(req: NextRequest): Promise<{ valid: boolean; 
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from("api_keys")
-    .select("id, revoked_at")
+    .select("id, revoked_at, scopes")
     .eq("key_hash", hashKey(key))
     .maybeSingle();
 
@@ -63,6 +63,13 @@ export async function verifyApiKey(req: NextRequest): Promise<{ valid: boolean; 
   }
   if (data.revoked_at) {
     logAuthFailure(`key matched but is revoked (id=${data.id}, revoked_at=${data.revoked_at})`, authHeader);
+    return { valid: false };
+  }
+
+  // Keys only open what they were made for. Old keys are listings-only, so a
+  // listings key can never read applicant files.
+  if (!((data.scopes as string[] | null) ?? ["listings"]).includes(scope)) {
+    logAuthFailure(`key ${data.id} has no "${scope}" scope`, authHeader);
     return { valid: false };
   }
 
@@ -80,11 +87,11 @@ export async function verifyApiKey(req: NextRequest): Promise<{ valid: boolean; 
  * Muse actually been doing with this key" has a real answer instead of
  * just a last-used timestamp. Never blocks or fails the caller's request.
  */
-export async function logApiKeyActivity(keyId: string | undefined, action: string, summary: string, propertyId?: string) {
+export async function logApiKeyActivity(keyId: string | undefined, action: string, summary: string, propertyId?: string, applicationId?: string) {
   if (!keyId) return;
   try {
     const supabase = getSupabaseAdmin();
-    await supabase.from("api_key_activity").insert([{ key_id: keyId, action, summary, property_id: propertyId ?? null }]);
+    await supabase.from("api_key_activity").insert([{ key_id: keyId, action, summary, property_id: propertyId ?? null, application_id: applicationId ?? null }]);
   } catch (err) {
     console.error("[logApiKeyActivity] failed:", err);
   }
