@@ -15,7 +15,7 @@ import ViewTracker from "./ViewTracker";
 import FaqSection from "./FaqSection";
 import RentedBanner from "./RentedBanner";
 import PhotoHero from "./PhotoHero";
-import type { FaqItem } from "@/app/listings/[slug]/page";
+import type { FaqItem } from "@/lib/listing-detail";
 
 export interface PropertyRecord extends Record<string, unknown> {
   id: string;
@@ -62,9 +62,11 @@ export interface PropertyRecord extends Record<string, unknown> {
 interface ListingPageProps {
   property: PropertyRecord;
   faqs?: FaqItem[];
+  /** Where "back" and "see other homes" go. The renter site passes "/homes". */
+  homesHref?: string;
 }
 
-export default function ListingPage({ property, faqs }: ListingPageProps) {
+export default function ListingPage({ property, faqs, homesHref = "/listings" }: ListingPageProps) {
   const isRented = property.available === false;
 
   return (
@@ -72,7 +74,7 @@ export default function ListingPage({ property, faqs }: ListingPageProps) {
       <ViewTracker propertyId={property.id} />
 
       {/* 1. Photos first: swipe through them right away */}
-      <PhotoHero property={property} />
+      <PhotoHero property={property} backHref={homesHref} />
 
       {/* 2. Rented banner — captures rental alert leads on rented properties */}
       {isRented && <RentedBanner property={property} />}
@@ -122,7 +124,7 @@ export default function ListingPage({ property, faqs }: ListingPageProps) {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           {isRented ? (
             <a
-              href="/listings"
+              href={homesHref}
               className="px-8 py-4 text-xs font-semibold uppercase tracking-widest rounded transition-opacity hover:opacity-80"
               style={{ backgroundColor: "#8B2030", color: "#FAF8F5", fontFamily: "var(--font-dm-sans)" }}
             >

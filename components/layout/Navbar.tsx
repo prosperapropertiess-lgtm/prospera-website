@@ -18,7 +18,7 @@ import {
 
 const navLinks = [
   { label: "For Landlords", href: "/landlords" },
-  { label: "For Tenants", href: "/tenants" },
+  { label: "For Renters", href: "https://residents.prosperaproperties.co" },
   { label: "Listings", href: "/listings" },
   { label: "Blog", href: "/blog" },
   { label: "Pricing", href: "/pricing" },
@@ -29,7 +29,7 @@ const navLinks = [
 const mobileNavItems = [
   { icon: Home,       label: "Home",           href: "/"              },
   { icon: Building2,  label: "For Landlords",   href: "/landlords"     },
-  { icon: Users,      label: "For Tenants",     href: "/tenants"       },
+  { icon: Users,      label: "For Renters",     href: "https://residents.prosperaproperties.co" },
   { icon: LayoutList, label: "Listings",        href: "/listings"      },
   { icon: BookOpen,   label: "Blog",            href: "/blog"          },
   { icon: Info,       label: "About",           href: "/about"         },

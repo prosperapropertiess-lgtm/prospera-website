@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
+import { isLandlordPost } from "./blog-audience";
 
 const BLOG_DIR = path.join(process.cwd(), "content/blog");
 
@@ -14,6 +15,9 @@ export interface PostMeta {
   featuredImage?: string;
   /** Post-specific Almost Passive newsletter hook — see components/blog/AlmostPassiveSignup.tsx */
   newsletterHook?: string;
+  /** "renters" puts a post on residents.prosperaproperties.co/blog. See lib/blog-audience.ts. */
+  audience?: string;
+  author?: string;
 }
 
 export interface Post extends PostMeta {
@@ -42,4 +46,9 @@ export function getPost(slug: string): Post | null {
 
 export function getPostsByCategory(category: string): PostMeta[] {
   return getAllPosts().filter((p) => p.category === category);
+}
+
+/** Posts written for renters, newest first. Shown on the renter site's blog. */
+export function getRenterPosts(): PostMeta[] {
+  return getAllPosts().filter((p) => !isLandlordPost(p.category, p.slug, p.audience));
 }

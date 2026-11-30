@@ -21,7 +21,7 @@ function altFor(p: PropertyRecord, i: number, label?: string) {
 }
 
 // Swipe through photos right at the top. Tap "All photos" for a full-screen scroll of every photo.
-export default function PhotoHero({ property }: { property: PropertyRecord }) {
+export default function PhotoHero({ property, backHref = "/listings" }: { property: PropertyRecord; backHref?: string }) {
   const photos = photosOf(property);
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -76,7 +76,7 @@ export default function PhotoHero({ property }: { property: PropertyRecord }) {
         )}
 
         {/* Back */}
-        <Link href="/listings" aria-label="Back to all listings" className={`${roundBtn} absolute top-3 left-3 w-10 h-10`} style={glass}>
+        <Link href={backHref} aria-label="Back to all homes" className={`${roundBtn} absolute top-3 left-3 w-10 h-10`} style={glass}>
           <ChevronLeft size={20} color="#1F2F3A" />
         </Link>
 

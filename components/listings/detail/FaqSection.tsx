@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { FaqItem } from "@/app/listings/[slug]/page";
+import type { FaqItem } from "@/lib/listing-detail";
 
 interface Props {
   faqs: FaqItem[];

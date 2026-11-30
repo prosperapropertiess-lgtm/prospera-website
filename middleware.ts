@@ -42,7 +42,9 @@ export async function middleware(req: NextRequest) {
   // Same app, its own pages under app/residents. The subdomain's "/" serves
   // /residents, "/x" serves /residents/x. API calls and assets pass through.
   if (host.startsWith("residents.")) {
-    const isAsset = pathname.startsWith("/_next") || pathname.startsWith("/api/") || /\.[a-z0-9]+$/i.test(pathname);
+    // The viewing form and rental application are shared with www and open as-is here.
+    const shared = pathname === "/view" || pathname.startsWith("/view/") || pathname.startsWith("/apply/");
+    const isAsset = shared || pathname.startsWith("/_next") || pathname.startsWith("/api/") || /\.[a-z0-9]+$/i.test(pathname);
     if (!isAsset && !pathname.startsWith("/residents")) {
       const url = req.nextUrl.clone();
       url.pathname = `/residents${pathname === "/" ? "" : pathname}`;

@@ -1,54 +1,56 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import ResidentsHeader from "./_components/ResidentsHeader";
+import { MAIN_SITE, PHONE, PHONE_HREF, SMS_HREF, EMAIL } from "./_components/shared";
 
 // The renter-facing site, served at residents.prosperaproperties.co (see middleware).
 export const metadata: Metadata = {
   metadataBase: new URL("https://residents.prosperaproperties.co"),
-  title: { default: "Rent with Prospera Properties", template: "%s | Prospera for Renters" },
-  description: "Homes for rent in London, St. Thomas and Strathroy, Ontario. See a home within 24 hours, hear back in 5 minutes, and apply fully online.",
-  alternates: { canonical: "https://residents.prosperaproperties.co" },
+  title: { absolute: "Prospera for Renters" },
+  description: "Homes for rent in London, St. Thomas and Strathroy, Ontario, from a tenants-first property manager.",
 };
 
-const MAIN = "https://www.prosperaproperties.co";
+const FOOT = [
+  { title: "Renters", links: [{ href: "/homes", label: "Find a home" }, { href: "/tools", label: "Free tools" }, { href: "/blog", label: "Renter blog" }] },
+  { title: "Prospera", links: [{ href: "/about", label: "About us" }, { href: "/contact", label: "Contact" }, { href: MAIN_SITE, label: "For landlords" }] },
+];
 
 export default function ResidentsLayout({ children }: { children: ReactNode }) {
   return (
     <div style={{ backgroundColor: "#F7F5F2", color: "#222222", fontFamily: "var(--font-dm-sans)" }}>
-      <header className="sticky top-0 z-50" style={{ backgroundColor: "#1F2F3A" }}>
-        <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="Prospera for renters, home">
-            <Image src="/logo.png" alt="Prospera Properties" width={36} height={36} className="h-9 w-auto" />
-            <span className="text-base font-semibold" style={{ color: "#FAF8F5" }}>Prospera <span style={{ color: "rgba(250,248,245,0.6)", fontWeight: 400 }}>for renters</span></span>
-          </Link>
-          <a href="#homes" className="px-4 py-2.5 text-sm font-semibold rounded-lg transition-opacity hover:opacity-85"
-            style={{ backgroundColor: "#8B2030", color: "#FAF8F5" }}>
-            See homes
-          </a>
-        </div>
-      </header>
+      <ResidentsHeader />
+      <div id="main">{children}</div>
 
-      {children}
-
-      <footer className="px-5 sm:px-8 py-12" style={{ backgroundColor: "#1F2F3A", color: "rgba(250,248,245,0.75)" }}>
-        <div className="max-w-5xl mx-auto grid gap-8 sm:grid-cols-3 text-sm">
+      <footer className="px-5 sm:px-8 py-14 print:hidden" style={{ backgroundColor: "#1F2F3A", color: "rgba(250,248,245,0.75)" }}>
+        <div className="max-w-6xl mx-auto grid gap-10 sm:grid-cols-2 lg:grid-cols-4 text-[15px]">
           <div>
-            <p className="text-base font-semibold mb-2" style={{ color: "#FAF8F5" }}>Prospera Properties</p>
-            <p>Homes for rent in London, St. Thomas and Strathroy, Ontario.</p>
+            <p className="text-lg font-semibold mb-2" style={{ color: "#FAF8F5" }}>Prospera Properties</p>
+            <p>A tenants-first property manager. Homes for rent in London, St. Thomas and Strathroy, Ontario.</p>
           </div>
+          {FOOT.map((col) => (
+            <div key={col.title}>
+              <p className="font-semibold mb-3" style={{ color: "#FAF8F5" }}>{col.title}</p>
+              <ul className="space-y-2">
+                {col.links.map((l) => (
+                  <li key={l.href}>{l.href.startsWith("http") ? <a href={l.href} className="hover:underline">{l.label}</a> : <Link href={l.href} className="hover:underline">{l.label}</Link>}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <div>
-            <p className="font-semibold mb-2" style={{ color: "#FAF8F5" }}>Talk to us</p>
-            <p><a href="tel:5196971227" className="hover:underline">Call or text (519) 697-1227</a></p>
-            <p><a href="mailto:hello@prosperaproperties.co" className="hover:underline">hello@prosperaproperties.co</a></p>
-          </div>
-          <div>
-            <p className="font-semibold mb-2" style={{ color: "#FAF8F5" }}>Own a rental?</p>
-            <p><a href={MAIN} className="hover:underline">Property management for owners →</a></p>
-            <p className="mt-4"><a href={`${MAIN}/privacy`} className="hover:underline">Privacy policy</a></p>
+            <p className="font-semibold mb-3" style={{ color: "#FAF8F5" }}>Talk to us</p>
+            <ul className="space-y-2">
+              <li><a href={SMS_HREF} className="hover:underline">Text {PHONE}</a></li>
+              <li><a href={PHONE_HREF} className="hover:underline">Call {PHONE}</a></li>
+              <li><a href={`mailto:${EMAIL}`} className="hover:underline break-all">{EMAIL}</a></li>
+            </ul>
           </div>
         </div>
-        <p className="max-w-5xl mx-auto mt-10 text-xs" style={{ color: "rgba(250,248,245,0.45)" }}>© {new Date().getFullYear()} Prospera Properties</p>
+        <div className="max-w-6xl mx-auto mt-12 pt-6 border-t flex flex-wrap gap-x-6 gap-y-2 text-sm" style={{ borderColor: "rgba(250,248,245,0.12)", color: "rgba(250,248,245,0.5)" }}>
+          <span>© {new Date().getFullYear()} Prospera Properties</span>
+          <a href={`${MAIN_SITE}/privacy`} className="hover:underline">Privacy</a>
+        </div>
       </footer>
     </div>
   );

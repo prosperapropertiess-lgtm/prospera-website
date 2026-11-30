@@ -19,7 +19,10 @@ const TENANT_FACING_SLUGS = new Set([
   "best-neighbourhoods-london-ontario-renters", // "Neighbourhood Guides", written for renters
 ]);
 
-export function isLandlordPost(category: string | undefined, slug: string): boolean {
+export function isLandlordPost(category: string | undefined, slug: string, audience?: string): boolean {
+  // New posts say who they're for in their front matter: `audience: renters` or `audience: landlords`.
+  if (audience === "renters" || audience === "tenants") return false;
+  if (audience === "landlords") return true;
   if (TENANT_FACING_SLUGS.has(slug)) return false;
   if (category && TENANT_FACING_CATEGORIES.has(category)) return false;
   return true;
