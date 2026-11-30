@@ -45,15 +45,15 @@ const fDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZo
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
 const GROUPS: [string, string[]][] = [
   ["Work", ["employment", "job_length", "job_type", "business_length", "tax_docs", "student_rent", "direct_pay", "benefit_docs", "work_other"]],
-  ["Money", ["other_income", "other_income_docs", "cosigner", "first_last"]],
-  ["Now", ["living", "notice", "rental_length", "landlord_reference", "moving_reason"]],
-  ["Household", ["pets", "pet_details", "smoking", "vehicles"]],
+  ["Money", ["income_proof", "other_income", "other_income_docs", "cosigner", "first_last"]],
+  ["Now", ["living", "notice", "rental_length", "landlord_reference", "moving_reason", "evicted", "evicted_details"]],
+  ["Household", ["pets", "pet_details", "smoking", "vehicles", "references"]],
 ];
 const SHORT: Record<string, string> = {
   employment: "Work", job_length: "At job", job_type: "Job", business_length: "Self-employed", tax_docs: "Tax papers", student_rent: "Rent from",
   direct_pay: "Direct pay", benefit_docs: "Benefits stmt", work_other: "Situation", other_income: "Income from", other_income_docs: "Paperwork",
   cosigner: "Co-signer", first_last: "First + last", living: "Living", notice: "Notice", rental_length: "Renting", landlord_reference: "Reference",
-  moving_reason: "Why moving", pets: "Pets", pet_details: "Pet", smoking: "Smoking", vehicles: "Vehicles",
+  moving_reason: "Why moving", evicted: "Evicted", evicted_details: "Eviction", income_proof: "Income proof", references: "References", pets: "Pets", pet_details: "Pet", smoking: "Smoking", vehicles: "Vehicles",
 };
 
 export default function SwipeDeck({ requests, focusId, onChanged }: { requests: DeckReq[]; focusId?: string | null; onChanged: () => void }) {

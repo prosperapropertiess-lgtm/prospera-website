@@ -75,6 +75,26 @@ export default function ViewFlow({ homes, preselect }: { homes: PublicHome[]; pr
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState<{ ref: string; token: string; first: string; address: string } | null>(null);
   const [pool, setPool] = useState<"idle" | "saving" | "joined" | "error">("idle");
+  // RentMatch popup: shows a beat after the thank-you screen appears.
+  const [ask, setAsk] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setAsk(true), 600);
+    return () => clearTimeout(t);
+  }, [done]);
+  useEffect(() => {
+    if (!ask) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setAsk(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ask]);
+  const joinPool = async () => {
+    if (!done) return;
+    setPool("saving");
+    const res = await fetch("/api/view/rentmatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: done.token }) }).catch(() => null);
+    setPool(res?.ok ? "joined" : "error");
+    if (res?.ok) setTimeout(() => setAsk(false), 1400);
+  };
   const [otherDate, setOtherDate] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -135,12 +155,7 @@ export default function ViewFlow({ homes, preselect }: { homes: PublicHome[]; pr
               <p className="text-sm mb-4" style={{ color: "#333" }}>
                 If this one doesn&apos;t work out, we&apos;ll use your answers to send you other rentals as they come up. You can ask to be removed any time.
               </p>
-              <button type="button" disabled={pool === "saving"}
-                onClick={async () => {
-                  setPool("saving");
-                  const res = await fetch("/api/view/rentmatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: done.token }) }).catch(() => null);
-                  setPool(res?.ok ? "joined" : "error");
-                }}
+              <button type="button" disabled={pool === "saving"} onClick={joinPool}
                 className="w-full px-6 py-4 text-sm font-semibold uppercase tracking-widest rounded transition-opacity hover:opacity-80 disabled:opacity-60"
                 style={{ backgroundColor: BURGUNDY, color: "#FAF8F5" }}>
                 {pool === "saving" ? "Adding you…" : "Yes, send me other homes"}
@@ -150,6 +165,49 @@ export default function ViewFlow({ homes, preselect }: { homes: PublicHome[]; pr
           )}
         </div>
         <p className="text-sm" style={{ color: MUTED }}>Questions? Call or text (519) 697-1227.</p>
+
+        {ask && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-6 view-step"
+            style={{ backgroundColor: "rgba(31,47,58,0.6)" }} onClick={() => setAsk(false)}>
+            <div role="dialog" aria-modal="true" aria-labelledby="rm-title" onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-white p-7 view-pop" style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}>
+              {pool === "joined" ? (
+                <div className="text-center py-4">
+                  <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 view-pop" style={{ backgroundColor: NAVY }}>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FAF8F5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                  </div>
+                  <p id="rm-title" className="text-2xl font-bold" style={heading}>You&apos;re on the list.</p>
+                </div>
+              ) : (
+                <>
+                  <p id="rm-title" className="text-2xl sm:text-3xl font-bold mb-3 leading-tight" style={heading}>Want first pick of homes like this?</p>
+                  <p className="text-base mb-5" style={{ color: "#333" }}>
+                    Good rentals go fast. We&apos;ll send you the ones that fit your budget and move date as soon as they come up.
+                  </p>
+                  <ul className="space-y-2 mb-6">
+                    {["Picked from the answers you just gave", "Free", "Stop any time"].map((t) => (
+                      <li key={t} className="flex items-center gap-2.5 text-base font-medium" style={{ color: NAVY }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={BURGUNDY} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" autoFocus disabled={pool === "saving"} onClick={joinPool}
+                    className="w-full px-6 py-4 text-base font-bold rounded-xl transition-transform active:scale-[0.98] disabled:opacity-60"
+                    style={{ backgroundColor: BURGUNDY, color: "#FAF8F5" }}>
+                    {pool === "saving" ? "Adding you…" : "Hell yes, send them to me"}
+                  </button>
+                  {pool === "error" && <Err>That didn&apos;t work. Try again.</Err>}
+                  <button type="button" onClick={() => setAsk(false)}
+                    className="block w-full text-center text-sm mt-4 underline underline-offset-2 transition-opacity hover:opacity-70"
+                    style={{ color: MUTED }}>
+                    No, I&apos;m good. I&apos;ll keep searching on my own.
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </Shell>
     );
   }

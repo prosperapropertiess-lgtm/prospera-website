@@ -4,7 +4,7 @@
 // Each answer can reveal the next question. Hidden questions are never asked,
 // and the server drops any answer to a question that wasn't shown.
 
-export const FORM_VERSION = "v4";
+export const FORM_VERSION = "v5";
 
 export type Answers = Record<string, string>;
 
@@ -19,6 +19,8 @@ export interface Question {
   placeholder?: string;
   optional?: boolean;
   showIf?: (a: Answers) => boolean;
+  /** No longer asked. Kept so older requests still show the answer. */
+  legacy?: boolean;
 }
 
 const TENURE = [
@@ -62,7 +64,7 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
-    id: "landlord_reference", section: "current", type: "choice", showIf: (a) => a.living === "renting",
+    id: "landlord_reference", section: "current", type: "choice", legacy: true,
     title: "Can we ask your current landlord for a reference?",
     sub: "Only if you apply. We'll check with you first.",
     options: [
@@ -81,6 +83,21 @@ export const QUESTIONS: Question[] = [
       { value: "first_place", label: "First place of my own" },
       { value: "other", label: "Something else" },
     ],
+  },
+  {
+    id: "evicted", section: "current", type: "choice",
+    title: "Have you ever been evicted?",
+    sub: "Meaning a landlord made you leave through the Landlord and Tenant Board or a court.",
+    options: [
+      { value: "no", label: "No" },
+      { value: "yes", label: "Yes" },
+    ],
+  },
+  {
+    id: "evicted_details", section: "current", type: "text", showIf: (a) => a.evicted === "yes",
+    title: "When was it, and what happened?",
+    sub: "A few words is fine. Being upfront helps.",
+    placeholder: "e.g. 2021, fell behind on rent after losing my job",
   },
   {
     id: "employment", section: "work", type: "choice",
@@ -196,6 +213,17 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: "income_proof", section: "money", type: "choice",
+    showIf: (a) => !!a.employment && a.employment !== "self_employed" && a.employment !== "gov_support",
+    title: "Can you show proof of your income if you apply?",
+    sub: "For example pay stubs, a job letter, or bank statements.",
+    options: [
+      { value: "yes", label: "Yes, all of it" },
+      { value: "some", label: "Some of it" },
+      { value: "no", label: "No" },
+    ],
+  },
+  {
     id: "credit", section: "money", type: "choice",
     title: "Roughly what's your credit score?",
     sub: "Your best guess is fine. Nothing is checked today.",
@@ -264,6 +292,16 @@ export const QUESTIONS: Question[] = [
 ];
 
 QUESTIONS.push({
+  id: "references", section: "you", type: "choice",
+  title: "If you apply, can we call your past landlord and your employer?",
+  sub: "Just to confirm what you told us. Nothing is checked today.",
+  options: [
+    { value: "yes", label: "Yes" },
+    { value: "talk_first", label: "I'd like to talk about it first" },
+  ],
+});
+
+QUESTIONS.push({
   id: "viewing_times", section: "contact", type: "multi",
   title: "When are you free to see it?",
   sub: "Pick all that work. We'll suggest a time.",
@@ -276,7 +314,7 @@ QUESTIONS.push({
 });
 
 export function visibleQuestions(a: Answers): Question[] {
-  return QUESTIONS.filter((q) => !q.showIf || q.showIf(a));
+  return QUESTIONS.filter((q) => !q.legacy && (!q.showIf || q.showIf(a)));
 }
 
 /** Keeps only answers to questions that are shown; returns errors for missing/invalid ones. */
@@ -306,7 +344,8 @@ export function cleanAnswers(raw: unknown): { answers: Answers; errors: string[]
 
 /** "Question → answer label" pairs in the order asked, for admin and the daily review. */
 export function describeAnswers(a: Answers): { id: string; question: string; answer: string }[] {
-  return visibleQuestions(a).filter((q) => a[q.id]).map((q) => ({
+  // Legacy questions still show on older requests that answered them.
+  return QUESTIONS.filter((q) => a[q.id] && (q.legacy ? true : visibleQuestions(a).includes(q))).map((q) => ({
     id: q.id,
     question: q.title,
     answer: q.type === "text" ? a[q.id]

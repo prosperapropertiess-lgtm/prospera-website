@@ -4,7 +4,8 @@ import { describeAnswers, incomeLabel, creditLabel, torontoToday, targetMoveIn, 
 
 const SHORT: Record<string, string> = {
   living: "Living now", notice: "Notice given", rental_length: "Renting there", landlord_reference: "Landlord reference",
-  moving_reason: "Why moving", employment: "Work", job_length: "At this job", job_type: "Job type",
+  moving_reason: "Why moving", evicted: "Ever evicted", evicted_details: "Eviction details",
+  income_proof: "Proof of income", references: "Can call references", employment: "Work", job_length: "At this job", job_type: "Job type",
   business_length: "Self-employed for", tax_docs: "Tax assessments", student_rent: "Rent paid from",
   direct_pay: "Rent paid directly", benefit_docs: "Benefits statement", work_other: "Their situation",
   income: "Household income", other_income: "Income from", other_income_docs: "Paperwork for it",
