@@ -293,6 +293,105 @@ Priority order (thinnest first):
 
 ---
 
+## SEO Writing Standards (updated 2026-11-30)
+
+These rules apply to every new post. They control how well the post ranks AND whether searchers click and stay.
+
+### 1. Keyword placement (non-negotiable)
+
+Every post must hit all four positions:
+
+| Position | Requirement |
+|---|---|
+| URL slug | Exact primary keyword or closest natural form |
+| Page title (`title:` in frontmatter) | Primary keyword first or within first 3 words |
+| H1 (first `##` heading in the body) | Primary keyword — write one explicitly, don't skip it |
+| First sentence of the post | Primary keyword in the first 10–15 words |
+
+**Example:** Primary keyword = "tenant refuses to leave Ontario"
+- Slug: `tenant-refuses-to-leave-ontario`
+- Title: `"Tenant Refuses to Leave in Ontario: What You Can Do"`
+- H1: `## Tenant Refuses to Leave: Your Legal Options in Ontario`
+- First sentence: "Your tenant refuses to leave — here is what Ontario law requires you to do next."
+
+### 2. No keyword stuffing
+
+Use the primary keyword (exact match) only in: title, slug, H1, and first sentence. That is it.
+
+After that, use **keyword variations** — fragments and synonyms that mean the same thing. Do not repeat the exact primary keyword phrase again unless it reads completely naturally.
+
+- Primary: "tenant refuses to leave Ontario"
+- Variations: "tenant won't vacate," "tenant ignoring eviction notice," "tenant still there after notice," "won't leave after eviction order"
+
+### 3. Answer above the fold — no slow intros
+
+The first paragraph must tell the reader **exactly** what they will get from this post. Cold searchers from Google have a 3-second patience window.
+
+**Do not:**
+- Open with "Many Ontario landlords find themselves wondering..."
+- Open with background history or definitions
+- Make the reader scroll before they know the post is for them
+
+**Do:**
+- State the core answer or the core problem in sentence 1
+- Confirm what the post covers in sentence 2–3
+- Get to the first H2 heading within 100 words
+
+### 4. No block paragraphs
+
+Maximum 3 sentences per paragraph. Two is better. One is fine.
+
+A wall of text signals low quality to both readers and Google. Break long explanations into bullets, numbered steps, or multiple short paragraphs under a subheading.
+
+### 5. Page title must earn the click
+
+The title does two jobs: (1) signals relevance for the keyword, (2) gives the reader a reason to click over the other results.
+
+Add at least one of these to every title:
+- A number: "7 Steps," "3 Things You Must Know"
+- A year: "Ontario 2026"
+- A bracket clarifier: "[Complete Guide]," "[Step-by-Step]"
+- A direct outcome promise: "What You Can Do," "How to Avoid Fines"
+
+**Weak:** `"Tenant Refuses to Leave Ontario"`
+**Strong:** `"Tenant Refuses to Leave in Ontario: What You Can Do"`
+
+### 6. Excerpt = OG description = must start with value
+
+The `excerpt:` field in frontmatter is the meta description AND the OG description shown when the post is shared on social. It must:
+- Be 140–160 characters
+- Start with the keyword or the core value proposition (not "In this post..." or "Learn about...")
+- Tell the reader exactly what they get
+
+**Weak:** `"A guide to what happens when tenants won't leave in Ontario."`
+**Strong:** `"Your tenant refuses to leave after proper notice. Here's the step-by-step process Ontario law requires, and what you absolutely cannot do."`
+
+### 7. Image placeholders in the content
+
+The agent cannot generate images, but every post should include at least 2–3 image placeholder comments in the markdown so a human can drop them in later. Place them at natural skim points — after the intro, after a comparison table, after a step-by-step list.
+
+Format:
+```
+<!-- IMAGE: [describe what this image should show, e.g., "LTB application process flowchart"] -->
+```
+
+This keeps posts structurally ready for images without requiring the agent to produce them.
+
+### 8. Sentences: short, direct, one idea each
+
+If a sentence has more than two clauses, split it. The target reading level is Grade 5–7. Read every sentence and ask: could this be two sentences?
+
+**Avoid:**
+- "While it is important to note that Ontario's Residential Tenancies Act provides certain protections, landlords must also be aware that..."
+- Sentences starting with "It is worth mentioning that..."
+- Passive voice where active works fine
+
+**Use:**
+- Subject → verb → object. Done.
+- "You must file within 30 days." Not "It should be noted that the filing deadline is 30 days from the date of the order."
+
+---
+
 ## Word Count Standard (updated 2026-09-14)
 
 **Minimum 2,000 words per post. Target 2,500+.**
