@@ -13,7 +13,7 @@ export default function FaqSection({ faqs }: Props) {
   if (!faqs || faqs.length === 0) return null;
 
   return (
-    <section className="px-5 sm:px-8 py-16" style={{ backgroundColor: "#FFFFFF" }}>
+    <section className="px-5 sm:px-8 py-9 md:py-16" style={{ backgroundColor: "#FFFFFF" }}>
       <div className="max-w-3xl mx-auto">
         <p
           className="text-xs font-semibold uppercase tracking-widest mb-3"

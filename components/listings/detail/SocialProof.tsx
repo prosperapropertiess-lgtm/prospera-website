@@ -51,7 +51,7 @@ export default function SocialProof({ property }: Props) {
 
       {/* Video Tour */}
       {embedUrl && (
-        <section className="py-16 px-5 sm:px-8" style={{ backgroundColor: "#FFFFFF" }}>
+        <section className="py-9 md:py-16 px-5 sm:px-8" style={{ backgroundColor: "#FFFFFF" }}>
           <div className="max-w-5xl mx-auto">
             <p className="text-xs font-semibold uppercase tracking-widest mb-4" style={{ color: "#666666" }}>
               Virtual Tour

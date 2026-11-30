@@ -1,6 +1,5 @@
 "use client";
 
-import PhotoGallery from "./PhotoGallery";
 import QuickSummary from "./QuickSummary";
 import PropertyHighlights from "./PropertyHighlights";
 import DetailedFeatures from "./DetailedFeatures";
@@ -15,7 +14,7 @@ import ApplyButton from "./ApplyButton";
 import ViewTracker from "./ViewTracker";
 import FaqSection from "./FaqSection";
 import RentedBanner from "./RentedBanner";
-import LifeSimHero from "./LifeSimHero";
+import PhotoHero from "./PhotoHero";
 import type { FaqItem } from "@/app/listings/[slug]/page";
 
 export interface PropertyRecord extends Record<string, unknown> {
@@ -67,23 +66,19 @@ interface ListingPageProps {
 
 export default function ListingPage({ property, faqs }: ListingPageProps) {
   const isRented = property.available === false;
-  const hasPhotos = !!(property.images?.length || property.photo_labels?.length);
 
   return (
-    <div style={{ backgroundColor: "#F7F5F2" }} className="min-h-screen">
+    <div style={{ backgroundColor: "#F7F5F2" }} className={`min-h-screen ${isRented ? "" : "pb-24 sm:pb-0"}`}>
       <ViewTracker propertyId={property.id} />
 
-      {/* 1. Hero */}
-      <LifeSimHero property={property} />
+      {/* 1. Photos first: swipe through them right away */}
+      <PhotoHero property={property} />
 
       {/* 2. Rented banner — captures rental alert leads on rented properties */}
       {isRented && <RentedBanner property={property} />}
 
       {/* 3. Price, CTA, quick stats — straight after the hero so it's on the first screen */}
       <QuickSummary property={property} />
-
-      {/* 4. Photos */}
-      {hasPhotos && <PhotoGallery property={property} />}
 
       {/* 5. Inquiry count + virtual tour if available */}
       <SocialProof property={property} />
@@ -150,7 +145,7 @@ export default function ListingPage({ property, faqs }: ListingPageProps) {
       </div>
 
       {/* Sticky bar */}
-      <StickyCTA property={property} />
+      {!isRented && <StickyCTA property={property} />}
     </div>
   );
 }

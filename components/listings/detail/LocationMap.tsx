@@ -12,7 +12,7 @@ export default function LocationMap({ property }: Props) {
   const link = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 
   return (
-    <section className="py-10 md:py-14 px-5 sm:px-8" style={{ backgroundColor: "#F7F5F2" }}>
+    <section className="py-8 md:py-14 px-5 sm:px-8" style={{ backgroundColor: "#F7F5F2" }}>
       <div className="max-w-5xl mx-auto">
         <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: "#999999", fontFamily: "var(--font-dm-sans)" }}>
           Location
