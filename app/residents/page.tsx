@@ -31,20 +31,13 @@ const PERKS = [
   { icon: FolderOpen, title: "Every document in one click", body: "Your lease, receipts and notices, all in one place." },
 ];
 
-const HERO_INSIDE = [
-  { icon: Home, label: "Homes that fit you" },
-  { icon: Gift, label: "Partner discounts" },
-  { icon: Scale, label: "Rent rule changes" },
-  { icon: Lightbulb, label: "Money-saving tips" },
-];
 
 // What a RentMatch member gets. Ebin's own description of the publication.
 const RENTMATCH = [
-  { icon: Home, title: "Homes matched to you", body: "Tell us what you need once. When a home fits, it's in your inbox." },
-  { icon: Scale, title: "Rule changes, explained", body: "Rent increase guidelines and law updates for Ontario renters, in plain words." },
-  { icon: Gift, title: "Partner perks", body: "Deals from local partners like moving companies and internet providers." },
-  { icon: Lightbulb, title: "Tips and tricks", body: "Small moves that save you money and hassle, from viewing day to move-out." },
-  { icon: FolderOpen, title: "Useful resources", body: "Checklists, calculators and guides you'll actually use." },
+  { icon: Home, title: "Homes that fit you", body: "Only homes that match what you told us." },
+  { icon: Gift, title: "Deals", body: "Discounts from movers, internet companies and more." },
+  { icon: Scale, title: "Rule changes", body: "New renting rules in Ontario, made simple." },
+  { icon: Lightbulb, title: "Tips", body: "Easy ways to save money and avoid problems." },
 ];
 
 export default async function ResidentsHome() {
@@ -60,30 +53,20 @@ export default async function ResidentsHome() {
       <section className="px-5 sm:px-8 pt-8 pb-10 sm:pt-16 sm:pb-16" style={{ backgroundColor: C.navy }}>
         <div className="max-w-6xl mx-auto grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-stretch">
           <div className="rounded-2xl p-6 sm:p-9" style={{ backgroundColor: "rgba(250,248,245,0.06)", border: "1px solid rgba(250,248,245,0.14)" }}>
-            {/* Brand mark: say the name and what it is in one line */}
-            <p className="flex flex-wrap items-center gap-2 mb-4">
+            <p className="flex items-center gap-2 mb-4">
               <span className="text-lg font-bold" style={{ color: "#FAF8F5" }}>RentMatch</span>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ backgroundColor: "#FAF8F5", color: C.navy }}>Free</span>
-              <span className="text-sm" style={{ color: "rgba(250,248,245,0.65)" }}>The weekly email for Ontario renters</span>
             </p>
-            <h1 className="text-[2.1rem] sm:text-5xl font-bold leading-[1.06] mb-3" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
-              Stop hunting for rentals. Let the right ones find you.
+            <h1 className="text-[2.4rem] sm:text-6xl font-bold leading-[1.04] mb-3" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
+              We find homes for you.
             </h1>
-            <p className="text-base sm:text-lg mb-5" style={{ color: "rgba(250,248,245,0.8)" }}>
-              Tell us what you need once. Every week we send homes that fit, plus everything else that makes renting easier and cheaper.
+            <p className="text-lg sm:text-xl mb-6" style={{ color: "rgba(250,248,245,0.85)" }}>
+              Tell us what you want. We email you homes that fit. Once a week.
             </p>
-            {/* What's inside, readable in a glance */}
-            <ul className="grid grid-cols-2 gap-2 mb-5">
-              {HERO_INSIDE.map(({ icon: Icon, label }) => (
-                <li key={label} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm sm:text-base font-semibold" style={{ backgroundColor: "rgba(250,248,245,0.08)", color: "#FAF8F5" }}>
-                  <Icon size={18} className="shrink-0" style={{ color: "rgba(250,248,245,0.8)" }} />{label}
-                </li>
-              ))}
-            </ul>
             <NewsletterForm source="residents-home-hero" dark />
-            <p className="mt-4 flex gap-2.5 items-start text-sm sm:text-base" style={{ color: "#FAF8F5" }}>
-              <BookOpen size={20} className="shrink-0 mt-0.5" />
-              <span><b>Join today, get a free guide:</b> 9 mistakes renters make when choosing a rental.</span>
+            <p className="mt-4 flex gap-2.5 items-center text-base" style={{ color: "#FAF8F5" }}>
+              <BookOpen size={20} className="shrink-0" />
+              <span>Bonus: a free guide to the <b>9 biggest renting mistakes</b>.</span>
             </p>
           </div>
 
@@ -102,18 +85,18 @@ export default async function ResidentsHome() {
               </div>
             )}
             <div className="p-5 sm:p-7">
-              <p className="text-xs font-semibold uppercase tracking-widest mb-1.5" style={{ color: C.muted }}>Need a place now?</p>
+              <p className="text-xs font-semibold uppercase tracking-widest mb-1.5" style={{ color: C.muted }}>Need a home now?</p>
               <p className="text-2xl sm:text-3xl font-bold leading-tight" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>
-                {homes.length ? `${homes.length} homes available` : "See available homes"}
+                {homes.length ? `${homes.length} homes ready now` : "See our homes"}
               </p>
               {homes.length > 0 && (
                 <p className="text-base mt-1" style={{ color: C.sec }}>
-                  From <b>${minPrice.toLocaleString()}/mo</b> in {cities}
+                  From <b>${minPrice.toLocaleString()} a month</b> in {cities}
                 </p>
               )}
               <ul className="mt-3 space-y-1 text-sm" style={{ color: C.sec }}>
-                <li>✓ Monthly cost on every card</li>
-                <li>✓ See it within 24 hours</li>
+                <li>✓ See the full cost up front</li>
+                <li>✓ Visit within 24 hours</li>
               </ul>
               <span className="mt-5 flex items-center justify-between rounded-xl px-5 py-3.5 text-base font-semibold transition-colors" style={{ backgroundColor: C.navy, color: "#FAF8F5" }}>
                 See the homes <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
@@ -126,8 +109,8 @@ export default async function ResidentsHome() {
       {/* What RentMatch is */}
       <section className="px-5 sm:px-8 py-14 sm:py-20">
         <div className="max-w-6xl mx-auto">
-          <SectionHead eyebrow="Introducing RentMatch" title="The one weekly publication made only for renters." sub="Everything that makes renting easier and cheaper, in one email. Free." />
-          <div className="grid gap-2.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <SectionHead eyebrow="Introducing RentMatch" title="What you get in RentMatch." sub="One free email a week. Made only for renters." />
+          <div className="grid gap-2.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {RENTMATCH.map(({ icon: Icon, title, body }) => (
               <div key={title} className="rounded-xl bg-white border px-4 py-3.5 sm:p-7 flex sm:block gap-3.5 items-start" style={{ borderColor: C.border }}>
                 <Icon size={22} strokeWidth={1.75} className="shrink-0 mt-0.5 sm:mb-4 sm:w-[26px] sm:h-[26px]" style={{ color: C.navy }} />
@@ -138,7 +121,7 @@ export default async function ResidentsHome() {
               </div>
             ))}
             <a href="#nl-residents-home-hero" className="rounded-xl px-4 py-3.5 sm:p-7 flex flex-col justify-center" style={{ backgroundColor: C.burgundy }}>
-              <span className="text-base sm:text-lg font-bold" style={{ color: "#FAF8F5" }}>Join free, get the guide ↑</span>
+              <span className="text-base sm:text-lg font-bold" style={{ color: "#FAF8F5" }}>Join free ↑</span>
             </a>
           </div>
         </div>

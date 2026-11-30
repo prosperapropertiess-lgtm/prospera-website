@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 // RentMatch sign-up (the weekly for renters). Saves to `subscribers` as type "tenant" via /api/subscribe,
 // then opens the free guide.
-export default function NewsletterForm({ source, dark = false, cta = "Join RentMatch" }: { source: string; dark?: boolean; cta?: string }) {
+export default function NewsletterForm({ source, dark = false, cta = "Join free" }: { source: string; dark?: boolean; cta?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "done" | "error">("idle");
@@ -46,7 +46,7 @@ export default function NewsletterForm({ source, dark = false, cta = "Join RentM
         </button>
       </div>
       {state === "error" && <p className="mt-2 text-sm" style={{ color: dark ? "#FAF8F5" : "#8B2030" }}>That didn&apos;t work. Check your email and try again.</p>}
-      <p className="mt-3 text-sm" style={{ color: dark ? "rgba(250,248,245,0.6)" : "#666666" }}>Free. One email a week. Unsubscribe any time.</p>
+      <p className="mt-3 text-sm" style={{ color: dark ? "rgba(250,248,245,0.6)" : "#666666" }}>No spam. Stop any time.</p>
     </form>
   );
 }
