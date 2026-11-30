@@ -1,9 +1,10 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { availabilityLabel } from "@/lib/listing-format";
 import Image from "next/image";
 import Link from "next/link";
 import FadeIn from "@/components/animations/FadeIn";
+import { CalendarCheck, MessageCircle, FileCheck2, Gift, Smartphone } from "lucide-react";
 
 interface Property {
   id: string;
@@ -28,8 +29,14 @@ interface Property {
   _rented?: boolean;
 }
 
-const CITIES = ["All Cities", "London", "St. Thomas", "Strathroy"];
-const BEDS   = ["Any", "1", "2", "3+"];
+// What renters get with us. Ebin's own promises, keep them true.
+const PERKS = [
+  { icon: CalendarCheck, text: "See the home within 24 hours" },
+  { icon: MessageCircle, text: "Hear back from us in 5 minutes" },
+  { icon: FileCheck2,    text: "Applications processed in 24 hours" },
+  { icon: Smartphone,    text: "Apply fully online" },
+  { icon: Gift,          text: "A move-in incentive with every lease" },
+];
 
 function propertyHref(p: Property) {
   return `/listings/${p.slug || p.id}`;
@@ -39,42 +46,15 @@ function getImage(p: Property) {
   return p.images?.[0] ?? null;
 }
 
-function useDebounce<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return debounced;
-}
-
 export default function ListingsPage() {
   const [available, setAvailable] = useState<Property[]>([]);
   const [rented,    setRented]    = useState<Property[]>([]);
   const [loading,   setLoading]   = useState(true);
   const [error,     setError]     = useState(false);
-  const [city,      setCity]      = useState("All Cities");
-  const [beds,      setBeds]      = useState("Any");
-  const [maxPrice,  setMaxPrice]  = useState(5000);
-  const [petFriendly, setPetFriendly] = useState(false);
-  const debouncedPrice = useDebounce(maxPrice, 400);
-  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    abortRef.current?.abort();
     const ctrl = new AbortController();
-    abortRef.current = ctrl;
-
-    setLoading(true);
-    setError(false);
-
-    const params = new URLSearchParams();
-    if (city !== "All Cities") params.set("city", city);
-    if (petFriendly) params.set("petFriendly", "true");
-    if (beds !== "Any") params.set("beds", beds);
-    params.set("maxPrice", String(debouncedPrice));
-
-    fetch(`/api/listings?${params}`, { signal: ctrl.signal })
+    fetch("/api/listings", { signal: ctrl.signal })
       .then(r => r.json())
       .then(data => {
         setAvailable(data.available || []);
@@ -86,252 +66,100 @@ export default function ListingsPage() {
         setError(true);
         setLoading(false);
       });
-
     return () => ctrl.abort();
-  }, [city, beds, debouncedPrice, petFriendly]);
+  }, []);
 
   return (
     <div style={{ backgroundColor: "#F7F5F2" }}>
 
-      {/* Hero */}
-      <section className="pt-32 pb-14 px-6 text-center" style={{ backgroundColor: "#1F2F3A" }}>
-        <FadeIn>
-          <p className="text-xs uppercase tracking-[0.3em] mb-4" style={{ color: "rgba(250,248,245,0.6)", fontFamily: "var(--font-dm-sans)" }}>
-            London · St. Thomas · Strathroy
-          </p>
-          <h1 className="text-5xl md:text-6xl font-light mb-4" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
-            Our Properties Don&apos;t Sit.
+      {/* Hero: why rent with us */}
+      <section className="pt-20 sm:pt-28 pb-6 sm:pb-12 px-4 sm:px-8" style={{ backgroundColor: "#1F2F3A" }}>
+        <div className="max-w-5xl mx-auto">
+          <h1 className="text-2xl sm:text-4xl font-bold leading-tight mb-1" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
+            Homes for rent
           </h1>
-          <p className="text-sm max-w-md mx-auto" style={{ color: "rgba(250,248,245,0.7)", fontFamily: "var(--font-dm-sans)" }}>
-            We manage a small number of units intentionally. When one becomes available, it moves fast. See for yourself.
+          <p className="text-sm sm:text-base mb-5" style={{ color: "rgba(250,248,245,0.7)", fontFamily: "var(--font-dm-sans)" }}>
+            London · St. Thomas · Strathroy{!loading && available.length > 0 ? ` · ${available.length} available now` : ""}
           </p>
-        </FadeIn>
+          <ul className="grid grid-cols-2 lg:grid-cols-5 gap-2" style={{ fontFamily: "var(--font-dm-sans)" }}>
+            {PERKS.map(({ icon: Icon, text }, i) => (
+              <li key={text}
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 ${i === PERKS.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}
+                style={{ backgroundColor: "rgba(250,248,245,0.07)", border: "1px solid rgba(250,248,245,0.12)" }}>
+                <Icon size={18} strokeWidth={2} className="shrink-0" style={{ color: "#FAF8F5" }} />
+                <span className="text-[13px] sm:text-sm font-semibold leading-snug" style={{ color: "#FAF8F5" }}>{text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      {/* Filter Bar */}
-      <div className="sticky top-20 z-30 border-b shadow-sm" style={{ backgroundColor: "#FFFFFF", borderColor: "#D8D2C8" }}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3">
-
-          {/* Row 1: City pills — horizontal scroll on mobile, no wrap */}
-          <div className="flex gap-2 overflow-x-auto pb-2 mb-2 scrollbar-hide" style={{ borderBottom: "1px solid #F0EDE8" }}>
-            {CITIES.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCity(c)}
-                className="flex-shrink-0 px-4 py-1.5 text-xs rounded-full border transition-colors"
-                style={{
-                  backgroundColor: city === c ? "#1F2F3A" : "transparent",
-                  borderColor:     city === c ? "#1F2F3A" : "#D8D2C8",
-                  color:           city === c ? "#FAF8F5" : "#333333",
-                  fontFamily: "var(--font-dm-sans)",
-                }}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          {/* Row 2: Beds + Pet + Count on one line; Price below on mobile */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-
-            {/* Bedrooms */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs" style={{ color: "#666666", fontFamily: "var(--font-dm-sans)" }}>Beds:</span>
-              {BEDS.map((b) => (
-                <button
-                  key={b}
-                  onClick={() => setBeds(b)}
-                  className="px-2.5 py-1 text-xs rounded border transition-colors"
-                  style={{
-                    backgroundColor: beds === b ? "#8B2030" : "transparent",
-                    borderColor:     beds === b ? "#8B2030" : "#D8D2C8",
-                    color:           beds === b ? "#FAF8F5" : "#333333",
-                    fontFamily: "var(--font-dm-sans)",
-                  }}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
-
-            <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: "#D8D2C8" }} />
-
-            {/* Price slider */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs whitespace-nowrap" style={{ color: "#333333", fontFamily: "var(--font-dm-sans)" }}>
-                Max: ${maxPrice.toLocaleString()}
-              </span>
-              <input
-                type="range"
-                min={800}
-                max={5000}
-                step={50}
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(Number(e.target.value))}
-                className="w-24 accent-[#8B2030]"
-              />
-            </div>
-
-            <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: "#D8D2C8" }} />
-
-            {/* Pet friendly */}
-            <label className="flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={petFriendly}
-                onChange={(e) => setPetFriendly(e.target.checked)}
-                className="accent-[#8B2030]"
-              />
-              <span className="text-xs" style={{ color: "#333333", fontFamily: "var(--font-dm-sans)" }}>Pets OK</span>
-            </label>
-
-            <span className="ml-auto text-xs" style={{ color: "#999999", fontFamily: "var(--font-dm-sans)" }}>
-              {loading ? "…" : `${available.length} available`}
-            </span>
-          </div>
-
-        </div>
-      </div>
-
-      {/* Listings grid */}
-      <section className="py-16 px-6 min-h-[60vh]" style={{ backgroundColor: "#F7F5F2" }}>
-        <div className="max-w-6xl mx-auto">
+      {/* Homes */}
+      <section className="py-5 sm:py-12 px-4 sm:px-8 min-h-[40vh]" style={{ backgroundColor: "#F7F5F2" }}>
+        <div className="max-w-5xl mx-auto">
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="bg-white rounded-xl overflow-hidden animate-pulse" style={{ border: "1px solid #D8D2C8" }}>
-                  <div className="h-64" style={{ backgroundColor: "#E8E3DC" }} />
-                  <div className="p-6 space-y-3">
-                    <div className="h-4 rounded w-3/4" style={{ backgroundColor: "#E8E3DC" }} />
-                    <div className="h-3 rounded w-1/2" style={{ backgroundColor: "#E8E3DC" }} />
-                    <div className="h-9 rounded mt-4" style={{ backgroundColor: "#E8E3DC" }} />
-                  </div>
-                </div>
+                <div key={i} className="h-36 sm:h-80 bg-white rounded-xl animate-pulse" style={{ border: "1px solid #D8D2C8" }} />
               ))}
             </div>
           ) : error || available.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="text-xs font-semibold uppercase tracking-widest mb-4" style={{ color: "#999999", fontFamily: "var(--font-dm-sans)" }}>
-                Fully Rented
+            <div className="text-center py-16">
+              <p className="text-2xl font-bold mb-3" style={{ color: "#1F2F3A", fontFamily: "var(--font-cormorant)" }}>
+                Every home is rented right now.
               </p>
-              <p className="text-4xl font-light mb-4" style={{ color: "#1F2F3A", fontFamily: "var(--font-cormorant)" }}>
-                Every unit is currently occupied.
+              <p className="text-base max-w-sm mx-auto mb-7" style={{ color: "#666666", fontFamily: "var(--font-dm-sans)" }}>
+                Tell us what you&apos;re looking for and you&apos;ll hear from us first when something opens up.
               </p>
-              <p className="text-sm max-w-sm mx-auto mb-8" style={{ color: "#666666", fontFamily: "var(--font-dm-sans)" }}>
-                That&apos;s the point: our properties don&apos;t sit. Tell us what you&apos;re looking for and you&apos;ll hear from us first when something opens up.
-              </p>
-              <Link
-                href="/tenants#find-your-place"
-                className="inline-block px-8 py-3 text-xs font-semibold uppercase tracking-widest rounded hover:opacity-80 transition-opacity"
-                style={{ backgroundColor: "#8B2030", color: "#FAF8F5", fontFamily: "var(--font-dm-sans)" }}
-              >
-                Get Notified
+              <Link href="/tenants#find-your-place"
+                className="inline-block px-8 py-4 text-sm font-semibold rounded-xl hover:opacity-80 transition-opacity"
+                style={{ backgroundColor: "#8B2030", color: "#FAF8F5", fontFamily: "var(--font-dm-sans)" }}>
+                Get notified
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
               {available.map((p) => (
-                <FadeIn key={p.id}>
-                  <Link href={propertyHref(p)} className="block group">
-                    <article
-                      className="bg-white rounded-2xl overflow-hidden hover:shadow-lg transition-shadow duration-300"
-                      style={{ border: "1px solid #D8D2C8", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}
-                    >
-                      {/* Image */}
-                      <div className="relative h-64 overflow-hidden bg-[#E8E3DC]">
-                        {getImage(p) ? (
-                          <Image
-                            src={getImage(p)!}
-                            alt={`${p.bedrooms}-bedroom ${p.property_type ?? "rental"} in ${p.city}, Ontario`}
-                            fill
-                            className="object-cover group-hover:scale-105 transition-transform duration-700"
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                          />
-                        ) : (
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <p className="text-xs uppercase tracking-widest" style={{ color: "#B0A898", fontFamily: "var(--font-dm-sans)" }}>
-                              Photos coming soon
-                            </p>
-                          </div>
-                        )}
-
-                        {/* Gradient for price readability */}
-                        <div className="absolute inset-x-0 bottom-0 h-24" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.55), transparent)" }} />
-
-                        {/* Price */}
-                        <div className="absolute bottom-4 left-4">
-                          <p className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-dm-sans)" }}>
-                            ${p.price.toLocaleString()}
-                            <span className="text-sm font-normal opacity-75 ml-0.5">/mo</span>
-                          </p>
-                        </div>
-
-                        {/* Top badges */}
-                        <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
-                          <span
-                            className="text-xs px-3 py-1 rounded-full font-semibold"
-                            style={{ backgroundColor: "rgba(255,255,255,0.93)", color: "#1F2F3A", fontFamily: "var(--font-dm-sans)" }}
-                          >
-                            {availabilityLabel(p.available_date)}
-                          </span>
-                        </div>
-
-                        <div className="absolute top-3 right-3 flex gap-1.5">
-                          {p.utilities_included && (
-                            <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ backgroundColor: "rgba(255,255,255,0.93)", color: "#1F2F3A", fontFamily: "var(--font-dm-sans)" }}>
-                              Utilities Incl.
-                            </span>
-                          )}
-                        </div>
+                <article key={p.id} className="relative bg-white rounded-xl overflow-hidden flex sm:flex-col transition-shadow hover:shadow-lg"
+                  style={{ border: "1px solid #E3DED6", boxShadow: "0 1px 4px rgba(0,0,0,0.04)", fontFamily: "var(--font-dm-sans)" }}>
+                  {/* Photo */}
+                  <div className="relative w-[40%] sm:w-full shrink-0 min-h-[9rem] sm:h-52 bg-[#E8E3DC]">
+                    {getImage(p) ? (
+                      <Image src={getImage(p)!} alt={`${p.bedrooms}-bedroom ${p.property_type ?? "rental"} in ${p.city}, Ontario`}
+                        fill className="object-cover" sizes="(max-width: 640px) 40vw, (max-width: 1024px) 50vw, 33vw" />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center px-2 text-center">
+                        <p className="text-xs" style={{ color: "#999999" }}>Photos soon</p>
                       </div>
+                    )}
+                    {p.utilities_included && (
+                      <span className="absolute top-2 left-2 text-[11px] px-2 py-0.5 rounded-full font-semibold"
+                        style={{ backgroundColor: "rgba(255,255,255,0.94)", color: "#1F2F3A" }}>
+                        Utilities incl.
+                      </span>
+                    )}
+                  </div>
 
-                      {/* Card body */}
-                      <div className="p-6">
-                        <p className="text-base font-semibold mb-1 truncate" style={{ color: "#1F2F3A", fontFamily: "var(--font-dm-sans)" }}>
-                          {p.address}, {p.city}
-                        </p>
-                        <p className="text-xs mb-4" style={{ color: "#888888", fontFamily: "var(--font-dm-sans)" }}>
-                          {[
-                            p.property_type ? p.property_type.charAt(0).toUpperCase() + p.property_type.slice(1) : null,
-                            p.city + ", ON",
-                          ].filter(Boolean).join(" · ")}
-                        </p>
-
-                        {/* Stats row */}
-                        <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-sm mb-5" style={{ color: "#444444", fontFamily: "var(--font-dm-sans)" }}>
-                          <span>{p.bedrooms} {p.bedrooms === 1 ? "Bed" : "Beds"}</span>
-                          <span style={{ color: "#D8D2C8" }}>·</span>
-                          <span>{p.bathrooms} {p.bathrooms === 1 ? "Bath" : "Baths"}</span>
-                          {p.sqft && (
-                            <>
-                              <span style={{ color: "#D8D2C8" }}>·</span>
-                              <span>{p.sqft.toLocaleString()} sqft</span>
-                            </>
-                          )}
-                          {p.parking && (
-                            <>
-                              <span style={{ color: "#D8D2C8" }}>·</span>
-                              <span>Parking</span>
-                            </>
-                          )}
-                          {p.pet_friendly && (
-                            <>
-                              <span style={{ color: "#D8D2C8" }}>·</span>
-                              <span>Pets OK</span>
-                            </>
-                          )}
-                        </div>
-
-                        <div
-                          className="w-full py-3 text-center text-xs font-semibold uppercase tracking-widest rounded-lg transition-opacity group-hover:opacity-80"
-                          style={{ backgroundColor: "#8B2030", color: "#FAF8F5", fontFamily: "var(--font-dm-sans)" }}
-                        >
-                          View Details
-                        </div>
-                      </div>
-                    </article>
-                  </Link>
-                </FadeIn>
+                  {/* Info */}
+                  <div className="flex-1 min-w-0 p-3 sm:p-5 flex flex-col">
+                    <p className="text-xl sm:text-2xl font-bold leading-none mb-1" style={{ color: "#1F2F3A" }}>
+                      ${p.price.toLocaleString()}<span className="text-sm font-normal" style={{ color: "#888888" }}>/mo</span>
+                    </p>
+                    <p className="text-sm font-semibold" style={{ color: "#333333" }}>
+                      {p.bedrooms} bed · {p.bathrooms} bath{p.parking ? " · Parking" : ""}
+                    </p>
+                    {/* The address is the link, stretched over the whole card */}
+                    <Link href={propertyHref(p)} className="text-sm truncate after:absolute after:inset-0" style={{ color: "#666666" }}>
+                      {p.address}, {p.city}
+                    </Link>
+                    <p className="text-xs font-semibold mt-1" style={{ color: "#2D7A4F" }}>{availabilityLabel(p.available_date)}</p>
+                    <a href={`/view?home=${p.id}`}
+                      className="relative z-10 mt-auto pt-2 sm:pt-4 self-start text-sm font-bold underline underline-offset-4"
+                      style={{ color: "#8B2030" }}>
+                      Book a viewing →
+                    </a>
+                  </div>
+                </article>
               ))}
             </div>
           )}
