@@ -31,6 +31,13 @@ const PERKS = [
   { icon: FolderOpen, title: "Every document in one click", body: "Your lease, receipts and notices, all in one place." },
 ];
 
+const HERO_INSIDE = [
+  { icon: Home, label: "Homes that fit you" },
+  { icon: Gift, label: "Partner discounts" },
+  { icon: Scale, label: "Rent rule changes" },
+  { icon: Lightbulb, label: "Money-saving tips" },
+];
+
 // What a RentMatch member gets. Ebin's own description of the publication.
 const RENTMATCH = [
   { icon: Home, title: "Homes matched to you", body: "Tell us what you need once. When a home fits, it's in your inbox." },
@@ -53,20 +60,31 @@ export default async function ResidentsHome() {
       <section className="px-5 sm:px-8 pt-8 pb-10 sm:pt-16 sm:pb-16" style={{ backgroundColor: C.navy }}>
         <div className="max-w-6xl mx-auto grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-stretch">
           <div className="rounded-2xl p-6 sm:p-9" style={{ backgroundColor: "rgba(250,248,245,0.06)", border: "1px solid rgba(250,248,245,0.14)" }}>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: "rgba(250,248,245,0.6)" }}>RentMatch · the weekly for Ontario renters</p>
+            {/* Brand mark: say the name and what it is in one line */}
+            <p className="flex flex-wrap items-center gap-2 mb-4">
+              <span className="text-lg font-bold" style={{ color: "#FAF8F5" }}>RentMatch</span>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ backgroundColor: "#FAF8F5", color: C.navy }}>Free</span>
+              <span className="text-sm" style={{ color: "rgba(250,248,245,0.65)" }}>The weekly email for Ontario renters</span>
+            </p>
             <h1 className="text-[2.1rem] sm:text-5xl font-bold leading-[1.06] mb-3" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
-              Renting, without the runaround.
+              Stop hunting for rentals. Let the right ones find you.
             </h1>
             <p className="text-base sm:text-lg mb-5" style={{ color: "rgba(250,248,245,0.8)" }}>
-              Homes matched to you, rule changes that affect you, perks from local partners, and tips that save you money. One email a week.
+              Tell us what you need once. Every week we send homes that fit, plus everything else that makes renting easier and cheaper.
             </p>
-            <div className="flex gap-3 items-center rounded-xl px-4 py-3 mb-5" style={{ backgroundColor: "rgba(250,248,245,0.1)" }}>
-              <BookOpen size={22} className="shrink-0" style={{ color: "#FAF8F5" }} />
-              <p className="text-sm sm:text-base" style={{ color: "#FAF8F5" }}>
-                <b>Free when you join:</b> 9 mistakes renters make when choosing a rental.
-              </p>
-            </div>
+            {/* What's inside, readable in a glance */}
+            <ul className="grid grid-cols-2 gap-2 mb-5">
+              {HERO_INSIDE.map(({ icon: Icon, label }) => (
+                <li key={label} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm sm:text-base font-semibold" style={{ backgroundColor: "rgba(250,248,245,0.08)", color: "#FAF8F5" }}>
+                  <Icon size={18} className="shrink-0" style={{ color: "rgba(250,248,245,0.8)" }} />{label}
+                </li>
+              ))}
+            </ul>
             <NewsletterForm source="residents-home-hero" dark />
+            <p className="mt-4 flex gap-2.5 items-start text-sm sm:text-base" style={{ color: "#FAF8F5" }}>
+              <BookOpen size={20} className="shrink-0 mt-0.5" />
+              <span><b>Join today, get a free guide:</b> 9 mistakes renters make when choosing a rental.</span>
+            </p>
           </div>
 
           <Link href="/homes" className="group rounded-2xl overflow-hidden bg-white flex flex-col">

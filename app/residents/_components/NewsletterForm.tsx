@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 // RentMatch sign-up (the weekly for renters). Saves to `subscribers` as type "tenant" via /api/subscribe,
 // then opens the free guide.
-export default function NewsletterForm({ source, dark = false, cta = "Join RentMatch free" }: { source: string; dark?: boolean; cta?: string }) {
+export default function NewsletterForm({ source, dark = false, cta = "Join RentMatch" }: { source: string; dark?: boolean; cta?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "done" | "error">("idle");
