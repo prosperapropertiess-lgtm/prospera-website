@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import dynamic from "next/dynamic";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -13,6 +13,9 @@ const RentActivityToast = dynamic(() => import("@/components/ui/RentActivityToas
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // residents.prosperaproperties.co is rewritten to app/residents, so the URL
+  // path says "/" but the matched route segment says "residents".
+  const isResidents = useSelectedLayoutSegment() === "residents";
   const isAdmin = pathname?.startsWith("/admin");
   const isOwners = pathname?.startsWith("/owners");
   const isLP = pathname?.startsWith("/lp");
@@ -32,7 +35,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const isListingDetail = /^\/listings\/[^/]+/.test(pathname ?? "");
   // The rent report keeps the site header and footer but none of the pop-ups.
   const isReport = pathname === "/rent-report" || pathname?.startsWith("/rent-report/");
-  const isPortal = isAdmin || isOwners || isLP || isTenants || isOnboard || isFit || isDemo || isMarketComp || isRent || isView || isApply || isFieldOps;
+  const isPortal = isResidents || isAdmin || isOwners || isLP || isTenants || isOnboard || isFit || isDemo || isMarketComp || isRent || isView || isApply || isFieldOps;
 
   return (
     <>

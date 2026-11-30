@@ -37,6 +37,24 @@ export async function middleware(req: NextRequest) {
   // key is dead" reports, not the keys themselves). API routes just serve
   // directly regardless of which domain they came in on instead.
   const host = req.headers.get("host") ?? "";
+
+  // ── residents.prosperaproperties.co — the renter-facing site ──────────────
+  // Same app, its own pages under app/residents. The subdomain's "/" serves
+  // /residents, "/x" serves /residents/x. API calls and assets pass through.
+  if (host.startsWith("residents.")) {
+    const isAsset = pathname.startsWith("/_next") || pathname.startsWith("/api/") || /\.[a-z0-9]+$/i.test(pathname);
+    if (!isAsset && !pathname.startsWith("/residents")) {
+      const url = req.nextUrl.clone();
+      url.pathname = `/residents${pathname === "/" ? "" : pathname}`;
+      return NextResponse.rewrite(url);
+    }
+    if (!isAsset) return NextResponse.next();
+  } else if (host.endsWith("prosperaproperties.co") && (pathname === "/residents" || pathname.startsWith("/residents/"))) {
+    // Only ever shown on its own subdomain.
+    const rest = pathname.slice("/residents".length) || "/";
+    return NextResponse.redirect(`https://residents.prosperaproperties.co${rest}${req.nextUrl.search}`, { status: 301 });
+  }
+
   if (host === "prosperaproperties.co" && !pathname.startsWith("/api/")) {
     const url = `https://www.prosperaproperties.co${pathname}${req.nextUrl.search}`;
     return NextResponse.redirect(url, { status: 301 });
