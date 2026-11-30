@@ -74,15 +74,15 @@ export default function MoveInCoordinatorDashboard() {
 
   return (
     <div style={{ backgroundColor: BG, minHeight: "100vh", fontFamily: "var(--font-poppins, sans-serif)" }}>
-      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "40px 32px 80px" }}>
+      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "40px 32px 80px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div>
             <h1 style={{ fontSize: 30, fontWeight: 700, color: NAVY, letterSpacing: "-0.02em", margin: "0 0 6px" }}>Move-ins</h1>
-            <p style={{ fontSize: 14, color: TEXT_SEC, margin: "0 0 28px" }}>Room-by-room inspections, signatures, and handover documents — search, resume, or start a new one.</p>
+            <p style={{ fontSize: 17, color: TEXT_SEC, margin: "0 0 28px" }}>Room-by-room inspections, signatures, and handover documents — search, resume, or start a new one.</p>
           </div>
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-            <Link href="/admin/move-in-coordinator/settings" style={{ fontSize: 13, color: TEXT_SEC, textDecoration: "none", whiteSpace: "nowrap" }}>⚙ Review Settings</Link>
-            <button onClick={() => setShowStartFresh((s) => !s)} style={{ backgroundColor: ACCENT, color: "#FFFFFF", fontSize: 13, fontWeight: 700, padding: "10px 18px", borderRadius: 10, border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
+            <Link href="/admin/move-in-coordinator/settings" style={{ fontSize: 16, color: TEXT_SEC, textDecoration: "none", whiteSpace: "nowrap" }}>⚙ Review Settings</Link>
+            <button onClick={() => setShowStartFresh((s) => !s)} style={{ backgroundColor: ACCENT, color: "#FFFFFF", fontSize: 16, fontWeight: 700, padding: "14px 22px", minHeight: 48, borderRadius: 12, border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
               + Start Fresh Move-In
             </button>
           </div>
@@ -93,7 +93,7 @@ export default function MoveInCoordinatorDashboard() {
         <input
           value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by property or tenant name…"
-          style={{ width: "100%", boxSizing: "border-box", fontSize: 15, padding: "14px 16px", borderRadius: 12, border: `1px solid ${BORDER}`, backgroundColor: SURFACE, marginBottom: 18 }}
+          style={{ width: "100%", boxSizing: "border-box", fontSize: 17, padding: "16px 18px", borderRadius: 12, border: `1px solid ${BORDER}`, backgroundColor: SURFACE, marginBottom: 18 }}
         />
 
         <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
@@ -104,9 +104,9 @@ export default function MoveInCoordinatorDashboard() {
             ["completed", `Completed (${counts.completed})`],
           ] as [typeof filter, string][]).map(([value, label]) => (
             <button key={value} onClick={() => setFilter(value)} style={{
-              padding: "9px 16px", borderRadius: 20, border: `1.5px solid ${filter === value ? NAVY : BORDER}`,
+              padding: "12px 20px", minHeight: 48, borderRadius: 24, border: `1.5px solid ${filter === value ? NAVY : BORDER}`,
               backgroundColor: filter === value ? NAVY : SURFACE, color: filter === value ? "#FFFFFF" : TEXT_SEC,
-              fontSize: 13, fontWeight: 700, cursor: "pointer",
+              fontSize: 16, fontWeight: 700, cursor: "pointer",
             }}>
               {label}
             </button>
@@ -123,15 +123,15 @@ export default function MoveInCoordinatorDashboard() {
                 const meta = STATUS_META[s.status];
                 return (
                   <Link key={s.id} href={`/admin/move-in-coordinator/${s.campaign_id}`} style={{ textDecoration: "none" }}>
-                    <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "20px 24px", minHeight: 76, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                       <div>
-                        <p style={{ fontSize: 15, fontWeight: 700, color: TEXT, margin: "0 0 3px" }}>{addressOf(s.campaign?.property)}</p>
-                        <p style={{ fontSize: 12, color: TEXT_MUT, margin: 0 }}>
+                        <p style={{ fontSize: 18, fontWeight: 700, color: TEXT, margin: "0 0 4px" }}>{addressOf(s.campaign?.property)}</p>
+                        <p style={{ fontSize: 15, color: TEXT_MUT, margin: 0 }}>
                           {s.application?.legal_name || "No tenant on file"} · Owner: {s.campaign?.owner_name || "—"}
                           {s.move_in_date ? ` · Move-in ${s.move_in_date}` : ""}
                         </p>
                       </div>
-                      <span style={{ backgroundColor: meta.bg, color: meta.text, fontSize: 11, fontWeight: 700, padding: "6px 12px", borderRadius: 20, whiteSpace: "nowrap" }}>{meta.label}</span>
+                      <span style={{ backgroundColor: meta.bg, color: meta.text, fontSize: 15, fontWeight: 700, padding: "8px 14px", borderRadius: 20, whiteSpace: "nowrap" }}>{meta.label}</span>
                     </div>
                   </Link>
                 );
@@ -140,17 +140,17 @@ export default function MoveInCoordinatorDashboard() {
 
             {filter === "all" && !query && (
               <>
-                <h2 style={{ fontSize: 15, fontWeight: 700, color: TEXT, margin: "0 0 12px" }}>Start a New Move-In</h2>
+                <h2 style={{ fontSize: 20, fontWeight: 700, color: TEXT, margin: "0 0 12px" }}>Start a New Move-In</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {notStartedFiltered.length === 0 && <EmptyNote text="No campaigns at lease-pending/signed/move-in stage without a move-in started." />}
                   {notStartedFiltered.map((c) => (
                     <Link key={c.id} href={`/admin/move-in-coordinator/${c.id}`} style={{ textDecoration: "none" }}>
-                      <div style={{ backgroundColor: SURFACE, border: `1px dashed ${BORDER}`, borderRadius: 14, padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                      <div style={{ backgroundColor: SURFACE, border: `1px dashed ${BORDER}`, borderRadius: 14, padding: "20px 24px", minHeight: 76, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                         <div>
-                          <p style={{ fontSize: 15, fontWeight: 700, color: TEXT, margin: "0 0 3px" }}>{addressOf(c.property)}</p>
-                          <p style={{ fontSize: 12, color: TEXT_MUT, margin: 0 }}>Owner: {c.owner_name || "—"} · Stage: {c.stage.replace(/_/g, " ").toLowerCase()}</p>
+                          <p style={{ fontSize: 18, fontWeight: 700, color: TEXT, margin: "0 0 4px" }}>{addressOf(c.property)}</p>
+                          <p style={{ fontSize: 15, color: TEXT_MUT, margin: 0 }}>Owner: {c.owner_name || "—"} · Stage: {c.stage.replace(/_/g, " ").toLowerCase()}</p>
                         </div>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: ACCENT }}>Start →</span>
+                        <span style={{ fontSize: 16, fontWeight: 700, color: ACCENT }}>Start →</span>
                       </div>
                     </Link>
                   ))}
@@ -167,12 +167,12 @@ export default function MoveInCoordinatorDashboard() {
 function EmptyNote({ text }: { text: string }) {
   return (
     <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: 24, textAlign: "center" }}>
-      <p style={{ color: TEXT_MUT, fontSize: 13, margin: 0 }}>{text}</p>
+      <p style={{ color: TEXT_MUT, fontSize: 16, margin: 0 }}>{text}</p>
     </div>
   );
 }
 
-const freshInputStyle: React.CSSProperties = { fontSize: 14, padding: "11px 13px", borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: BG, color: TEXT, fontFamily: "inherit", width: "100%", boxSizing: "border-box" };
+const freshInputStyle: React.CSSProperties = { fontSize: 17, padding: "14px 16px", borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: BG, color: TEXT, fontFamily: "inherit", width: "100%", boxSizing: "border-box" };
 
 // For placement-only jobs with no leasing campaign yet — creates one
 // behind the scenes (see /api/admin/move-in-coordinator/start-fresh) so
@@ -223,7 +223,7 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
         <input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Owner's email" style={freshInputStyle} />
       </div>
 
-      <p style={{ fontSize: 12, fontWeight: 700, color: TEXT_MUT, textTransform: "uppercase", margin: "0 0 8px" }}>Tenant(s)*</p>
+      <p style={{ fontSize: 15, fontWeight: 700, color: TEXT_MUT, textTransform: "uppercase", margin: "0 0 8px" }}>Tenant(s)*</p>
       {tenants.map((t, i) => (
         <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10, marginBottom: 8 }}>
           <input value={t.name} onChange={(e) => setTenants(tenants.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} placeholder="Full name" style={freshInputStyle} />
@@ -231,24 +231,24 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
           {tenants.length > 1 && <button onClick={() => setTenants(tenants.filter((_, j) => j !== i))} style={{ background: "none", border: "none", color: ACCENT, cursor: "pointer" }}>✕</button>}
         </div>
       ))}
-      <button onClick={() => setTenants([...tenants, { name: "", email: "" }])} style={{ fontSize: 12, fontWeight: 700, color: NAVY, background: "none", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "8px 12px", cursor: "pointer", marginBottom: 16 }}>
+      <button onClick={() => setTenants([...tenants, { name: "", email: "" }])} style={{ fontSize: 15, fontWeight: 700, color: NAVY, background: "none", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "12px 16px", minHeight: 44, cursor: "pointer", marginBottom: 16 }}>
         + Add Co-Tenant
       </button>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
         <div>
-          <p style={{ fontSize: 11, color: TEXT_MUT, margin: "0 0 6px" }}>Move-In Date</p>
+          <p style={{ fontSize: 14, color: TEXT_MUT, margin: "0 0 6px" }}>Move-In Date</p>
           <input type="date" value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} style={freshInputStyle} />
         </div>
         <div>
-          <p style={{ fontSize: 11, color: TEXT_MUT, margin: "0 0 6px" }}>Inspector Name</p>
+          <p style={{ fontSize: 14, color: TEXT_MUT, margin: "0 0 6px" }}>Inspector Name</p>
           <input value={inspectorName} onChange={(e) => setInspectorName(e.target.value)} style={freshInputStyle} />
         </div>
       </div>
 
-      {error && <p style={{ color: ACCENT, fontSize: 13, marginBottom: 12 }}>{error}</p>}
+      {error && <p style={{ color: ACCENT, fontSize: 16, marginBottom: 12 }}>{error}</p>}
 
-      <button onClick={submit} disabled={saving} style={{ backgroundColor: ACCENT, color: "#FFFFFF", fontSize: 14, fontWeight: 700, padding: "13px 24px", borderRadius: 10, border: "none", cursor: "pointer", width: "100%" }}>
+      <button onClick={submit} disabled={saving} style={{ backgroundColor: ACCENT, color: "#FFFFFF", fontSize: 17, fontWeight: 700, padding: "18px 24px", borderRadius: 12, border: "none", cursor: "pointer", width: "100%" }}>
         {saving ? "Creating…" : "Create & Open Move-In →"}
       </button>
     </div>

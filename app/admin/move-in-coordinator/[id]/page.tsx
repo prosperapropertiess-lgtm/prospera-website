@@ -158,8 +158,8 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "review", label: "Review & Sign" },
 ];
 
-const inputStyle: React.CSSProperties = { fontSize: 15, padding: "12px 14px", borderRadius: 10, border: `1px solid ${BORDER}`, backgroundColor: BG, color: TEXT, fontFamily: "inherit" };
-const bigButton = (bg: string, color = "#FFFFFF"): React.CSSProperties => ({ backgroundColor: bg, color, fontSize: 15, fontWeight: 700, padding: "16px 24px", borderRadius: 12, border: "none", cursor: "pointer" });
+const inputStyle: React.CSSProperties = { fontSize: 17, padding: "14px 16px", borderRadius: 10, border: `1px solid ${BORDER}`, backgroundColor: BG, color: TEXT, fontFamily: "inherit" };
+const bigButton = (bg: string, color = "#FFFFFF"): React.CSSProperties => ({ backgroundColor: bg, color, fontSize: 18, fontWeight: 700, padding: "20px 28px", borderRadius: 14, border: "none", cursor: "pointer" });
 
 // ── Background photo uploads ─────────────────────────────────────────────
 // Shots from the rapid camera go into this queue so the shutter never waits
@@ -281,26 +281,41 @@ export default function MoveInCoordinatorPage() {
 
   return (
     <div style={{ backgroundColor: BG, minHeight: "100vh", fontFamily: "var(--font-dm-sans, sans-serif)" }}>
+      <style>{`
+        .mic-roomlist { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; }
+        .mic-addlist { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+        @media (min-width: 900px) {
+          /* Tablet: rooms on the left, the checklist on the right */
+          .mic-rooms { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
+          .mic-side { position: sticky; top: 200px; max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
+          .mic-roomlist { flex-direction: column; overflow: visible; }
+          .mic-roomlist > button { text-align: left; white-space: normal !important; }
+          .mic-addlist { flex-direction: column; align-items: stretch; }
+          .mic-addlist > button { text-align: left; }
+          .mic-items { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+          .mic-full { grid-column: 1 / -1; }
+        }
+      `}</style>
       {/* Header — sticky, always-reachable progress + save state */}
       <div style={{ position: "sticky", top: 0, zIndex: 10, backgroundColor: SURFACE, borderBottom: `1px solid ${BORDER}` }}>
-        <div style={{ maxWidth: 900, margin: "0 auto", padding: "14px 24px" }}>
+        <div style={{ maxWidth: 1240, margin: "0 auto", padding: "14px 24px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <Link href={`/admin/move-in-coordinator`} style={{ color: TEXT_MUT, fontSize: 13, textDecoration: "none" }}>← Back to move-ins</Link>
-            <span style={{ fontSize: 12, color: saveTag === "idle" ? "transparent" : GREEN, fontWeight: 600 }}>
+            <Link href={`/admin/move-in-coordinator`} style={{ color: TEXT_MUT, fontSize: 16, textDecoration: "none" }}>← Back to move-ins</Link>
+            <span style={{ fontSize: 15, color: saveTag === "idle" ? "transparent" : GREEN, fontWeight: 600 }}>
               {saveTag === "saving" ? "Saving…" : saveTag === "saved" ? "✓ Saved" : ""}
             </span>
             {(uploads.pending > 0 || uploads.failed > 0) && (
-              <span style={{ fontSize: 12, fontWeight: 700, color: uploads.failed ? ACCENT : TEXT_SEC }}>
+              <span style={{ fontSize: 15, fontWeight: 700, color: uploads.failed ? ACCENT : TEXT_SEC }}>
                 {uploads.pending > 0 ? `Uploading ${uploads.pending} photo${uploads.pending === 1 ? "" : "s"}…` : ""}
                 {uploads.failed > 0 && (
-                  <button onClick={uploads.retryFailed} style={{ marginLeft: 8, background: "none", border: `1px solid ${ACCENT}`, color: ACCENT, borderRadius: 6, padding: "4px 8px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                  <button onClick={uploads.retryFailed} style={{ marginLeft: 8, background: "none", border: `1px solid ${ACCENT}`, color: ACCENT, borderRadius: 6, padding: "4px 8px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
                     {uploads.failed} failed · Retry
                   </button>
                 )}
               </span>
             )}
           </div>
-          <h1 style={{ fontSize: 19, fontWeight: 700, color: TEXT, margin: "0 0 12px" }}>{address}</h1>
+          <h1 style={{ fontSize: 26, fontWeight: 700, color: TEXT, margin: "0 0 12px" }}>{address}</h1>
           {step !== "done" && (
             <div style={{ display: "flex", gap: 6 }}>
               {STEPS.map((s, i) => (
@@ -308,10 +323,10 @@ export default function MoveInCoordinatorPage() {
                   key={s.id}
                   onClick={() => setStep(s.id)}
                   style={{
-                    flex: 1, padding: "10px 4px", borderRadius: 8, border: "none", cursor: "pointer",
+                    flex: 1, padding: "16px 8px", borderRadius: 10, border: "none", cursor: "pointer",
                     backgroundColor: i === stepIdx ? NAVY : i < stepIdx ? "#E5EDE8" : "#F0EEEB",
                     color: i === stepIdx ? "#FFFFFF" : i < stepIdx ? GREEN : TEXT_MUT,
-                    fontSize: 12, fontWeight: 700, textAlign: "center",
+                    fontSize: 15, fontWeight: 700, textAlign: "center",
                   }}
                 >
                   {s.label}
@@ -322,7 +337,7 @@ export default function MoveInCoordinatorPage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px" }}>
+      <div style={{ maxWidth: 1240, margin: "0 auto", padding: "24px" }}>
         {step === "start" && <StartStep state={state} onSaved={(s) => { setState({ ...state, session: s }); flash(); }} onNext={() => setStep("rooms")} />}
         {step === "rooms" && <RoomsStep campaignId={campaignId} state={state} setState={updateState} onSaved={flash} onNext={() => setStep("appliances")} uploads={uploads} />}
         {step === "appliances" && <AppliancesStep campaignId={campaignId} state={state} setState={updateState} onSaved={flash} onNext={() => setStep("guide")} />}
@@ -359,7 +374,7 @@ function StartStep({ state, onSaved, onNext }: { state: State; onSaved: (s: Sess
   return (
     <Card>
       <SectionTitle>Start This Move-In</SectionTitle>
-      <p style={{ fontSize: 13, color: TEXT_SEC, margin: "0 0 20px" }}>
+      <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 20px" }}>
         {state.application?.legal_name || "Tenant"} · Owner: {state.campaign.owner_name || "—"}
       </p>
       <Field label="Inspector Name">
@@ -544,26 +559,30 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
   const itemSuggestions = room ? suggestedItems(room.name).filter((s) => !room.items.some((it) => it.label.toLowerCase() === s.toLowerCase())) : [];
 
   return (
-    <div>
+    <div className="mic-rooms">
+      <aside className="mic-side">
       {/* Room tabs — current room always obvious */}
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 10, marginBottom: 10 }}>
+      <div className="mic-roomlist">
         {state.rooms.map((r) => {
           const done = r.items.length > 0 && r.items.every((it) => it.condition !== "not_inspected");
+          const checked = r.items.filter((it) => it.condition !== "not_inspected").length;
           return (
             <button key={r.id} onClick={() => setActiveRoom(r.id)} style={{
-              flexShrink: 0, padding: "12px 18px", borderRadius: 10, border: `2px solid ${activeRoom === r.id ? NAVY : BORDER}`,
-              backgroundColor: activeRoom === r.id ? NAVY : SURFACE, color: activeRoom === r.id ? "#FFFFFF" : TEXT,
-              fontWeight: 700, fontSize: 14, cursor: "pointer", whiteSpace: "nowrap",
+              flexShrink: 0, padding: "14px 18px", minHeight: 52, borderRadius: 12, border: `2px solid ${activeRoom === r.id ? NAVY : done ? "#BFD8C8" : BORDER}`,
+              backgroundColor: activeRoom === r.id ? NAVY : done ? "#EEF5F0" : SURFACE, color: activeRoom === r.id ? "#FFFFFF" : TEXT,
+              fontWeight: 700, fontSize: 16, cursor: "pointer", whiteSpace: "nowrap",
+              display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
             }}>
-              {done ? "✓ " : ""}{r.name}
+              <span>{done ? "✓ " : ""}{r.name}</span>
+              {r.items.length > 0 && <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.75 }}>{checked}/{r.items.length}</span>}
             </button>
           );
         })}
       </div>
 
       {/* Suggested next room — this is "the flow": tap to add + jump straight in */}
-      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 20 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUT, textTransform: "uppercase", marginRight: 2 }}>Add Room:</span>
+      <div className="mic-addlist">
+        <span style={{ fontSize: 15, fontWeight: 700, color: TEXT_SEC, marginTop: 6 }}>Add a room</span>
         {roomSuggestions.map((name) => (
           <button key={name} onClick={() => addRoom(name)} style={{ ...smallGhostButton }}>+ {name}</button>
         ))}
@@ -572,17 +591,19 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
         ) : (
           <>
             <input autoFocus value={newRoomName} onChange={(e) => setNewRoomName(e.target.value)} placeholder="Room name…"
-              onKeyDown={(e) => e.key === "Enter" && addRoom(newRoomName)} style={{ ...inputStyle, width: 130, padding: "10px 12px" }} />
+              onKeyDown={(e) => e.key === "Enter" && addRoom(newRoomName)} style={{ ...inputStyle, minWidth: 160 }} />
             <button onClick={() => addRoom(newRoomName)} style={{ ...smallGhostButton }}>Add</button>
           </>
         )}
       </div>
+      </aside>
 
+      <div className="mic-main">
       {room ? (
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
             <SectionTitle>{room.name}</SectionTitle>
-            <button onClick={() => removeRoom(room.id)} style={{ fontSize: 12, color: ACCENT, background: "none", border: "none", cursor: "pointer" }}>Remove Room</button>
+            <button onClick={() => removeRoom(room.id)} style={{ fontSize: 15, color: ACCENT, background: "none", border: "none", cursor: "pointer", padding: "12px 8px" }}>Remove Room</button>
           </div>
 
           <button onClick={() => setCameraOpen(true)} disabled={roomSaving} style={{ ...bigButton(NAVY), width: "100%", margin: "8px 0 12px", opacity: roomSaving ? 0.5 : 1 }}>
@@ -592,7 +613,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
             <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 14 }}>
               {room.photos!.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={p.url} alt="" style={{ width: 72, height: 72, borderRadius: 8, objectFit: "cover", flexShrink: 0, border: `1px solid ${BORDER}` }} />
+                <img key={i} src={p.url} alt="" style={{ width: 96, height: 96, borderRadius: 8, objectFit: "cover", flexShrink: 0, border: `1px solid ${BORDER}` }} />
               ))}
             </div>
           )}
@@ -607,29 +628,30 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
           )}
 
           {room.items.length === 0 && (
-            <p style={{ fontSize: 13, color: TEXT_SEC, margin: "0 0 14px" }}>What goes here? Tap the usual things to check in a {room.name.toLowerCase()}, or add your own below.</p>
+            <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 14px" }}>What goes here? Tap the usual things to check in a {room.name.toLowerCase()}, or add your own below.</p>
           )}
           {restCount > 0 && (
             <div style={{ margin: "4px 0 14px" }}>
-              <p style={{ fontSize: 13, color: TEXT_SEC, margin: "0 0 10px" }}>Tap only what has a problem. Then mark everything else Good in one go.</p>
+              <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 10px" }}>Tap only what has a problem. Then mark everything else Good in one go.</p>
               <button onClick={() => markRestGood(room.id)} style={{ ...bigButton(GREEN), width: "100%" }}>
                 ✓ Mark the rest Good ({restCount})
               </button>
             </div>
           )}
 
+          <div className="mic-items">
           {room.items.map((item) => (
-            <div key={item.id} style={{ borderTop: `1px solid ${BORDER}`, padding: "16px 0" }}>
+            <div key={item.id} style={{ borderTop: `1px solid ${BORDER}`, padding: "18px 0" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>{item.label}</span>
-                <button onClick={() => removeItem(room.id, item.id)} style={{ background: "none", border: "none", color: TEXT_MUT, cursor: "pointer", fontSize: 13 }}>✕</button>
+                <span style={{ fontSize: 18, fontWeight: 700, color: TEXT }}>{item.label}</span>
+                <button onClick={() => removeItem(room.id, item.id)} aria-label={`Remove ${item.label}`} style={{ background: "none", border: "none", color: TEXT_MUT, cursor: "pointer", fontSize: 18, width: 44, height: 44 }}>✕</button>
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
                 {CONDITIONS.map((c) => (
                   <button key={c.value} onClick={() => saveItem(item.id, { condition: c.value })} style={{
-                    padding: "8px 14px", borderRadius: 20, border: `2px solid ${item.condition === c.value ? c.color : BORDER}`,
+                    padding: "12px 20px", minHeight: 48, borderRadius: 24, border: `2px solid ${item.condition === c.value ? c.color : BORDER}`,
                     backgroundColor: item.condition === c.value ? c.color : SURFACE, color: item.condition === c.value ? "#FFFFFF" : TEXT_SEC,
-                    fontSize: 12, fontWeight: 700, cursor: "pointer",
+                    fontSize: 15, fontWeight: 700, cursor: "pointer",
                   }}>
                     {c.label}
                   </button>
@@ -645,7 +667,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
                     style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginBottom: 8, resize: "vertical" }}
                   />
                   <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, cursor: "pointer" }}>
-                    <input type="checkbox" checked={item.repair_needed} onChange={(e) => saveItem(item.id, { repair_needed: e.target.checked })} style={{ width: 18, height: 18, accentColor: ACCENT }} />
+                    <input type="checkbox" checked={item.repair_needed} onChange={(e) => saveItem(item.id, { repair_needed: e.target.checked })} style={{ width: 24, height: 24, accentColor: ACCENT }} />
                     <span style={{ fontSize: 14, color: TEXT }}>Repair needed</span>
                   </label>
                 </>
@@ -653,6 +675,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
               <PhotoStrip photos={item.photos} onAdd={(file) => uploadPhoto(item.id, file, item.label)} />
             </div>
           ))}
+          </div>
 
           {/* Suggested items — answers "what goes in the text box" by not having a blank text box */}
           {itemSuggestions.length > 0 && (
@@ -676,9 +699,9 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
 
           {roomComplete && (
             <div style={{ marginTop: 20, backgroundColor: "#E5EDE8", borderRadius: 12, padding: 16, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: GREEN }}>✓ {room.name} done.</span>
+              <span style={{ fontSize: 16, fontWeight: 700, color: GREEN }}>✓ {room.name} done.</span>
               {nextRoom && (
-                <button onClick={() => addRoom(nextRoom)} style={{ ...bigButton(GREEN), padding: "10px 18px", fontSize: 13 }}>
+                <button onClick={() => addRoom(nextRoom)} style={{ ...bigButton(GREEN), padding: "10px 18px", fontSize: 16 }}>
                   Next: {nextRoom} →
                 </button>
               )}
@@ -690,6 +713,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
       )}
 
       <button onClick={onNext} style={{ ...bigButton(ACCENT), width: "100%", marginTop: 20 }}>I'm Done With Rooms — Continue →</button>
+      </div>
     </div>
   );
 }
@@ -700,9 +724,9 @@ function PhotoStrip({ photos, onAdd }: { photos: Photo[]; onAdd: (file: File) =>
     <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
       {photos.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={i} src={p.url} alt="" style={{ width: 72, height: 72, borderRadius: 8, objectFit: "cover", flexShrink: 0, border: `1px solid ${BORDER}` }} />
+        <img key={i} src={p.url} alt="" style={{ width: 96, height: 96, borderRadius: 8, objectFit: "cover", flexShrink: 0, border: `1px solid ${BORDER}` }} />
       ))}
-      <button onClick={() => fileRef.current?.click()} style={{ width: 72, height: 72, borderRadius: 8, border: `2px dashed ${BORDER}`, backgroundColor: BG, color: TEXT_MUT, fontSize: 24, cursor: "pointer", flexShrink: 0 }}>
+      <button onClick={() => fileRef.current?.click()} style={{ width: 96, height: 96, borderRadius: 8, border: `2px dashed ${BORDER}`, backgroundColor: BG, color: TEXT_MUT, fontSize: 24, cursor: "pointer", flexShrink: 0 }}>
         +
       </button>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }}
@@ -795,33 +819,35 @@ function AppliancesStep({ campaignId, state, setState, onSaved, onNext }: { camp
             ✓ Tested — all working ({untested.length})
           </button>
         )}
+        <div className="mic-items">
         {state.appliances.map((a) => (
-          <div key={a.id} style={{ borderTop: `1px solid ${BORDER}`, padding: "16px 0" }}>
+          <div key={a.id} style={{ borderTop: `1px solid ${BORDER}`, padding: "18px 0" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <span style={{ fontSize: 15, fontWeight: 700 }}>{a.name}</span>
-              <button onClick={() => removeAppliance(a.id)} style={{ background: "none", border: "none", color: TEXT_MUT, cursor: "pointer" }}>✕</button>
+              <span style={{ fontSize: 18, fontWeight: 700 }}>{a.name}</span>
+              <button onClick={() => removeAppliance(a.id)} aria-label={`Remove ${a.name}`} style={{ background: "none", border: "none", color: TEXT_MUT, cursor: "pointer", fontSize: 18, width: 44, height: 44 }}>✕</button>
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUT, alignSelf: "center", marginRight: 4 }}>CONDITION</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: TEXT_MUT, alignSelf: "center", marginRight: 4 }}>CONDITION</span>
               {CONDITIONS.map((c) => (
                 <button key={c.value} onClick={() => saveAppliance(a.id, { cosmetic_condition: c.value })} style={{
-                  padding: "6px 12px", borderRadius: 16, border: `2px solid ${a.cosmetic_condition === c.value ? c.color : BORDER}`,
-                  backgroundColor: a.cosmetic_condition === c.value ? c.color : SURFACE, color: a.cosmetic_condition === c.value ? "#FFF" : TEXT_SEC, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                  padding: "10px 16px", minHeight: 44, borderRadius: 22, border: `2px solid ${a.cosmetic_condition === c.value ? c.color : BORDER}`,
+                  backgroundColor: a.cosmetic_condition === c.value ? c.color : SURFACE, color: a.cosmetic_condition === c.value ? "#FFF" : TEXT_SEC, fontSize: 14, fontWeight: 700, cursor: "pointer",
                 }}>{c.label}</button>
               ))}
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: TEXT_MUT, alignSelf: "center", marginRight: 4 }}>TESTED</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: TEXT_MUT, alignSelf: "center", marginRight: 4 }}>TESTED</span>
               {(["working", "issue", "not_tested"] as const).map((t) => (
                 <button key={t} onClick={() => saveAppliance(a.id, { test_status: t })} style={{
-                  padding: "6px 12px", borderRadius: 16, border: `2px solid ${a.test_status === t ? NAVY : BORDER}`,
-                  backgroundColor: a.test_status === t ? NAVY : SURFACE, color: a.test_status === t ? "#FFF" : TEXT_SEC, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                  padding: "10px 16px", minHeight: 44, borderRadius: 22, border: `2px solid ${a.test_status === t ? NAVY : BORDER}`,
+                  backgroundColor: a.test_status === t ? NAVY : SURFACE, color: a.test_status === t ? "#FFF" : TEXT_SEC, fontSize: 15, fontWeight: 700, cursor: "pointer",
                 }}>{t === "not_tested" ? "Not Tested" : t === "working" ? "Working" : "Issue Observed"}</button>
               ))}
             </div>
             <PhotoStrip photos={a.photos} onAdd={(f) => uploadAppliancePhoto(a.id, f, a.name)} />
           </div>
         ))}
+        </div>
         {applianceSuggestions.length > 0 && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 16 }}>
             {applianceSuggestions.map((name) => (
@@ -898,7 +924,7 @@ function GuideStep({ campaignId, state, setState, onSaved, onNext }: { campaignI
   return (
     <Card>
       <SectionTitle>Welcome Guide</SectionTitle>
-      <p style={{ fontSize: 13, color: TEXT_SEC, margin: "0 0 20px" }}>Saved once per property — reused automatically for every future tenancy here.</p>
+      <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 20px" }}>Saved once per property — reused automatically for every future tenancy here.</p>
       {GUIDE_FIELDS.map((f) => (
         <Field key={f.key} label={f.label}>
           <textarea value={(guide[f.key] as string) ?? ""} onChange={(e) => setGuide({ ...guide, [f.key]: e.target.value })} placeholder={f.placeholder} rows={2} style={{ ...inputStyle, width: "100%", boxSizing: "border-box", resize: "vertical" }} />
@@ -976,7 +1002,7 @@ function ReviewStep({ campaignId, state, setState, onFinished }: { campaignId: s
         {flagged.length > 0 && (
           <div style={{ marginTop: 12 }}>
             {flagged.map((it) => (
-              <p key={it.id} style={{ fontSize: 12, color: AMBER, margin: "0 0 4px" }}>• {it.label}{it.notes ? ` — ${it.notes}` : ""}</p>
+              <p key={it.id} style={{ fontSize: 15, color: AMBER, margin: "0 0 4px" }}>• {it.label}{it.notes ? ` — ${it.notes}` : ""}</p>
             ))}
           </div>
         )}
@@ -984,12 +1010,12 @@ function ReviewStep({ campaignId, state, setState, onFinished }: { campaignId: s
 
       <Card>
         <SectionTitle>Signatures</SectionTitle>
-        <p style={{ fontSize: 12, color: TEXT_MUT, marginTop: -10, marginBottom: 16 }}>Report version {version}. Signing again after further edits requires starting a new version.</p>
+        <p style={{ fontSize: 15, color: TEXT_MUT, marginTop: -10, marginBottom: 16 }}>Report version {version}. Signing again after further edits requires starting a new version.</p>
 
         <div style={{ marginBottom: 24 }}>
-          <p style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Inspector</p>
+          <p style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Inspector</p>
           {inspectorSigned ? (
-            <p style={{ fontSize: 13, color: GREEN }}>✓ Signed</p>
+            <p style={{ fontSize: 16, color: GREEN }}>✓ Signed</p>
           ) : (
             <>
               <input value={inspectorName} onChange={(e) => setInspectorName(e.target.value)} placeholder="Inspector's full name" style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginBottom: 10 }} />
@@ -1006,8 +1032,8 @@ function ReviewStep({ campaignId, state, setState, onFinished }: { campaignId: s
         </div>
 
         <div>
-          <p style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Tenant{tenantSigned.length > 0 ? ` (${tenantSigned.length} signed)` : ""}</p>
-          {tenantSigned.map((s) => <p key={s.id} style={{ fontSize: 13, color: GREEN, margin: "0 0 4px" }}>✓ {s.signer_name}</p>)}
+          <p style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Tenant{tenantSigned.length > 0 ? ` (${tenantSigned.length} signed)` : ""}</p>
+          {tenantSigned.map((s) => <p key={s.id} style={{ fontSize: 16, color: GREEN, margin: "0 0 4px" }}>✓ {s.signer_name}</p>)}
           <input value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="Tenant's full name" style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginBottom: 10, marginTop: 10 }} />
           <SignaturePad onChange={setTenantSig} />
           <button
@@ -1017,11 +1043,11 @@ function ReviewStep({ campaignId, state, setState, onFinished }: { campaignId: s
           >
             {signing === "tenant" ? "Saving…" : "Submit Tenant Signature"}
           </button>
-          <p style={{ fontSize: 11, color: TEXT_MUT, marginTop: 8 }}>Each co-tenant signs the same way, one at a time, on this same screen.</p>
+          <p style={{ fontSize: 14, color: TEXT_MUT, marginTop: 8 }}>Each co-tenant signs the same way, one at a time, on this same screen.</p>
         </div>
       </Card>
 
-      {error && <p style={{ color: ACCENT, fontSize: 13, marginBottom: 12 }}>{error}</p>}
+      {error && <p style={{ color: ACCENT, fontSize: 16, marginBottom: 12 }}>{error}</p>}
 
       <button
         onClick={finish}
@@ -1037,8 +1063,8 @@ function ReviewStep({ campaignId, state, setState, onFinished }: { campaignId: s
 function SummaryRow({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: `1px solid ${BORDER}` }}>
-      <span style={{ fontSize: 13, color: TEXT_SEC }}>{label}</span>
-      <span style={{ fontSize: 13, fontWeight: 700, color: warn ? AMBER : TEXT }}>{value}</span>
+      <span style={{ fontSize: 16, color: TEXT_SEC }}>{label}</span>
+      <span style={{ fontSize: 16, fontWeight: 700, color: warn ? AMBER : TEXT }}>{value}</span>
     </div>
   );
 }
@@ -1050,7 +1076,7 @@ function DoneStep({ state, campaignId }: { state: State; campaignId: string }) {
       <div style={{ textAlign: "center", padding: "20px 0" }}>
         <p style={{ fontSize: 40, margin: "0 0 12px" }}>✅</p>
         <SectionTitle>Move-In Complete</SectionTitle>
-        <p style={{ fontSize: 13, color: TEXT_SEC, marginBottom: 20 }}>The owner and tenant each got an email with their report link. The tenant has 7 days to add comments or photos.</p>
+        <p style={{ fontSize: 16, color: TEXT_SEC, marginBottom: 20 }}>The owner and tenant each got an email with their report link. The tenant has 7 days to add comments or photos.</p>
         {state.session.owner_token && (
           <a href={`/inspection/${state.session.owner_token}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginBottom: 10, color: NAVY, fontWeight: 700, textDecoration: "none" }}>
             Open the Online Report →
@@ -1071,17 +1097,17 @@ function DoneStep({ state, campaignId }: { state: State; campaignId: string }) {
 
 // ── Shared ────────────────────────────────────────────────────────────────
 function Card({ children }: { children: React.ReactNode }) {
-  return <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: 22, marginBottom: 20 }}>{children}</div>;
+  return <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 28, marginBottom: 20 }}>{children}</div>;
 }
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 17, fontWeight: 700, color: TEXT, margin: "0 0 6px" }}>{children}</p>;
+  return <p style={{ fontSize: 22, fontWeight: 700, color: TEXT, margin: "0 0 6px" }}>{children}</p>;
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 16 }}>
-      <p style={{ fontSize: 12, fontWeight: 700, color: TEXT_MUT, textTransform: "uppercase", letterSpacing: 0.4, margin: "0 0 8px" }}>{label}</p>
+      <p style={{ fontSize: 15, fontWeight: 700, color: TEXT_MUT, textTransform: "uppercase", letterSpacing: 0.4, margin: "0 0 8px" }}>{label}</p>
       {children}
     </div>
   );
 }
-const smallGhostButton: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: NAVY, background: "none", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "10px 14px", cursor: "pointer", whiteSpace: "nowrap" };
+const smallGhostButton: React.CSSProperties = { fontSize: 15, fontWeight: 700, color: NAVY, background: "none", border: `1px solid ${BORDER}`, borderRadius: 10, padding: "12px 16px", minHeight: 48, cursor: "pointer", whiteSpace: "nowrap" };
