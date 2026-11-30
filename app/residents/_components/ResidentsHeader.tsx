@@ -24,10 +24,10 @@ export default function ResidentsHeader() {
     <header className="sticky top-0 z-50" style={{ backgroundColor: "#1F2F3A" }}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded focus:bg-white focus:text-black">Skip to content</a>
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Prospera for renters, home">
-          <Image src="/logo.png" alt="" width={36} height={36} className="h-9 w-auto" />
+        <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Prospera Residents, home">
+          <Image src="/logo.png" alt="" width={36} height={36} className="h-9 w-auto brightness-0 invert" />
           <span className="text-base font-semibold" style={{ color: "#FAF8F5" }}>
-            Prospera <span style={{ color: "rgba(250,248,245,0.6)", fontWeight: 400 }}>for renters</span>
+            Prospera <span style={{ color: "rgba(250,248,245,0.6)", fontWeight: 400 }}>Residents</span>
           </span>
         </Link>
 
