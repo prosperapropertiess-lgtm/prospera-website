@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Calculator, Scale, Wallet, Clock, Wrench, TrendingUp, BadgeCheck, FolderOpen, Home, Gift, Lightbulb, BookOpen } from "lucide-react";
 import { getRenterPosts } from "@/lib/blog";
@@ -41,6 +42,10 @@ const RENTMATCH = [
 
 export default async function ResidentsHome() {
   const [homes, posts] = await Promise.all([getHomes(), Promise.resolve(getRenterPosts().slice(0, 3))]);
+  const thumbs = homes.filter((h) => h.images?.[0]).slice(0, 3).map((h) => ({ src: h.images![0], price: Number(h.price) }));
+  const minPrice = homes.length ? Math.min(...homes.map((h) => Number(h.price))) : 0;
+  const cityList = [...new Set(homes.map((h) => h.city))];
+  const cities = cityList.length > 1 ? `${cityList.slice(0, -1).join(", ")} and ${cityList.at(-1)}` : cityList[0] ?? "";
 
   return (
     <>
@@ -64,15 +69,38 @@ export default async function ResidentsHome() {
             <NewsletterForm source="residents-home-hero" dark />
           </div>
 
-          <Link href="/homes" className="group rounded-2xl p-6 sm:p-9 flex lg:flex-col justify-between gap-4 items-center lg:items-start bg-white">
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: C.muted }}>Need a place now?</span>
-              <span className="block text-2xl sm:text-3xl font-bold leading-tight" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>
+          <Link href="/homes" className="group rounded-2xl overflow-hidden bg-white flex flex-col">
+            {/* Real photos of what's available right now */}
+            {thumbs.length > 0 && (
+              <div className="grid grid-cols-3 gap-1 h-28 sm:h-36 lg:h-auto lg:flex-1 lg:min-h-[180px]">
+                {thumbs.map((t, i) => (
+                  <div key={t.src} className={`relative overflow-hidden ${thumbs.length === 1 ? "col-span-3" : i === 0 && thumbs.length === 2 ? "col-span-2" : ""}`}>
+                    <Image src={t.src} alt="" fill sizes="(max-width: 1024px) 33vw, 15vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <span className="absolute bottom-1.5 left-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: "rgba(255,255,255,0.94)", color: C.navy }}>
+                      ${t.price.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="p-5 sm:p-7">
+              <p className="text-xs font-semibold uppercase tracking-widest mb-1.5" style={{ color: C.muted }}>Need a place now?</p>
+              <p className="text-2xl sm:text-3xl font-bold leading-tight" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>
                 {homes.length ? `${homes.length} homes available` : "See available homes"}
+              </p>
+              {homes.length > 0 && (
+                <p className="text-base mt-1" style={{ color: C.sec }}>
+                  From <b>${minPrice.toLocaleString()}/mo</b> in {cities}
+                </p>
+              )}
+              <ul className="mt-3 space-y-1 text-sm" style={{ color: C.sec }}>
+                <li>✓ Monthly cost on every card</li>
+                <li>✓ See it within 24 hours</li>
+              </ul>
+              <span className="mt-5 flex items-center justify-between rounded-xl px-5 py-3.5 text-base font-semibold transition-colors" style={{ backgroundColor: C.navy, color: "#FAF8F5" }}>
+                See the homes <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
               </span>
-              <span className="hidden sm:block text-base mt-2" style={{ color: C.sec }}>Full monthly cost on every one. See it within 24 hours.</span>
-            </span>
-            <span className="shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-transform group-hover:translate-x-1" style={{ backgroundColor: C.navy, color: "#FAF8F5" }} aria-hidden="true">→</span>
+            </div>
           </Link>
         </div>
       </section>
