@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Calculator, Scale, Wallet, Clock, Wrench, TrendingUp, BadgeCheck, FolderOpen, Check } from "lucide-react";
+import { Calculator, Scale, Wallet, Clock, Wrench, TrendingUp, BadgeCheck, FolderOpen, Home, Gift, Lightbulb, BookOpen } from "lucide-react";
 import { getRenterPosts } from "@/lib/blog";
 import { C, SectionHead, SMS_HREF, PHONE, getHomes } from "./_components/shared";
 import NewsletterForm from "./_components/NewsletterForm";
@@ -30,12 +30,13 @@ const PERKS = [
   { icon: FolderOpen, title: "Every document in one click", body: "Your lease, receipts and notices, all in one place." },
 ];
 
+// What a RentMatch member gets. Ebin's own description of the publication.
 const RENTMATCH = [
-  "Hear about homes that fit you as soon as they open up",
-  "No more refreshing listing sites",
-  "Free for renters",
-  "Takes about 90 seconds",
-  "Stop any time",
+  { icon: Home, title: "Homes matched to you", body: "Tell us what you need once. When a home fits, it's in your inbox." },
+  { icon: Scale, title: "Rule changes, explained", body: "Rent increase guidelines and law updates for Ontario renters, in plain words." },
+  { icon: Gift, title: "Partner perks", body: "Deals from local partners like moving companies and internet providers." },
+  { icon: Lightbulb, title: "Tips and tricks", body: "Small moves that save you money and hassle, from viewing day to move-out." },
+  { icon: FolderOpen, title: "Useful resources", body: "Checklists, calculators and guides you'll actually use." },
 ];
 
 export default async function ResidentsHome() {
@@ -43,47 +44,56 @@ export default async function ResidentsHome() {
 
   return (
     <>
-      {/* Hero: join the newsletter */}
-      <section className="px-5 sm:px-8 pt-10 pb-12 sm:pt-20 sm:pb-16" style={{ backgroundColor: C.navy }}>
-        <div className="max-w-3xl mx-auto">
-          <p className="text-sm font-semibold mb-4" style={{ color: "rgba(250,248,245,0.65)" }}>A tenants-first property manager · London · St. Thomas · Strathroy</p>
-          <h1 className="text-4xl sm:text-6xl font-bold leading-[1.05] mb-4" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
-            Renting, without the runaround.
-          </h1>
-          <p className="text-lg sm:text-xl mb-7" style={{ color: "rgba(250,248,245,0.8)" }}>
-            Join the Prospera renter newsletter. New homes and straight renter advice, straight to your inbox.
-          </p>
-          <NewsletterForm source="residents-home-hero" dark />
-          <p className="mt-6 text-base" style={{ color: "rgba(250,248,245,0.7)" }}>
-            Looking right now? <Link href="/homes" className="font-semibold underline underline-offset-4" style={{ color: "#FAF8F5" }}>See {homes.length ? `all ${homes.length} homes` : "available homes"} →</Link>
-          </p>
+      {/* Hero: two doors. RentMatch is the main one. */}
+      <section className="px-5 sm:px-8 pt-8 pb-10 sm:pt-16 sm:pb-16" style={{ backgroundColor: C.navy }}>
+        <div className="max-w-6xl mx-auto grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-stretch">
+          <div className="rounded-2xl p-6 sm:p-9" style={{ backgroundColor: "rgba(250,248,245,0.06)", border: "1px solid rgba(250,248,245,0.14)" }}>
+            <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: "rgba(250,248,245,0.6)" }}>RentMatch · the weekly for Ontario renters</p>
+            <h1 className="text-[2.1rem] sm:text-5xl font-bold leading-[1.06] mb-3" style={{ color: "#FAF8F5", fontFamily: "var(--font-cormorant)" }}>
+              Renting, without the runaround.
+            </h1>
+            <p className="text-base sm:text-lg mb-5" style={{ color: "rgba(250,248,245,0.8)" }}>
+              Homes matched to you, rule changes that affect you, perks from local partners, and tips that save you money. One email a week.
+            </p>
+            <div className="flex gap-3 items-center rounded-xl px-4 py-3 mb-5" style={{ backgroundColor: "rgba(250,248,245,0.1)" }}>
+              <BookOpen size={22} className="shrink-0" style={{ color: "#FAF8F5" }} />
+              <p className="text-sm sm:text-base" style={{ color: "#FAF8F5" }}>
+                <b>Free when you join:</b> 9 mistakes renters make when choosing a rental.
+              </p>
+            </div>
+            <NewsletterForm source="residents-home-hero" dark />
+          </div>
+
+          <Link href="/homes" className="group rounded-2xl p-6 sm:p-9 flex lg:flex-col justify-between gap-4 items-center lg:items-start bg-white">
+            <span>
+              <span className="block text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: C.muted }}>Need a place now?</span>
+              <span className="block text-2xl sm:text-3xl font-bold leading-tight" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>
+                {homes.length ? `${homes.length} homes available` : "See available homes"}
+              </span>
+              <span className="hidden sm:block text-base mt-2" style={{ color: C.sec }}>Full monthly cost on every one. See it within 24 hours.</span>
+            </span>
+            <span className="shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-transform group-hover:translate-x-1" style={{ backgroundColor: C.navy, color: "#FAF8F5" }} aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 
-      {/* Introducing RentMatch */}
+      {/* What RentMatch is */}
       <section className="px-5 sm:px-8 py-14 sm:py-20">
-        <div className="max-w-5xl mx-auto grid gap-8 lg:grid-cols-2 lg:items-center">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: C.muted }}>Introducing RentMatch</p>
-            <h2 className="text-3xl sm:text-5xl font-bold leading-tight mb-4" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>
-              Tell us once. We&apos;ll find you the home.
-            </h2>
-            <p className="text-lg" style={{ color: C.sec }}>
-              Answer a few questions about what you need: where, how many bedrooms, your budget, pets. When a home that fits opens up, we send it to you.
-            </p>
-          </div>
-          <div className="rounded-2xl bg-white border p-6 sm:p-8" style={{ borderColor: C.border, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
-            <p className="text-lg font-bold mb-4" style={{ color: C.navy }}>Why join</p>
-            <ul className="space-y-3 mb-7">
-              {RENTMATCH.map((t) => (
-                <li key={t} className="flex gap-3 items-start text-base" style={{ color: C.text }}>
-                  <Check size={20} strokeWidth={2.5} className="shrink-0 mt-0.5" style={{ color: C.navy }} />{t}
-                </li>
-              ))}
-            </ul>
-            <Link href="/rent" className="block text-center rounded-xl px-8 py-4 text-base font-semibold transition-opacity hover:opacity-90" style={{ backgroundColor: C.burgundy, color: "#FAF8F5" }}>
-              Join RentMatch
-            </Link>
+        <div className="max-w-6xl mx-auto">
+          <SectionHead eyebrow="Introducing RentMatch" title="The one weekly publication made only for renters." sub="Everything that makes renting easier and cheaper, in one email. Free." />
+          <div className="grid gap-2.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {RENTMATCH.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="rounded-xl bg-white border px-4 py-3.5 sm:p-7 flex sm:block gap-3.5 items-start" style={{ borderColor: C.border }}>
+                <Icon size={22} strokeWidth={1.75} className="shrink-0 mt-0.5 sm:mb-4 sm:w-[26px] sm:h-[26px]" style={{ color: C.navy }} />
+                <span className="block">
+                  <span className="block text-base sm:text-lg font-bold" style={{ color: C.navy }}>{title}</span>
+                  <span className="block text-sm sm:text-base sm:mt-1.5" style={{ color: C.sec }}>{body}</span>
+                </span>
+              </div>
+            ))}
+            <a href="#nl-residents-home-hero" className="rounded-xl px-4 py-3.5 sm:p-7 flex flex-col justify-center" style={{ backgroundColor: C.burgundy }}>
+              <span className="text-base sm:text-lg font-bold" style={{ color: "#FAF8F5" }}>Join free, get the guide ↑</span>
+            </a>
           </div>
         </div>
       </section>

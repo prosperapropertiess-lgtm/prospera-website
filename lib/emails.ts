@@ -312,6 +312,27 @@ export function tenantWelcomeEmail(name: string, city?: string): string {
   `);
 }
 
+// ── RENTMATCH WELCOME (renter site sign-ups) ─────────────────
+
+export function rentMatchWelcomeEmail(): string {
+  const R = "https://residents.prosperaproperties.co";
+  return wrapper(`
+    ${heroCard("You're in RentMatch.", "The weekly for Ontario renters. Here's the free guide you signed up for.")}
+
+    ${cta("Read: 9 mistakes renters make", `${R}/guide/9-mistakes?joined=1`)}
+
+    <p style="margin:0 0 20px;font-size:17px;color:${TEXT};font-family:${FONT};line-height:1.9;">Once a week you'll get homes matched to you, rule changes that affect renters, perks from local partners, and tips that save you money and hassle.</p>
+
+    ${noteBox(`Want homes matched to you? Tell us what you need once (it takes about 90 seconds): <a href="${R}/rent" style="color:${CRIMSON};font-weight:700;">get matched</a>.`, "One more step")}
+
+    ${divider()}
+
+    <p style="margin:0 0 28px;font-size:17px;color:${TEXT};font-family:${FONT};">Questions? Just reply. A real person reads every email.</p>
+
+    ${signoff()}
+  `);
+}
+
 // ── CONTACT CONFIRMATION ─────────────────────────────────────
 
 export function contactConfirmationEmail(name: string, type?: string): string {

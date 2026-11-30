@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
-import { landlordWelcomeEmail, tenantWelcomeEmail } from "@/lib/emails";
+import { landlordWelcomeEmail, tenantWelcomeEmail, rentMatchWelcomeEmail } from "@/lib/emails";
 import { upsertHubspotContact } from "@/lib/hubspot";
 
 export async function POST(req: NextRequest) {
@@ -35,17 +35,23 @@ export async function POST(req: NextRequest) {
 
         const isLandlord = type === "landlord";
         const isTenant = type === "tenant";
+        // Sign-ups from residents.prosperaproperties.co join RentMatch and get the free guide.
+        const isRentMatch = typeof source === "string" && source.startsWith("residents");
 
         // Welcome email to the subscriber
         await resend.emails.send({
           from: "Ebin at Prospera <hello@prosperaproperties.co>",
           to: email,
-          subject: isLandlord
+          subject: isRentMatch
+            ? "You're in RentMatch. Here's your free guide"
+            : isLandlord
             ? "Welcome — here's what Prospera does for landlords"
             : isTenant
             ? "You're on the list — Prospera Properties"
             : "Welcome to Prospera Properties",
-          html: isLandlord
+          html: isRentMatch
+            ? rentMatchWelcomeEmail()
+            : isLandlord
             ? landlordWelcomeEmail(name)
             : tenantWelcomeEmail(name, preferred_city),
         });

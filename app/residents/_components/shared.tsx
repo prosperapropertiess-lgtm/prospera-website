@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { availabilityLabel } from "@/lib/listing-format";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { Receipt, type UtilitiesDetail } from "./Receipt";
+import SaveButton from "./SaveButton";
 
 export const MAIN_SITE = "https://www.prosperaproperties.co";
 export const PHONE = "(519) 697-1227";
@@ -20,6 +22,7 @@ export interface Home {
   bedrooms: number; bathrooms: number; images: string[] | null; property_type: string | null;
   available_date: string | null; utilities_included: boolean | null; utilities_list: string[] | null;
   parking: boolean | null; pet_friendly: boolean | null;
+  utilities_detail: UtilitiesDetail; deposit: string | number | null; move_in_costs: Record<string, number> | unknown[] | null;
 }
 
 export interface HomeFilters { city?: string; beds?: string; max?: string }
@@ -28,7 +31,7 @@ export interface HomeFilters { city?: string; beds?: string; max?: string }
 export async function getHomes(f: HomeFilters = {}): Promise<Home[]> {
   let q = getSupabaseAdmin()
     .from("properties")
-    .select("id, slug, address, city, price, bedrooms, bathrooms, images, property_type, available_date, utilities_included, utilities_list, parking, pet_friendly")
+    .select("id, slug, address, city, price, bedrooms, bathrooms, images, property_type, available_date, utilities_included, utilities_list, parking, pet_friendly, utilities_detail, deposit, move_in_costs")
     .eq("status", "published").eq("is_managed", true).eq("available", true);
   if (f.city && (CITIES as readonly string[]).includes(f.city)) q = q.eq("city", f.city);
   if (f.beds === "3+") q = q.gte("bedrooms", 3);
@@ -58,11 +61,7 @@ export function HomeCard({ h }: { h: Home }) {
             </a>
           ))}
         </div>
-        {h.utilities_included && (
-          <span className="absolute top-3 left-3 text-xs px-2.5 py-1 rounded-full font-semibold pointer-events-none" style={{ backgroundColor: "rgba(255,255,255,0.94)", color: C.navy }}>
-            Utilities included
-          </span>
-        )}
+        <SaveButton id={h.id} label={h.address} />
         {photos.length > 1 && (
           <span className="absolute bottom-3 right-3 text-xs px-2.5 py-1 rounded-full font-semibold pointer-events-none" style={{ backgroundColor: "rgba(31,47,58,0.75)", color: "#FAF8F5" }}>
             Swipe · {photos.length} photos
@@ -79,17 +78,15 @@ export function HomeCard({ h }: { h: Home }) {
         <a href={listingUrl(h)} className="text-sm truncate after:absolute after:inset-0" style={{ color: C.muted }}>
           {h.address}, {h.city}
         </a>
-        <p className="text-sm font-semibold mt-1" style={{ color: C.green }}>{availabilityLabel(h.available_date)}</p>
-        <p className="text-sm mt-1 mb-4" style={{ color: C.muted }}>
-          {h.utilities_included ? `Includes ${(h.utilities_list ?? []).join(", ").toLowerCase() || "utilities"}` : "Utilities are extra"}
-        </p>
+        <p className="text-sm font-semibold mt-1 mb-4" style={{ color: C.green }}>{availabilityLabel(h.available_date)}</p>
+        <div className="mb-4"><Receipt price={h.price} detail={h.utilities_detail} includedList={h.utilities_list} compact /></div>
         <div className="relative z-10 mt-auto flex items-center justify-between gap-3">
           <a href={viewingUrl(h)} className="flex-1 text-center px-4 py-3 text-base font-semibold rounded-xl transition-opacity hover:opacity-85"
             style={{ backgroundColor: C.burgundy, color: "#FAF8F5" }}>
             Request a viewing
           </a>
           <a href={costUrl(h)} className="text-sm font-semibold underline underline-offset-4 py-3" style={{ color: C.navy }}>
-            Monthly cost
+            Work out my total
           </a>
         </div>
       </div>
