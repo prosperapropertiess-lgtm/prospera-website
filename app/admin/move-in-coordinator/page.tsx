@@ -83,7 +83,7 @@ export default function MoveInCoordinatorDashboard() {
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
             <Link href="/admin/move-in-coordinator/settings" style={{ fontSize: 16, color: TEXT_SEC, textDecoration: "none", whiteSpace: "nowrap" }}>⚙ Review Settings</Link>
             <button onClick={() => setShowStartFresh((s) => !s)} style={{ backgroundColor: ACCENT, color: "#FFFFFF", fontSize: 16, fontWeight: 700, padding: "14px 22px", minHeight: 48, borderRadius: 12, border: "none", cursor: "pointer", whiteSpace: "nowrap" }}>
-              + Start Fresh Move-In
+              + Start a move-in
             </button>
           </div>
         </div>
@@ -174,11 +174,22 @@ function EmptyNote({ text }: { text: string }) {
 
 const freshInputStyle: React.CSSProperties = { fontSize: 17, padding: "14px 16px", borderRadius: 9, border: `1px solid ${BORDER}`, backgroundColor: BG, color: TEXT, fontFamily: "inherit", width: "100%", boxSizing: "border-box" };
 
-// For placement-only jobs with no leasing campaign yet — creates one
-// behind the scenes (see /api/admin/move-in-coordinator/start-fresh) so
-// every other part of the system keeps working unchanged.
+interface PickHome {
+  id: string; address: string | null; city: string | null; image: string | null;
+  owner_name: string | null; owner_email: string | null;
+  tenant_name: string | null; tenant_email: string | null; move_in_date: string | null;
+  open_move_in: string | null;
+}
+
+// Start a move-in: pick the home (it's already in the system), then check the
+// details we filled in from its approved application. Typing an address in is
+// only for a home that isn't in the system yet.
 function StartFreshPanel({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const [homes, setHomes] = useState<PickHome[] | null>(null);
+  const [find, setFind] = useState("");
+  const [picked, setPicked] = useState<PickHome | null>(null);
+  const [manual, setManual] = useState(false);
   const [address, setAddress] = useState("");
   const [unit, setUnit] = useState("");
   const [city, setCity] = useState("");
@@ -190,14 +201,27 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    fetch("/api/admin/move-in-coordinator/properties").then((r) => r.json()).then((d) => setHomes(d.properties ?? [])).catch(() => setHomes([]));
+  }, []);
+
+  function pick(h: PickHome) {
+    if (h.open_move_in) { router.push(`/admin/move-in-coordinator/${h.open_move_in}`); return; }
+    setPicked(h);
+    setOwnerName(h.owner_name ?? "");
+    setOwnerEmail(h.owner_email ?? "");
+    setTenants([{ name: h.tenant_name ?? "", email: h.tenant_email ?? "" }]);
+    if (h.move_in_date) setMoveInDate(h.move_in_date.slice(0, 10));
+  }
+
   async function submit() {
     setError("");
-    if (!address.trim()) return setError("Property address is required.");
+    if (!picked && !address.trim()) return setError("Property address is required.");
     if (!tenants.some((t) => t.name.trim())) return setError("At least one tenant name is required.");
     setSaving(true);
     const res = await fetch("/api/admin/move-in-coordinator/start-fresh", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ propertyAddress: address, unitNumber: unit, city, ownerName, ownerEmail, tenants, moveInDate, inspectorName }),
+      body: JSON.stringify({ propertyId: picked?.id, propertyAddress: address, unitNumber: unit, city, ownerName, ownerEmail, tenants, moveInDate, inspectorName }),
     });
     const body = await res.json().catch(() => ({}));
     setSaving(false);
@@ -205,25 +229,75 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
     router.push(`/admin/move-in-coordinator/${body.campaignId}`);
   }
 
+  const shell: React.CSSProperties = { backgroundColor: SURFACE, border: `1.5px solid ${NAVY}`, borderRadius: 16, padding: 26, marginBottom: 20 };
+  const closeBtn = <button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", color: TEXT_MUT, cursor: "pointer", fontSize: 20, width: 44, height: 44 }}>✕</button>;
+
+  // Step 1: which home?
+  if (!picked && !manual) {
+    const q = find.trim().toLowerCase();
+    const shown = (homes ?? []).filter((h) => !q || `${h.address} ${h.city} ${h.tenant_name ?? ""}`.toLowerCase().includes(q));
+    return (
+      <div style={shell}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <p style={{ fontSize: 22, fontWeight: 700, color: TEXT, margin: 0 }}>Which home is the move-in at?</p>
+          {closeBtn}
+        </div>
+        <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search address or tenant…" style={{ ...freshInputStyle, marginBottom: 14 }} />
+        {homes === null ? (
+          <p style={{ fontSize: 16, color: TEXT_MUT }}>Loading homes…</p>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
+            {shown.map((h) => (
+              <button key={h.id} onClick={() => pick(h)} style={{ textAlign: "left", display: "flex", gap: 12, alignItems: "center", padding: 12, minHeight: 88, borderRadius: 14, border: `1.5px solid ${h.tenant_name ? GREEN : BORDER}`, backgroundColor: SURFACE, cursor: "pointer", fontFamily: "inherit" }}>
+                {h.image
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={h.image} alt="" style={{ width: 64, height: 64, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                  : <div style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: "#EEEAE4", flexShrink: 0 }} />}
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 700, color: TEXT }}>{h.address}</span>
+                  <span style={{ display: "block", fontSize: 15, color: TEXT_SEC }}>{h.city}</span>
+                  {h.open_move_in
+                    ? <span style={{ display: "block", fontSize: 15, fontWeight: 700, color: AMBER }}>Move-in already started. Tap to resume</span>
+                    : h.tenant_name && <span style={{ display: "block", fontSize: 15, fontWeight: 700, color: GREEN }}>✓ Approved: {h.tenant_name}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <button onClick={() => setManual(true)} style={{ marginTop: 16, background: "none", border: "none", color: TEXT_SEC, fontSize: 16, textDecoration: "underline", cursor: "pointer", padding: "10px 0" }}>
+          Home not in the list? Type it in
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div style={{ backgroundColor: SURFACE, border: `1.5px solid ${NAVY}`, borderRadius: 14, padding: 22, marginBottom: 20 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <p style={{ fontSize: 15, fontWeight: 700, color: TEXT, margin: 0 }}>Start Fresh — No Existing Campaign</p>
-        <button onClick={onClose} style={{ background: "none", border: "none", color: TEXT_MUT, cursor: "pointer", fontSize: 18 }}>✕</button>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+        <div>
+          <button onClick={() => { setPicked(null); setManual(false); }} style={{ background: "none", border: "none", color: TEXT_SEC, fontSize: 15, cursor: "pointer", padding: "0 0 6px" }}>← Pick a different home</button>
+          <p style={{ fontSize: 22, fontWeight: 700, color: TEXT, margin: 0 }}>{picked ? picked.address : "New home"}</p>
+          {picked && <p style={{ fontSize: 15, color: TEXT_SEC, margin: "2px 0 0" }}>{picked.tenant_name ? "Filled in from the approved application. Check it and fix anything that's off." : "No approved application for this home yet. Add the tenant below."}</p>}
+        </div>
+        {closeBtn}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 10 }}>
-        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Property address*" style={freshInputStyle} />
-        <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Unit (optional)" style={freshInputStyle} />
-      </div>
-      <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" style={{ ...freshInputStyle, marginBottom: 10 }} />
+      {!picked && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 10 }}>
+            <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Property address*" style={freshInputStyle} />
+            <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Unit (optional)" style={freshInputStyle} />
+          </div>
+          <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" style={{ ...freshInputStyle, marginBottom: 10 }} />
+        </>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
         <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Owner's name" style={freshInputStyle} />
         <input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Owner's email" style={freshInputStyle} />
       </div>
 
-      <p style={{ fontSize: 15, fontWeight: 700, color: TEXT_MUT, textTransform: "uppercase", margin: "0 0 8px" }}>Tenant(s)*</p>
+      <p style={{ fontSize: 16, fontWeight: 700, color: TEXT_SEC, margin: "0 0 8px" }}>Tenant(s)*</p>
       {tenants.map((t, i) => (
         <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10, marginBottom: 8 }}>
           <input value={t.name} onChange={(e) => setTenants(tenants.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} placeholder="Full name" style={freshInputStyle} />
@@ -249,7 +323,7 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
       {error && <p style={{ color: ACCENT, fontSize: 16, marginBottom: 12 }}>{error}</p>}
 
       <button onClick={submit} disabled={saving} style={{ backgroundColor: ACCENT, color: "#FFFFFF", fontSize: 17, fontWeight: 700, padding: "18px 24px", borderRadius: 12, border: "none", cursor: "pointer", width: "100%" }}>
-        {saving ? "Creating…" : "Create & Open Move-In →"}
+        {saving ? "Starting…" : "Start the move-in →"}
       </button>
     </div>
   );
