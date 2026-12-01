@@ -29,16 +29,21 @@ function bedStats(dots: PublicDot[], b: string) {
   return { n: ps.length, median: q(ps, 0.5), p25: q(ps, 0.25), p75: q(ps, 0.75) };
 }
 
+function sittingGap(s: ReportData["sitting"]): boolean {
+  if (!s || s.above.n < 20 || s.below.n < 20) return false;
+  return pct(s.above.still, s.above.n) - pct(s.below.still, s.below.n) >= 8;
+}
+
 export interface Finding { headline: string; body: string }
 
 /** The one "you might find it surprising" fact, picked from what the data actually shows. */
 export function surprisingFinding(month: ReportData, week: ReportData | null): Finding | null {
   const s = week?.sitting ?? month.sitting;
-  if (s && s.above.n >= 20 && s.below.n >= 20) {
-    const a = pct(s.above.still, s.above.n), b = pct(s.below.still, s.below.n);
-    if (a - b >= 8) return {
+  if (sittingGap(s)) {
+    const a = pct(s!.above.still, s!.above.n), b = pct(s!.below.still, s!.below.n);
+    return {
       headline: `${a}% of homes priced above the typical rent were still advertised two weeks later.`,
-      body: `For homes priced at or below it, it was ${b}%. Same city, same two weeks (${dayLabel(s.from)} to ${dayLabel(s.to)}). Overpricing costs landlords weeks, and gives renters room to ask.`,
+      body: `For homes priced at or below it, it was ${b}%. Same city, same two weeks (${dayLabel(s!.from)} to ${dayLabel(s!.to)}). Overpricing costs landlords weeks, and gives renters room to ask.`,
     };
   }
   const c = week?.changes ?? month.changes;
@@ -46,6 +51,14 @@ export function surprisingFinding(month: ReportData, week: ReportData | null): F
     return {
       headline: `1 in ${Math.max(2, Math.round(c.pairs / c.reduced))} landlords who kept their ad up cut the price.`,
       body: `${c.reduced} of ${c.pairs} ads we saw in back-to-back scans dropped their rent${c.medianCutPct != null ? `, usually by about ${Math.abs(Math.round(c.medianCutPct))}%` : ""}. Asking rent is a starting point, not the final number.`,
+    };
+  }
+  const pets = month.amenities.find((a) => a.label.startsWith("Pets"));
+  if (pets && pets.stated >= 100 && pct(pets.yes, pets.stated) <= 40) {
+    const no = pets.stated - pets.yes;
+    return {
+      headline: `${no >= pets.stated * 0.6 ? "2 out of 3" : `${pct(no, pets.stated)}% of`} London rentals that mention pets say no.`,
+      body: `Of ${pets.stated.toLocaleString("en-CA")} ads that mention pets, only ${pets.yes.toLocaleString("en-CA")} allow them. If you rent with a pet, you're choosing from about a third of the market. If you own a rental and allow pets, you stand out from most of it.`,
     };
   }
   const r1 = bedStats(month.dots, "1").median, room = month.room.median;
@@ -137,7 +150,7 @@ export async function buildRentReportPdf(month: ReportData, week: ReportData | n
   row(["Home", "Typical rent", "Middle half of ads", "Ads counted"], bold, MUTED, 9);
   for (const [b, label] of BEDS) {
     const s = bedStats(month.dots, b);
-    if (s.n < 8) continue;
+    if (s.n < 8 || (s.p25 != null && s.median != null && s.p25 < s.median * 0.6)) continue;
     row([label, money(s.median), `${money(s.p25)} - ${money(s.p75)}`, String(s.n)], reg);
   }
   if (month.room.n >= 20) row(["Room in a shared home", money(month.room.median), `${money(month.room.p25)} - ${money(month.room.p75)}`, String(month.room.n)], reg);
@@ -175,7 +188,7 @@ export async function buildRentReportPdf(month: ReportData, week: ReportData | n
     if (hist[0].ads < hist[hist.length - 1].ads * 0.5) para(`Our first scan of the month found far fewer ads (${hist[0].ads.toLocaleString("en-CA")}), so treat its numbers with care.`, { color: MUTED, size: 9 });
   }
   const c = week?.changes;
-  if (c && c.pairs >= 30) {
+  if (c && c.pairs >= 30 && c.reduced + c.increased > 0) {
     y -= 4;
     para(`Price changes: of ${c.pairs.toLocaleString("en-CA")} ads we saw in both of the last two scans, ${c.reduced} cut their price and ${c.increased} raised it${c.medianCutPct != null && c.reduced ? `. The usual cut was about ${Math.abs(Math.round(c.medianCutPct))}%` : ""}.`, { gap: 14 });
   } else y -= 10;
@@ -214,7 +227,7 @@ export async function buildRentReportPdf(month: ReportData, week: ReportData | n
   const s = week?.sitting ?? month.sitting;
   const laundry = month.amenities.find((a) => a.label.startsWith("In-suite"));
   const owner = [
-    s && s.above.n >= 20 && s.below.n >= 20 ? `Price near the middle. Homes priced above typical were still advertised two weeks later ${pct(s.above.still, s.above.n)}% of the time, against ${pct(s.below.still, s.below.n)}% for homes at or below it. Every empty week costs about a quarter of a month's rent.` : `Price near the middle of the range for your home's size. Every empty week costs about a quarter of a month's rent.`,
+    sittingGap(s) && s ? `Price near the middle. Homes priced above typical were still advertised two weeks later ${pct(s.above.still, s.above.n)}% of the time, against ${pct(s.below.still, s.below.n)}% for homes at or below it. Every empty week costs about a quarter of a month's rent.` : `Price near the middle of the range for your home's size. Every empty week costs about a quarter of a month's rent.`,
     laundry && laundry.stated >= 30 ? `Say what you offer. In-suite laundry shows up in ${pct(laundry.yes, laundry.stated)}% of ads that mention laundry, so if you have it, put it in the title.` : null,
     `Check where you sit. If your rent is above the middle half for your bedroom count, expect fewer inquiries.`,
   ].filter(Boolean) as string[];
@@ -224,10 +237,13 @@ export async function buildRentReportPdf(month: ReportData, week: ReportData | n
   // ── Where the data comes from ──
   eyebrow("Where this data comes from");
   h2("Sources and method");
-  const src = month.sources.slice(0, 5).map((x) => `${x.name} (${x.ads.toLocaleString("en-CA")} ads)`).join(", ");
-  para(`Prospera Properties scans public online rental ads for London, Ontario${month.method.radiusKm ? ` and the area within ${month.method.radiusKm} km` : ""} every week. This edition uses our scan from ${dayLabel(month.scanDate)}${month.scanLabel ? ` (${month.scanLabel.replace(/^Scan #\d+,?\s*/i, "")})` : ""}.`);
+  const src = month.sources.slice(0, 5).map((x) => `${x.name} (${x.ads.toLocaleString("en-CA")} ${x.ads === 1 ? "ad" : "ads"})`).join(", ");
+  para(`Prospera Properties scans public online rental ads for London, Ontario${month.method.radiusKm ? ` and the area within ${month.method.radiusKm} km` : ""} every week. This edition uses our scan from ${dayLabel(month.scanDate)}.`);
   if (src) para(`Where the ads came from: ${src}.`);
-  para(`We counted ${month.counted.toLocaleString("en-CA")} of ${month.observed.toLocaleString("en-CA")} ads collected. The rest were left out because the price was missing or unclear, or the same home was posted more than once. Rooms are counted separately from whole homes.`);
+  const left = month.observed - month.counted;
+  para(left > 0
+    ? `We counted ${month.counted.toLocaleString("en-CA")} of ${month.observed.toLocaleString("en-CA")} ads collected. The other ${left.toLocaleString("en-CA")} were left out because the price was missing or unclear, or the same home was posted more than once. Rooms are counted separately from whole homes.`
+    : `All ${month.counted.toLocaleString("en-CA")} ads had a clear price and were counted. Rooms are counted separately from whole homes.`);
   para("These are asking rents from ads, not signed leases, so the final rent can be lower. Ads that don't mention a feature are left out of that feature's share. This report is general information, not financial or legal advice.", { color: MUTED, size: 9.5 });
   y -= 6;
   para("See the live report, updated weekly: prosperaproperties.co/rent-report", { font: bold, color: NAVY, size: 10.5 });
