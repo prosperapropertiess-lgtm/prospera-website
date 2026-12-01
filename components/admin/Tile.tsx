@@ -19,8 +19,7 @@ export default function Tile({ href, name, icon, count = null, countLabel = null
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div style={{
-        minHeight: 210,
+      <div className="aspect-square sm:aspect-auto sm:min-h-[210px] !p-3 sm:!px-5 sm:!py-[26px] !gap-1.5 sm:!gap-2.5 !rounded-2xl sm:!rounded-[20px]" style={{
         height: "100%",
         boxSizing: "border-box",
         backgroundColor: alert ? "#FEF2F2" : "#FFFFFF",
@@ -37,7 +36,7 @@ export default function Tile({ href, name, icon, count = null, countLabel = null
         transition: "box-shadow 0.22s ease, border-color 0.15s ease",
         cursor: "pointer",
       }}>
-        <div style={{
+        <div className="!w-9 !h-9 sm:!w-10 sm:!h-10" style={{
           width: 40,
           height: 40,
           borderRadius: "50%",
@@ -59,7 +58,7 @@ export default function Tile({ href, name, icon, count = null, countLabel = null
         </div>
 
         {count !== null ? (
-          <p style={{
+          <p className="!text-[30px] sm:!text-[40px]" style={{
             fontSize: 40, fontWeight: 700, color: alert ? "#8B2030" : "#1F2F3A",
             margin: 0, lineHeight: 1, letterSpacing: "-0.03em",
           }}>
@@ -72,7 +71,7 @@ export default function Tile({ href, name, icon, count = null, countLabel = null
           </p>
         )}
 
-        <p style={{
+        <p className="!text-[14px] sm:!text-[17px]" style={{
           fontSize: 17, fontWeight: 700, color: alert ? "#991B1B" : "#1F2F3A",
           margin: count !== null ? "2px 0 0" : 0, lineHeight: 1.3, letterSpacing: "-0.01em",
         }}>

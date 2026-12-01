@@ -37,7 +37,7 @@ export default function LeasingHub() {
           <p style={{ fontSize: 14, color: "#666666", margin: "4px 0 0" }}>Listings, viewings, showings, applications and new landlords</p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 20 }}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 sm:[grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
           {LEASING_DESTINATIONS.map((dest) => {
             const dyn = COUNTS[dest.href]?.(live);
             return (

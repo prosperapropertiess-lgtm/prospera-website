@@ -11,7 +11,7 @@ export default function PropertyManagementHub() {
           <p style={{ fontSize: 14, color: "#666666", margin: "4px 0 0" }}>Tenants, maintenance, and the money</p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 20 }}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 sm:[grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
           {PROPERTY_MGMT_DESTINATIONS.map((dest) => (
             <Tile key={dest.href} href={dest.href} name={dest.name} icon={dest.icon} />
           ))}

@@ -37,7 +37,7 @@ export default function OperationsHub() {
           <p style={{ fontSize: 14, color: "#666666", margin: "4px 0 0" }}>Client dashboards, move-ins, leads, market and sales</p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 20 }}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 sm:[grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
           {OPERATIONS_DESTINATIONS.map((dest) => {
             const dyn = COUNTS[dest.href]?.(live);
             return (
