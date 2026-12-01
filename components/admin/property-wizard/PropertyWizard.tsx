@@ -317,7 +317,7 @@ export default function PropertyWizard({ initial, onboardToken }: Props) {
     };
   }, []);
 
-  const { scheduleSave, saveNow } = useWizardAutoSave(propertyId, screen === "done" ? getTextPayload : getPayload, (saved) => {
+  const { scheduleSave, saveNow, status: saveStatus } = useWizardAutoSave(propertyId, screen === "done" ? getTextPayload : getPayload, (saved) => {
     setSaving(false);
     if (saved.id && !propertyId) setPropertyId(saved.id as string);
   });
@@ -383,6 +383,15 @@ export default function PropertyWizard({ initial, onboardToken }: Props) {
     goTo(SCREENS[SCREENS.findIndex((s) => s.key === key) + 1].key);
   }
 
+  // Leave from any screen. Waits for the save; if it can't save, asks before leaving.
+  const [exiting, setExiting] = useState(false);
+  async function exit() {
+    setExiting(true);
+    const ok = await saveNow();
+    if (!ok && !window.confirm("Your last change didn't save. Leave anyway?")) { setExiting(false); return; }
+    router.push("/admin/properties");
+  }
+
   function onChange(partial: Partial<WizardData>) {
     update(partial);
     if (propertyId) scheduleSave();
@@ -394,9 +403,14 @@ export default function PropertyWizard({ initial, onboardToken }: Props) {
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#F7F5F2", fontFamily: "var(--font-dm-sans)" }}>
       <div className="px-5 py-3.5 flex items-center gap-4 bg-white border-b" style={{ borderColor: BORDER }}>
-        <button onClick={() => router.push("/admin/properties")} className="text-sm font-medium" style={{ color: NAVY }}>← Properties</button>
-        <span className="text-sm truncate" style={{ color: MUTED }}>{data.address || (initial?.id ? "Edit property" : "New property")}</span>
-        <span className="text-sm ml-auto shrink-0" style={{ color: MUTED }}>{saving ? "Saving…" : propertyId ? "Saved" : ""}</span>
+        <span className="text-sm truncate min-w-0" style={{ color: MUTED }}>{data.address || (initial?.id ? "Edit property" : "New property")}</span>
+        <span className="text-sm ml-auto shrink-0" role="status" style={{ color: saveStatus === "error" ? "#8B2030" : MUTED }}>
+          {saveStatus === "error" ? "Not saved. Retrying…" : saving || saveStatus === "saving" || saveStatus === "pending" ? "Saving…" : propertyId ? "✓ Saved" : ""}
+        </span>
+        <button type="button" disabled={exiting} onClick={exit}
+          className="shrink-0 text-sm font-semibold px-4 py-2 rounded-lg border disabled:opacity-60" style={{ borderColor: BORDER, color: NAVY }}>
+          {exiting ? "Saving…" : propertyId ? "Save & exit" : "Exit"}
+        </button>
       </div>
 
       <div className="max-w-xl mx-auto px-5 py-8">
