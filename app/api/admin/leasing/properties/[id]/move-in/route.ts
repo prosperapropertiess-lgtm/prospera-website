@@ -8,8 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLeasingOrAdminAuthenticated } from "@/lib/leasing-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
-
-const DEFAULT_ROOMS = ["Entrance", "Living Room", "Kitchen", "Bedroom 1", "Bathroom 1", "Laundry", "Basement", "Exterior"];
+import { seedWalkthrough } from "@/lib/move-in-seed";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!await isLeasingOrAdminAuthenticated(req)) {
@@ -51,11 +50,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (createErr) return NextResponse.json({ error: createErr.message }, { status: 500 });
     session = created;
 
-    // Seed the standard room checklist — editable afterward (add/rename/remove).
-    await db.from("move_in_rooms").insert(
-      DEFAULT_ROOMS.map((name, i) => ({ session_id: session!.id, name, sort_order: i }))
-    );
   }
+
+  // An empty draft gets the home's rooms, checklists and appliances.
+  if (session.status === "draft") await seedWalkthrough(db, session.id, session.property_id ?? campaign.property_id);
 
   const [{ data: application }, { data: rooms }, { data: appliances }, { data: keys }, { data: guide }, { data: signatures }, { data: documents }, { data: emailLog }] = await Promise.all([
     session.application_id

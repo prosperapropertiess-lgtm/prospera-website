@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLeasingOrAdminAuthenticated } from "@/lib/leasing-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { seedWalkthrough } from "@/lib/move-in-seed";
 
 interface TenantInput { name: string; email: string }
 
@@ -123,8 +124,8 @@ export async function POST(req: NextRequest) {
     .single();
   if (sessionErr) return NextResponse.json({ error: `Move-in session failed: ${sessionErr.message}` }, { status: 500 });
 
-  const DEFAULT_ROOMS = ["Entrance", "Living Room", "Kitchen", "Bedroom 1", "Bathroom 1", "Laundry", "Basement", "Exterior"];
-  await db.from("move_in_rooms").insert(DEFAULT_ROOMS.map((name, i) => ({ session_id: session.id, name, sort_order: i })));
+  // The home's rooms (with checklists) and appliances, ready to walk.
+  await seedWalkthrough(db, session.id, homeId);
 
   return NextResponse.json({ campaignId }, { status: 201 });
 }

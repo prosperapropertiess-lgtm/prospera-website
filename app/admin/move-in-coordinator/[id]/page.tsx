@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SignaturePad from "@/components/ui/SignaturePad";
 import RapidCamera, { type CameraTarget } from "@/components/admin/RapidCamera";
+import { ROOM_TEMPLATES, BEDROOM_ITEMS, BATHROOM_ITEMS } from "@/lib/move-in-template";
 import MoveInTenants, { type Candidate, type TenantRow } from "@/components/admin/MoveInTenants";
 
 const BG = "#F7F5F2";
@@ -25,60 +26,12 @@ const CONDITIONS: { value: Condition; label: string; color: string }[] = [
   { value: "not_applicable", label: "N/A", color: TEXT_MUT },
 ];
 
-// Rooms and items follow Prospera's own Property Survey checklist
-// (05_Templates/24 Property Survey Chklst), in the order you walk it.
-// Adding a section drops its whole checklist in; "Mark the rest Good"
-// handles everything that's fine.
-const BEDROOM_ITEMS = ["Floors", "Walls", "Ceiling", "Lights/Fans", "Doors", "Windows", "Window coverings", "Screens", "Closets"];
-const BATHROOM_ITEMS = ["Floors", "Walls/Ceilings", "Lights/Fans", "Doors", "Windows/Screens/Curtain", "Sinks/Faucets", "Caulking", "Tub/Shower", "Toilet", "Countertops/Cabinets"];
-const LANDSCAPE_ITEMS = ["Trees/Shrubs", "Grass", "Ground Cover/Bark/Rock", "Watering system"];
-
-const ROOM_TEMPLATES: { name: string; items: string[] }[] = [
-  { name: "General Exterior", items: ["Paint", "Dry rot", "Roof", "Gutters"] },
-  { name: "General Interior", items: ["Paint", "Flooring"] },
-  { name: "Outside Areas", items: ["Front porch", "Front yard", "Side yards", "Back yard", "Decks", "Driveway"] },
-  { name: "Landscape, Front", items: LANDSCAPE_ITEMS },
-  { name: "Landscape, Back", items: LANDSCAPE_ITEMS },
-  { name: "Pool / Spa", items: ["Pool", "Spa", "Waterfall"] },
-  { name: "Entry", items: ["Floors", "Walls/Ceiling", "Lights/Fans", "Doors/Closets", "Windows/Screens"] },
-  { name: "Living Room", items: ["Floors", "Walls/Ceiling", "Lights/Fans", "Doors", "Windows/Screens", "Window coverings", "Fireplace"] },
-  { name: "Family Room", items: ["Floors", "Walls/Ceiling", "Lights/Fans", "Doors", "Windows/Screens", "Window coverings", "Fireplace"] },
-  { name: "Dining Room", items: ["Floors", "Walls/Ceilings", "Lights/Fans", "Doors", "Windows/Screens", "Window coverings"] },
-  { name: "Hallway", items: ["Floors", "Walls/Ceiling", "Lights", "Doors", "Hardware", "Windows"] },
-  { name: "Kitchen", items: ["Floors", "Walls/Ceilings", "Lights/Fans", "Doors", "Windows/Screens/Drape", "Sink/Faucets", "Dishwasher", "Garbage Disposal", "Stove/Oven/Microwave", "Refrigerator", "Countertops", "Cabinets"] },
-  { name: "Master Bedroom", items: ["Floors", "Walls", "Ceiling", "Lights/Fans", "Doors", "Windows", "Window coverings", "Screens", "Fireplace", "Closets"] },
-  { name: "Bedroom 1", items: BEDROOM_ITEMS },
-  { name: "Bedroom 2", items: BEDROOM_ITEMS },
-  { name: "Bedroom 3", items: BEDROOM_ITEMS },
-  { name: "Bedroom 4", items: BEDROOM_ITEMS },
-  { name: "Bedroom 5", items: BEDROOM_ITEMS },
-  { name: "Master Bathroom", items: BATHROOM_ITEMS },
-  { name: "Bathroom 2", items: BATHROOM_ITEMS },
-  { name: "Bathroom 3", items: BATHROOM_ITEMS },
-  { name: "Garage", items: ["Walls", "Floor", "Laundry area", "Door to house", "Door to front of garage", "Side garage door to outside"] },
-  { name: "Laundry / Utility", items: ["Washer", "Dryer", "Sink/Faucets", "Walls/Ceilings", "Floor", "Lights/Fans", "Doors", "Windows/Screens/Curtain"] },
-  { name: "General Systems", items: ["Electrical", "Plumbing", "Water Heater", "Heating", "Air-conditioning"] },
-  { name: "Life Safety & Code", items: ["Smoke alarms", "Carbon monoxide detectors", "Fire extinguisher", "Bedroom egress windows", "Stair handrails", "Balcony / deck guardrails", "GFCI outlets", "Stair / hallway lighting", "Emergency exit paths clear"] },
-  { name: "Moisture & Mold", items: ["Visible mold", "Musty odors", "Bathroom exhaust fan working", "Kitchen hood vent exhausts outside", "Foundation cracks / water staining", "Sump pump", "Signs of past flooding"] },
-  { name: "Pest / Infestation", items: ["Rodent activity (droppings, nests)", "Insect activity (roaches, ants, bed bugs)", "Damaged screens / gaps at doors", "Sealed entry points"] },
-  { name: "Lease Compliance", items: ["Unauthorized occupants", "Unauthorized pets", "Smoking / vaping evidence", "Cannabis growing", "Hoarding / excessive clutter"] },
-  { name: "Mechanical & Emergency", items: ["Main water shutoff labeled & accessible", "Electrical panel labeled", "Furnace filter condition", "Hot water tank age & TPR valve", "Gas shutoff location", "Dryer vent clear (fire risk)"] },
-];
-
 // Every section not added yet, in walk order. All of them are offered
 // (not just the next few) so a home with no pool or garage never gets stuck
 // waiting on a section it doesn't have.
 function remainingRooms(existing: { name: string }[]): string[] {
   const names = new Set(existing.map((r) => r.name.trim().toLowerCase()));
   return ROOM_TEMPLATES.map((t) => t.name).filter((n) => !names.has(n.toLowerCase()));
-}
-
-// The next section after the one you're in, skipping ones already added.
-function nextRoomAfter(current: string, existing: { name: string }[]): string | null {
-  const remaining = new Set(remainingRooms(existing));
-  const idx = ROOM_TEMPLATES.findIndex((t) => t.name.toLowerCase() === current.trim().toLowerCase());
-  for (let i = idx + 1; i < ROOM_TEMPLATES.length; i++) if (remaining.has(ROOM_TEMPLATES[i].name)) return ROOM_TEMPLATES[i].name;
-  return remainingRooms(existing)[0] ?? null;
 }
 
 const DEFAULT_ITEMS = ["Floors", "Walls/Ceiling", "Lights/Fans", "Doors", "Windows/Screens"];
@@ -239,10 +192,20 @@ export default function MoveInCoordinatorPage() {
   const [state, setState] = useState<State | null>(null);
   const [step, setStep] = useState<Step>("start");
   const [saveTag, setSaveTag] = useState<"idle" | "saving" | "saved">("idle");
+  const opened = useRef(false);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/leasing/properties/${campaignId}/move-in`);
-    if (res.ok) setState(await res.json());
+    if (res.ok) {
+      const data: State = await res.json();
+      setState(data);
+      // Set up already (inspector + date from the start form)? Go straight to the walk.
+      if (!opened.current) {
+        opened.current = true;
+        if (data.session.status !== "draft") setStep("review");
+        else if (data.session.inspector_name && data.session.move_in_date) setStep("rooms");
+      }
+    }
   }, [campaignId]);
 
   useEffect(() => { load(); }, [load]);
@@ -556,7 +519,9 @@ const tempId = () => `temp-${Date.now()}-${tempIdCounter++}`;
 
 function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { campaignId: string; state: State; setState: (updater: State | ((prev: State) => State)) => void; onSaved: () => void; onNext: () => void; uploads: ReturnType<typeof useUploadQueue> }) {
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [activeRoom, setActiveRoom] = useState(state.rooms[0]?.id ?? null);
+  const isDone = (r: Room) => r.items.length > 0 && r.items.every((it) => it.condition !== "not_inspected");
+  const [activeRoom, setActiveRoom] = useState((state.rooms.find((r) => !isDone(r)) ?? state.rooms[0])?.id ?? null);
+  const [addRoomOpen, setAddRoomOpen] = useState(false);
   const [customRoomOpen, setCustomRoomOpen] = useState(false);
   const [newRoomName, setNewRoomName] = useState("");
   const [customItemOpen, setCustomItemOpen] = useState(false);
@@ -645,6 +610,22 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
   // One tap for everything not yet checked in this room. Only the items
   // still 'not_inspected' change, and it's an explicit tap — nothing
   // becomes "Good" on its own.
+  // The next room in the list that isn't finished, after this one.
+  function nextUnfinished(roomId: string): Room | null {
+    const rooms = latest.current.rooms;
+    const i = rooms.findIndex((r) => r.id === roomId);
+    return [...rooms.slice(i + 1), ...rooms.slice(0, i)].find((r) => !isDone(r)) ?? null;
+  }
+
+  // "All good → next": everything not flagged in this room is Good, then on
+  // to the next room. Last room → on to appliances.
+  async function allGoodNext(roomId: string) {
+    const next = nextUnfinished(roomId);
+    await markRestGood(roomId);
+    if (next) { setActiveRoom(next.id); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    else onNext();
+  }
+
   async function markRestGood(roomId: string) {
     const target = latest.current.rooms.find((r) => r.id === roomId);
     if (!target) return;
@@ -692,7 +673,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
   }
 
   const roomSuggestions = remainingRooms(state.rooms);
-  const nextRoom = room ? nextRoomAfter(room.name, state.rooms) : null;
+  const nextUnfinishedName = room ? (() => { const i = state.rooms.findIndex((r) => r.id === room.id); return [...state.rooms.slice(i + 1), ...state.rooms.slice(0, i)].find((r) => !isDone(r))?.name ?? null; })() : null;
   // The camera needs real ids to file photos under — wait for a just-added room to finish saving.
   const roomSaving = !!room && (room.id.startsWith("temp-") || room.items.some((it) => it.id.startsWith("temp-")));
   const cameraTargets: CameraTarget[] = room
@@ -732,6 +713,9 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
 
       {/* Suggested next room — this is "the flow": tap to add + jump straight in */}
       <div className="mic-addlist">
+        {!addRoomOpen ? (
+          <button onClick={() => setAddRoomOpen(true)} style={{ ...smallGhostButton, color: TEXT_SEC }}>+ Add a room</button>
+        ) : <>
         <span style={{ fontSize: 15, fontWeight: 700, color: TEXT_SEC, marginTop: 6 }}>Add a room</span>
         {roomSuggestions.map((name) => (
           <button key={name} onClick={() => addRoom(name)} style={{ ...smallGhostButton }}>+ {name}</button>
@@ -745,6 +729,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
             <button onClick={() => addRoom(newRoomName)} style={{ ...smallGhostButton }}>Add</button>
           </>
         )}
+        </>}
       </div>
       </aside>
 
@@ -782,9 +767,9 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
           )}
           {restCount > 0 && (
             <div style={{ margin: "4px 0 14px" }}>
-              <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 10px" }}>Tap only what has a problem. Then mark everything else Good in one go.</p>
-              <button onClick={() => markRestGood(room.id)} style={{ ...bigButton(GREEN), width: "100%" }}>
-                ✓ Mark the rest Good ({restCount})
+              <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 10px" }}>Take photos, tap only what has a problem, then:</p>
+              <button onClick={() => allGoodNext(room.id)} disabled={roomSaving} style={{ ...bigButton(GREEN), width: "100%", opacity: roomSaving ? 0.6 : 1 }}>
+                ✓ {restCount === room.items.length ? "All good" : `Rest is good (${restCount})`} → {nextUnfinishedName ?? "Appliances"}
               </button>
             </div>
           )}
@@ -850,11 +835,9 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
           {roomComplete && (
             <div style={{ marginTop: 20, backgroundColor: "#E5EDE8", borderRadius: 12, padding: 16, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <span style={{ fontSize: 16, fontWeight: 700, color: GREEN }}>✓ {room.name} done.</span>
-              {nextRoom && (
-                <button onClick={() => addRoom(nextRoom)} style={{ ...bigButton(GREEN), padding: "10px 18px", fontSize: 16 }}>
-                  Next: {nextRoom} →
-                </button>
-              )}
+              <button onClick={() => { const n = nextUnfinished(room.id); if (n) { setActiveRoom(n.id); window.scrollTo({ top: 0, behavior: "smooth" }); } else onNext(); }} style={{ ...bigButton(GREEN), padding: "10px 18px", fontSize: 16 }}>
+                Next: {nextUnfinishedName ?? "Appliances"} →
+              </button>
             </div>
           )}
         </Card>
@@ -862,7 +845,7 @@ function RoomsStep({ campaignId, state, setState, onSaved, onNext, uploads }: { 
         <Card><p style={{ color: TEXT_MUT }}>Tap a section above to start. It follows your Property Survey, from General Exterior to Mechanical. Skip any the home doesn&apos;t have.</p></Card>
       )}
 
-      <button onClick={onNext} style={{ ...bigButton(ACCENT), width: "100%", marginTop: 20 }}>I'm Done With Rooms — Continue →</button>
+      <button onClick={onNext} style={{ ...bigButton(ACCENT), width: "100%", marginTop: 20 }}>I&apos;m done with rooms → Appliances</button>
       </div>
     </div>
   );
