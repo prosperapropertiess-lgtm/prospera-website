@@ -1,25 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import NewsletterPopup from "./NewsletterPopup";
+import RentReportPopup from "./RentReportPopup";
 
-const TENANT_PATHS = ["/listings", "/tenants"];
-const LANDLORD_PATHS = ["/landlords", "/about", "/areas", "/blog"];
-const EXCLUDED_PATHS = ["/contact", "/api", "/rent-analysis", "/admin", "/newsletter", "/platform"];
+// One pop-up across the site: the monthly London Rent Report.
+// Pages that are forms or tools of their own stay quiet.
+const EXCLUDED_PATHS = ["/contact", "/api", "/rent-analysis", "/admin", "/platform"];
 
 export default function PopupController() {
-  const pathname = usePathname();
-
+  const pathname = usePathname() ?? "";
   if (EXCLUDED_PATHS.some((p) => pathname.startsWith(p))) return null;
-
-  if (TENANT_PATHS.some((p) => pathname.startsWith(p))) {
-    return <NewsletterPopup variant="tenant" />;
-  }
-
-  if (LANDLORD_PATHS.some((p) => pathname.startsWith(p))) {
-    return <NewsletterPopup variant="landlord" />;
-  }
-
-  // Homepage
-  return <NewsletterPopup variant="landlord" />;
+  return <RentReportPopup source="rent-report-popup" />;
 }

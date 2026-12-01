@@ -333,6 +333,30 @@ export function rentMatchWelcomeEmail(): string {
   `);
 }
 
+// ── RENT REPORT (pop-up lead magnet) ─────────────────────────
+
+export function rentReportEmail(who: "renter" | "owner"): string {
+  const pdf = `${BASE_URL}/api/rent-report/pdf`;
+  const R = "https://residents.prosperaproperties.co";
+  return wrapper(`
+    ${heroCard("Here's your London Rent Report.", "What real rental ads in London say about rent this month, with every source listed.")}
+
+    ${cta("Open the report (PDF)", pdf)}
+
+    <p style="margin:0 0 20px;font-size:17px;color:${TEXT};font-family:${FONT};line-height:1.9;">Start with "The surprising part" on page 1. Then find your home's size in the table to see what's typical, and what's high or low.</p>
+
+    ${who === "renter"
+      ? noteBox(`You're also in RentMatch, our free weekly email for renters: homes that fit you, rule changes, deals and tips. Want homes matched to you? <a href="${R}/rent" style="color:${CRIMSON};font-weight:700;">Tell us what you need</a>.`, "RentMatch")
+      : noteBox(`Want to see where your own rental sits? <a href="${BASE_URL}/rent-analysis" style="color:${CRIMSON};font-weight:700;">Get a free rent analysis</a> for your address.`, "For owners")}
+
+    ${divider()}
+
+    <p style="margin:0 0 28px;font-size:17px;color:${TEXT};font-family:${FONT};">A new report comes out every month. Questions? Just reply. A real person reads every email.</p>
+
+    ${signoff()}
+  `);
+}
+
 // ── CONTACT CONFIRMATION ─────────────────────────────────────
 
 export function contactConfirmationEmail(name: string, type?: string): string {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ResidentsHeader from "./_components/ResidentsHeader";
+import RentReportPopup from "@/components/ui/RentReportPopup";
 import { MAIN_SITE, PHONE, PHONE_HREF, SMS_HREF, EMAIL } from "./_components/shared";
 
 // The renter-facing site, served at residents.prosperaproperties.co (see middleware).
@@ -21,6 +22,7 @@ export default function ResidentsLayout({ children }: { children: ReactNode }) {
     <div style={{ backgroundColor: "#F7F5F2", color: "#222222", fontFamily: "var(--font-dm-sans)" }}>
       <ResidentsHeader />
       <div id="main">{children}</div>
+      <RentReportPopup source="residents-rent-report-popup" />
 
       <footer className="px-5 sm:px-8 py-14 print:hidden" style={{ backgroundColor: "#1F2F3A", color: "rgba(250,248,245,0.75)" }}>
         <div className="max-w-6xl mx-auto grid gap-10 sm:grid-cols-2 lg:grid-cols-4 text-[15px]">

@@ -43,7 +43,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
       {!isPortal && <Navbar />}
       <main className="flex-1">{children}</main>
       {!isPortal && <Footer />}
-      {!isPortal && !isReport && <PopupController />}
+      {!isPortal && <PopupController />}
       {!isPortal && !isReport && <ChatWidget />}
       {!isPortal && !isListingDetail && !isReport && <StickyBottomCTA />}
       {!isPortal && !isReport && <RentActivityToast />}
