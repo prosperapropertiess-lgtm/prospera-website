@@ -41,7 +41,9 @@ export async function geocode(address: string, city: string): Promise<[number, n
     `q=${e(`${address}, ${city}, Ontario, Canada`)}`,
   ];
   for (const q of tries) {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}&format=json&limit=1`, { headers: { "User-Agent": UA } }).catch(() => null);
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}&format=json&limit=1`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) })
+      .catch((e) => { console.error("[nearby] geocode error:", e?.message); return null; });
+    if (res && !res.ok) console.error("[nearby] geocode HTTP", res.status);
     const d = res?.ok ? ((await res.json()) as { lat: string; lon: string }[]) : [];
     if (d[0]) return [Number(d[0].lat), Number(d[0].lon)];
   }
@@ -56,7 +58,9 @@ async function photon(q: string, lat: number, lng: number, radiusKm: number, tag
   const bbox = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map((n) => n.toFixed(5)).join(",");
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&bbox=${bbox}&lat=${lat}&lon=${lng}&limit=15${tag ? `&osm_tag=${tag}` : ""}`;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) })
+      .catch((e) => { console.error("[nearby] photon error:", e?.message); return null; });
+    if (res && !res.ok) console.error("[nearby] photon HTTP", res.status, q);
     if (res?.ok) {
       const d = (await res.json()) as { features: { geometry: { coordinates: [number, number] }; properties: { name?: string; osm_key?: string; osm_value?: string } }[] };
       return d.features

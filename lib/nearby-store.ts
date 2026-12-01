@@ -9,6 +9,7 @@ export async function refreshNearby(id: string): Promise<boolean> {
   // Mark the attempt first, so a failing lookup isn't retried on every page view.
   await db.from("properties").update({ nearby_updated_at: new Date().toISOString() }).eq("id", id);
   const n = await lookupNearby(p.address, p.city || "London");
+  console.log("[nearby]", p.address, n ? `${n.places.length} places` : "no result");
   if (!n) return false;
   await db.from("properties").update({
     nearby: n, nearby_updated_at: new Date().toISOString(),
