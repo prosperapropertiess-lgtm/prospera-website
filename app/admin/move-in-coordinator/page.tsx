@@ -21,10 +21,6 @@ interface SessionRow {
   campaign: { id: string; owner_name: string | null; property: { address: string | null; title: string | null; name: string | null } | null } | null;
   application: { legal_name: string | null; email: string | null } | null;
 }
-interface CampaignRow {
-  id: string; owner_name: string | null; stage: string;
-  property: { address: string | null; title: string | null; name: string | null } | null;
-}
 
 const STATUS_META: Record<SessionRow["status"], { label: string; bg: string; text: string }> = {
   draft: { label: "Draft", bg: "#FEF3C7", text: "#92400E" },
@@ -38,7 +34,6 @@ function addressOf(p: { address: string | null; title: string | null; name: stri
 
 export default function MoveInCoordinatorDashboard() {
   const [sessions, setSessions] = useState<SessionRow[]>([]);
-  const [notStarted, setNotStarted] = useState<CampaignRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | SessionRow["status"]>("all");
@@ -47,7 +42,7 @@ export default function MoveInCoordinatorDashboard() {
   useEffect(() => {
     fetch("/api/admin/move-in-coordinator")
       .then((r) => r.json())
-      .then((d) => { setSessions(d.sessions ?? []); setNotStarted(d.notStarted ?? []); })
+      .then((d) => setSessions(d.sessions ?? []))
       .finally(() => setLoading(false));
   }, []);
 
@@ -61,11 +56,6 @@ export default function MoveInCoordinatorDashboard() {
     });
   }, [sessions, query, filter]);
 
-  const notStartedFiltered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return notStarted;
-    return notStarted.filter((c) => addressOf(c.property).toLowerCase().includes(q));
-  }, [notStarted, query]);
 
   async function deleteDraft(s: SessionRow) {
     const sent = s.status !== "draft";
@@ -73,8 +63,6 @@ export default function MoveInCoordinatorDashboard() {
     const res = await fetch(`/api/admin/move-in-coordinator?id=${s.id}`, { method: "DELETE" });
     if (!res.ok) { alert((await res.json().catch(() => ({}))).error || "Couldn't delete it. Try again."); return; }
     setSessions((prev) => prev.filter((x) => x.id !== s.id));
-    // The home goes back to "Start a new move-in".
-    fetch("/api/admin/move-in-coordinator").then((r) => r.json()).then((d) => setNotStarted(d.notStarted ?? [])).catch(() => {});
   }
 
   const counts = {
@@ -129,7 +117,7 @@ export default function MoveInCoordinatorDashboard() {
         ) : (
           <>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 36 }}>
-              {filtered.length === 0 && <EmptyNote text={query || filter !== "all" ? "No move-ins match." : "No move-ins started yet — pick a campaign below to begin."} />}
+              {filtered.length === 0 && <EmptyNote text={query || filter !== "all" ? "No move-ins match." : "No move-ins yet. Tap + Start a move-in to begin."} />}
               {filtered.map((s) => {
                 const meta = STATUS_META[s.status];
                 return (
@@ -157,25 +145,6 @@ export default function MoveInCoordinatorDashboard() {
               })}
             </div>
 
-            {filter === "all" && !query && (
-              <>
-                <h2 style={{ fontSize: 20, fontWeight: 700, color: TEXT, margin: "0 0 12px" }}>Start a New Move-In</h2>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {notStartedFiltered.length === 0 && <EmptyNote text="No campaigns at lease-pending/signed/move-in stage without a move-in started." />}
-                  {notStartedFiltered.map((c) => (
-                    <Link key={c.id} href={`/admin/move-in-coordinator/${c.id}`} style={{ textDecoration: "none" }}>
-                      <div style={{ backgroundColor: SURFACE, border: `1px dashed ${BORDER}`, borderRadius: 14, padding: "20px 24px", minHeight: 76, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                        <div>
-                          <p style={{ fontSize: 18, fontWeight: 700, color: TEXT, margin: "0 0 4px" }}>{addressOf(c.property)}</p>
-                          <p style={{ fontSize: 15, color: TEXT_MUT, margin: 0 }}>Owner: {c.owner_name || "—"} · Stage: {c.stage.replace(/_/g, " ").toLowerCase()}</p>
-                        </div>
-                        <span style={{ fontSize: 16, fontWeight: 700, color: ACCENT }}>Start →</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </>
-            )}
           </>
         )}
       </div>
