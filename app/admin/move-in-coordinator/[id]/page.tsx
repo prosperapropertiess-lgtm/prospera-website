@@ -282,7 +282,8 @@ export default function MoveInCoordinatorPage() {
   const stepIdx = STEPS.findIndex((s) => s.id === step);
 
   async function deleteDraft() {
-    if (!confirm(`Delete this draft move-in for ${address}? Its rooms, notes and photos go too. This can't be undone.`)) return;
+    const sent = session.status !== "draft";
+    if (!confirm(`Delete this move-in for ${address}? Its rooms, notes and photos go too${sent ? ", and the report links already sent to the tenant and owner stop working" : ""}. This can't be undone.`)) return;
     const res = await fetch(`/api/admin/move-in-coordinator?id=${session.id}`, { method: "DELETE" });
     if (res.ok) router.push("/admin/move-in-coordinator");
     else alert((await res.json().catch(() => ({}))).error || "Couldn't delete it. Try again.");
@@ -311,8 +312,8 @@ export default function MoveInCoordinatorPage() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 18 }}>
               <Link href={`/admin/move-in-coordinator`} style={{ color: TEXT_MUT, fontSize: 16, textDecoration: "none" }}>← Back to move-ins</Link>
-              {session.status === "draft" && (
-                <button onClick={deleteDraft} style={{ background: "none", border: "none", color: TEXT_MUT, fontSize: 15, textDecoration: "underline", cursor: "pointer", padding: "8px 0", fontFamily: "inherit" }}>Delete draft</button>
+              {session.status !== "completed" && (
+                <button onClick={deleteDraft} style={{ background: "none", border: "none", color: TEXT_MUT, fontSize: 15, textDecoration: "underline", cursor: "pointer", padding: "8px 0", fontFamily: "inherit" }}>{session.status === "draft" ? "Delete draft" : "Delete move-in"}</button>
               )}
             </span>
             <span style={{ fontSize: 15, color: saveTag === "idle" ? "transparent" : GREEN, fontWeight: 600 }}>
@@ -352,6 +353,7 @@ export default function MoveInCoordinatorPage() {
       </div>
 
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "24px" }}>
+        {step === "start" && <OwnerSection campaignId={campaignId} onChanged={(name, email) => { setState({ ...state, campaign: { ...state.campaign, owner_name: name, owner_email: email } }); flash(); }} />}
         {step === "start" && <TenantSection state={state} onChanged={(session, tenants) => { setState({ ...state, session, application: state.application ? { ...state.application, legal_name: tenants[0]?.name ?? null, email: tenants[0]?.email || null } : { id: session.application_id ?? "", legal_name: tenants[0]?.name ?? null, email: tenants[0]?.email || null, phone: null } }); flash(); }} />}
         {step === "start" && <StartStep state={state} onSaved={(s) => { setState({ ...state, session: s }); flash(); }} onNext={() => setStep("rooms")} />}
         {step === "rooms" && <RoomsStep campaignId={campaignId} state={state} setState={updateState} onSaved={flash} onNext={() => setStep("appliances")} uploads={uploads} />}
@@ -361,6 +363,76 @@ export default function MoveInCoordinatorPage() {
         {step === "done" && <DoneStep state={state} campaignId={campaignId} />}
       </div>
     </div>
+  );
+}
+
+// ── Owner ────────────────────────────────────────────────────────────────
+type OwnerInfo = { name: string; email: string; phone: string };
+function OwnerSection({ campaignId, onChanged }: { campaignId: string; onChanged: (name: string | null, email: string | null) => void }) {
+  const [owner, setOwner] = useState<OwnerInfo | null>(null);
+  const [draft, setDraft] = useState<OwnerInfo>({ name: "", email: "", phone: "" });
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch(`/api/admin/move-in-coordinator/owner?campaignId=${campaignId}`).then((r) => r.json())
+      .then((d) => setOwner({ name: d.name ?? "", email: d.email ?? "", phone: d.phone ?? "" }))
+      .catch(() => setOwner({ name: "", email: "", phone: "" }));
+  }, [campaignId]);
+
+  async function save() {
+    setError("");
+    if (draft.email.trim() && !draft.email.includes("@")) return setError("That email doesn't look right.");
+    setSaving(true);
+    const res = await fetch("/api/admin/move-in-coordinator/owner", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaignId, ...draft }),
+    });
+    setSaving(false);
+    if (!res.ok) return setError("Couldn't save. Try again.");
+    setOwner({ name: draft.name.trim(), email: draft.email.trim(), phone: draft.phone.trim() });
+    setOpen(false);
+    onChanged(draft.name.trim() || null, draft.email.trim() || null);
+  }
+
+  const field = (k: keyof OwnerInfo, placeholder: string, type = "text") => (
+    <input value={draft[k]} type={type} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} placeholder={placeholder}
+      style={{ ...inputStyle, width: "100%", boxSizing: "border-box", minWidth: 0 }} />
+  );
+  const missing = owner && !owner.email;
+
+  return (
+    <Card>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: TEXT_SEC, margin: "0 0 4px" }}>Owner</p>
+          <p style={{ fontSize: 20, fontWeight: 700, color: TEXT, margin: 0 }}>{owner === null ? "…" : owner.name || "No owner on file"}</p>
+          {owner && (owner.email || owner.phone) && (
+            <p style={{ fontSize: 15, color: TEXT_SEC, margin: "2px 0 0", overflowWrap: "anywhere" }}>{[owner.email, owner.phone].filter(Boolean).join(" · ")}</p>
+          )}
+          {missing && <p style={{ fontSize: 15, color: AMBER, fontWeight: 600, margin: "4px 0 0" }}>No email yet. The owner&apos;s copy of the report goes to this address.</p>}
+        </div>
+        {!open && owner && (
+          <button onClick={() => { setDraft(owner); setOpen(true); }} style={{ ...smallGhostButton, minHeight: 48 }}>
+            {owner.name || owner.email ? "Edit owner" : "Add owner"}
+          </button>
+        )}
+      </div>
+      {open && (
+        <div style={{ marginTop: 18 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+            {field("name", "Owner's name")}
+            {field("email", "Owner's email", "email")}
+            {field("phone", "Owner's phone", "tel")}
+          </div>
+          {error && <p style={{ color: ACCENT, fontSize: 16, margin: "12px 0 0" }}>{error}</p>}
+          <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: 18 }}>
+            <button onClick={save} disabled={saving} style={{ ...bigButton(ACCENT), padding: "16px 26px", fontSize: 17 }}>{saving ? "Saving…" : "Save owner"}</button>
+            <button onClick={() => { setOpen(false); setError(""); }} style={{ background: "none", border: "none", color: TEXT_SEC, fontSize: 16, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -409,7 +481,6 @@ function TenantSection({ state, onChanged }: { state: State; onChanged: (s: Sess
         <div style={{ minWidth: 0 }}>
           <p style={{ fontSize: 14, fontWeight: 700, color: TEXT_SEC, margin: "0 0 4px" }}>Who&apos;s moving in</p>
           <p style={{ fontSize: 20, fontWeight: 700, color: TEXT, margin: 0 }}>{current === null ? "…" : names.length ? names.join(", ") : "No tenant yet"}</p>
-          <p style={{ fontSize: 15, color: TEXT_SEC, margin: "2px 0 0" }}>Owner: {state.campaign.owner_name || "—"}</p>
         </div>
         {!open && (
           <button onClick={() => { setTenants(current?.length ? current : [{ name: "", email: "" }]); setOpen(true); }}

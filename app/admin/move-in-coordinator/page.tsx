@@ -68,7 +68,8 @@ export default function MoveInCoordinatorDashboard() {
   }, [notStarted, query]);
 
   async function deleteDraft(s: SessionRow) {
-    if (!confirm(`Delete the draft move-in for ${addressOf(s.campaign?.property)}? Its rooms, notes and photos go too. This can't be undone.`)) return;
+    const sent = s.status !== "draft";
+    if (!confirm(`Delete the move-in for ${addressOf(s.campaign?.property)}? Its rooms, notes and photos go too${sent ? ", and the report links already sent to the tenant and owner stop working" : ""}. This can't be undone.`)) return;
     const res = await fetch(`/api/admin/move-in-coordinator?id=${s.id}`, { method: "DELETE" });
     if (!res.ok) { alert((await res.json().catch(() => ({}))).error || "Couldn't delete it. Try again."); return; }
     setSessions((prev) => prev.filter((x) => x.id !== s.id));
@@ -145,8 +146,8 @@ export default function MoveInCoordinatorDashboard() {
                       <span style={{ backgroundColor: meta.bg, color: meta.text, fontSize: 15, fontWeight: 700, padding: "8px 14px", borderRadius: 20, whiteSpace: "nowrap" }}>{meta.label}</span>
                     </div>
                   </Link>
-                  {s.status === "draft" && (
-                    <button onClick={() => deleteDraft(s)} aria-label={`Delete draft for ${addressOf(s.campaign?.property)}`}
+                  {s.status !== "completed" && (
+                    <button onClick={() => deleteDraft(s)} aria-label={`Delete move-in for ${addressOf(s.campaign?.property)}`}
                       style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "0 18px", minWidth: 88, color: TEXT_SEC, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
                       Delete
                     </button>
