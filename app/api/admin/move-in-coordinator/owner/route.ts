@@ -24,6 +24,11 @@ export async function GET(req: NextRequest) {
     name = name || found?.name || null;
     email = email || found?.email || null;
     phone = phone || found?.phone || null;
+    // Save what we found onto the move-in, so the owner's copy of the report
+    // goes to them (it's sent to the address saved here).
+    if ((!lp.owner_name && name) || (!lp.owner_email && email) || (!lp.owner_phone && phone)) {
+      await db.from("leasing_properties").update({ owner_name: name, owner_email: email, owner_phone: phone }).eq("id", campaignId);
+    }
   }
   return NextResponse.json({ name, email, phone });
 }
