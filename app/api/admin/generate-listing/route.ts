@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { nearbyForPrompt } from "@/lib/nearby";
 
 export async function POST(req: NextRequest) {
   if (!(await isAdminAuthenticated(req))) {
@@ -241,6 +242,10 @@ FORMAT: Use • for bullets. Use ** for headers. Keep paragraphs to 2-3 sentence
     }
     if (nearbyLines.length) sections.push("NEARBY PLACES:\n" + nearbyLines.join("\n"));
   }
+
+  // Real places from OpenStreetMap, saved on the listing.
+  const osm = nearbyForPrompt(body.nearby);
+  if (osm && !sections.some((x) => x.startsWith("NEARBY PLACES:"))) sections.push("NEARBY PLACES:\n" + osm);
 
   if (body.bus_routes?.length) {
     const routes = body.bus_routes.map((r: { route: string; stop_name: string; walk_time: string }) =>

@@ -4,6 +4,8 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { publicProperty } from "@/lib/listing-format";
 import { typicalRent } from "@/lib/market/typical-rent";
 import { priceStandout, type PriceStandout } from "@/lib/standouts";
+import { after } from "next/server";
+import { needsNearby, refreshNearby } from "@/lib/nearby-store";
 
 function db() {
   return getSupabaseAdmin();
@@ -12,6 +14,8 @@ function db() {
 /** Resolve a slug or legacy UUID → property row */
 // Adds the "less than a typical London home" comparison, when the market scan supports one.
 async function withPrice<T extends Record<string, unknown>>(p: T): Promise<T & { price_standout: PriceStandout | null }> {
+  // Homes without "what's nearby" fill it in on their own, in the background (at most once a day).
+  if (needsNearby(p)) { try { after(() => refreshNearby(String(p.id)).catch(() => {})); } catch { /* not in a request */ } }
   const typical = await typicalRent(p.city as string, p.bedrooms as number).catch(() => null);
   return { ...p, price_standout: priceStandout(p, typical) };
 }

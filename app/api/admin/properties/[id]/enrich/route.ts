@@ -1,4 +1,5 @@
 import { syncFromProperty } from "@/lib/placements/sync";
+import { refreshNearby } from "@/lib/nearby-store";
 import { NextRequest, NextResponse, after } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
@@ -61,7 +62,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       })(),
     ]);
 
-    // 2. Listing text, once the neighbourhood is in so it can name real nearby places.
+    // 2. What's nearby (OpenStreetMap), for the listing's location section.
+    if (!p.nearby) await refreshNearby(id).catch((e) => console.error("[enrich] nearby failed:", e));
+
+    // 3. Listing text, once the neighbourhood is in so it can name real nearby places.
     p = await load();
     if (!p || p.description) return;
     const text = await call("/api/admin/generate-listing", {
@@ -71,6 +75,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       outdoor_space: p.outdoor_space, furnished: p.furnished, utilities_included: p.utilities_included, utilities_detail: p.utilities_detail,
       neighbourhood_data: p.neighbourhood_data, bus_routes: p.bus_routes, walk_score: p.walk_score, transit_score: p.transit_score,
       neighbourhood_vibe: p.neighbourhood_vibe, lease_term: p.lease_term, available_date: p.available_date, transparency: p.transparency,
+      nearby: p.nearby,
     });
     if (text?.description) {
       await db.from("properties").update({

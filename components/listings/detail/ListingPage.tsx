@@ -89,6 +89,9 @@ export default function ListingPage({ property, faqs, homesHref = "/listings" }:
       {/* 6. What makes it stand out: real facts + price vs the London market (hides itself if too few) */}
       <PropertyHighlights property={property} />
 
+      {/* Where it is: what's nearby + map. A selling point, so it sits high on the page. */}
+      <LocationMap property={property} />
+
       {/* 7. What's included checklist */}
       <DetailedFeatures property={property} />
 
@@ -98,8 +101,6 @@ export default function ListingPage({ property, faqs, homesHref = "/listings" }:
       {/* 9. Pet, smoking, guest policies */}
       <PoliciesSection property={property} />
 
-      {/* 10. Where it is */}
-      <LocationMap property={property} />
 
       {/* 10. Application process — only for available properties */}
       {!isRented && <ApplicationProcess />}

@@ -1,10 +1,12 @@
 import type { PropertyRecord } from "./ListingPage";
+import WhatsNearby from "./WhatsNearby";
+import type { Nearby } from "@/lib/nearby";
 
 interface Props {
   property: PropertyRecord;
 }
 
-// A plain Google map of the street address. Loads only when scrolled to.
+// Where the home is: what's nearby (real places, nearest first), then a map.
 export default function LocationMap({ property }: Props) {
   if (!property.address) return null;
   const query = `${property.address}, ${property.city || "London"}, ON`;
@@ -25,6 +27,7 @@ export default function LocationMap({ property }: Props) {
             Open in Google Maps
           </a>
         </div>
+        <WhatsNearby nearby={property.nearby as Nearby | null | undefined} />
         <div className="relative w-full rounded-xl overflow-hidden" style={{ border: "1px solid #D8D2C8", height: 320 }}>
           <iframe
             src={src}

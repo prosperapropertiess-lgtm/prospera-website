@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { refreshNearby } from "@/lib/nearby-store";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!await isAdminAuthenticated(req)) {
@@ -14,9 +15,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   // Which utilities are included decides what the title and description may claim
   // ("Utilities Included" vs "Water Included"). Note it before saving.
   let utilitiesChanged = false;
-  if (body.utilities_detail !== undefined) {
-    const { data: before } = await supabase.from("properties").select("utilities_detail, description").eq("id", id).maybeSingle();
-    utilitiesChanged = !!before?.description && includedKey(before.utilities_detail) !== includedKey(body.utilities_detail);
+  let addressChanged = false;
+  if (body.utilities_detail !== undefined || body.address !== undefined || body.city !== undefined) {
+    const { data: before } = await supabase.from("properties").select("utilities_detail, description, address, city, nearby").eq("id", id).maybeSingle();
+    if (body.utilities_detail !== undefined) utilitiesChanged = !!before?.description && includedKey(before.utilities_detail) !== includedKey(body.utilities_detail);
+    addressChanged = !!before && ((body.address !== undefined && body.address !== before.address) || (body.city !== undefined && body.city !== before.city) || (!before.nearby && !!(body.address ?? before.address)));
   }
 
   const { data, error } = await supabase
@@ -29,6 +32,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     console.error("Update error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  if (addressChanged) after(() => refreshNearby(id).catch((e) => console.error("[properties] nearby failed:", e)));
 
   if (utilitiesChanged) {
     const origin = req.nextUrl.origin;
@@ -60,6 +65,7 @@ async function rewriteListingText(id: string, origin: string, cookie: string) {
       outdoor_space: p.outdoor_space, furnished: p.furnished, utilities_included: p.utilities_included, utilities_detail: p.utilities_detail,
       neighbourhood_data: p.neighbourhood_data, bus_routes: p.bus_routes, walk_score: p.walk_score, transit_score: p.transit_score,
       neighbourhood_vibe: p.neighbourhood_vibe, lease_term: p.lease_term, available_date: p.available_date, transparency: p.transparency,
+      nearby: p.nearby,
     }),
   }).catch(() => null);
   const text = res?.ok ? await res.json() : null;
