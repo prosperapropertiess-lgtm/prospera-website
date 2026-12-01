@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import MoveInTenants, { type Candidate } from "@/components/admin/MoveInTenants";
 
 const BG = "#F7F5F2";
 const SURFACE = "#FFFFFF";
@@ -195,7 +196,7 @@ interface PickHome {
   id: string; address: string | null; city: string | null; image: string | null;
   owner_name: string | null; owner_email: string | null;
   tenant_name: string | null; tenant_email: string | null; move_in_date: string | null;
-  open_move_in: string | null;
+  open_move_in: string | null; candidates?: Candidate[];
 }
 
 // Start a move-in: pick the home (it's already in the system), then check the
@@ -294,7 +295,7 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
         <div>
           <button onClick={() => { setPicked(null); setManual(false); }} style={{ background: "none", border: "none", color: TEXT_SEC, fontSize: 15, cursor: "pointer", padding: "0 0 6px" }}>← Pick a different home</button>
           <p style={{ fontSize: 22, fontWeight: 700, color: TEXT, margin: 0 }}>{picked ? picked.address : "New home"}</p>
-          {picked && <p style={{ fontSize: 15, color: TEXT_SEC, margin: "2px 0 0" }}>{picked.tenant_name ? "Filled in from the approved application. Check it and fix anything that's off." : "No approved application for this home yet. Add the tenant below."}</p>}
+          {picked && <p style={{ fontSize: 15, color: TEXT_SEC, margin: "2px 0 0" }}>{picked.tenant_name ? "Filled in from the approved application. If that tenant fell through, remove them and add who's moving in." : "No approved application for this home yet. Add the tenant below."}</p>}
         </div>
         {closeBtn}
       </div>
@@ -314,17 +315,10 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
         <input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Owner's email" style={freshInputStyle} />
       </div>
 
-      <p style={{ fontSize: 16, fontWeight: 700, color: TEXT_SEC, margin: "0 0 8px" }}>Tenant(s)*</p>
-      {tenants.map((t, i) => (
-        <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10, marginBottom: 8 }}>
-          <input value={t.name} onChange={(e) => setTenants(tenants.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} placeholder="Full name" style={freshInputStyle} />
-          <input value={t.email} onChange={(e) => setTenants(tenants.map((x, j) => j === i ? { ...x, email: e.target.value } : x))} placeholder="Email" style={freshInputStyle} />
-          {tenants.length > 1 && <button onClick={() => setTenants(tenants.filter((_, j) => j !== i))} style={{ background: "none", border: "none", color: ACCENT, cursor: "pointer" }}>✕</button>}
-        </div>
-      ))}
-      <button onClick={() => setTenants([...tenants, { name: "", email: "" }])} style={{ fontSize: 15, fontWeight: 700, color: NAVY, background: "none", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "12px 16px", minHeight: 44, cursor: "pointer", marginBottom: 16 }}>
-        + Add Co-Tenant
-      </button>
+      <p style={{ fontSize: 16, fontWeight: 700, color: TEXT_SEC, margin: "0 0 8px" }}>Who&apos;s moving in*</p>
+      <div style={{ marginBottom: 16 }}>
+        <MoveInTenants tenants={tenants} onChange={setTenants} candidates={picked?.candidates} />
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
         <div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SignaturePad from "@/components/ui/SignaturePad";
 import RapidCamera, { type CameraTarget } from "@/components/admin/RapidCamera";
+import MoveInTenants, { type Candidate, type TenantRow } from "@/components/admin/MoveInTenants";
 
 const BG = "#F7F5F2";
 const SURFACE = "#FFFFFF";
@@ -351,6 +352,7 @@ export default function MoveInCoordinatorPage() {
       </div>
 
       <div style={{ maxWidth: 1240, margin: "0 auto", padding: "24px" }}>
+        {step === "start" && <TenantSection state={state} onChanged={(session, tenants) => { setState({ ...state, session, application: state.application ? { ...state.application, legal_name: tenants[0]?.name ?? null, email: tenants[0]?.email || null } : { id: session.application_id ?? "", legal_name: tenants[0]?.name ?? null, email: tenants[0]?.email || null, phone: null } }); flash(); }} />}
         {step === "start" && <StartStep state={state} onSaved={(s) => { setState({ ...state, session: s }); flash(); }} onNext={() => setStep("rooms")} />}
         {step === "rooms" && <RoomsStep campaignId={campaignId} state={state} setState={updateState} onSaved={flash} onNext={() => setStep("appliances")} uploads={uploads} />}
         {step === "appliances" && <AppliancesStep campaignId={campaignId} state={state} setState={updateState} onSaved={flash} onNext={() => setStep("guide")} />}
@@ -359,6 +361,72 @@ export default function MoveInCoordinatorPage() {
         {step === "done" && <DoneStep state={state} campaignId={campaignId} />}
       </div>
     </div>
+  );
+}
+
+// ── Who's moving in ─────────────────────────────────────────────────────
+// For when the approved tenant fell through and someone else is taking the
+// home: remove them, add the person who viewed or applied.
+function TenantSection({ state, onChanged }: { state: State; onChanged: (s: Session, tenants: TenantRow[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [tenants, setTenants] = useState<TenantRow[]>([]);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [current, setCurrent] = useState<TenantRow[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const sessionId = state.session.id;
+
+  useEffect(() => {
+    fetch(`/api/admin/move-in-coordinator/tenants?sessionId=${sessionId}`).then((r) => r.json()).then((d) => {
+      setCurrent(d.tenants ?? []);
+      setCandidates(d.candidates ?? []);
+    }).catch(() => setCurrent([]));
+  }, [sessionId]);
+
+  const names = (current ?? []).map((t) => t.name).filter(Boolean);
+  const sent = state.session.status !== "draft";
+
+  async function save() {
+    setError("");
+    if (!tenants.some((t) => t.name.trim())) return setError("Add at least one tenant.");
+    if (sent && !confirm("The report already went out. Changing the tenant starts a new version for the new tenant to sign. Continue?")) return;
+    setSaving(true);
+    const res = await fetch("/api/admin/move-in-coordinator/tenants", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId, tenants }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) return setError(body.error || "Couldn't save. Try again.");
+    const kept = tenants.filter((t) => t.name.trim());
+    setCurrent(kept);
+    setOpen(false);
+    onChanged(body.session, kept);
+  }
+
+  return (
+    <Card>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: TEXT_SEC, margin: "0 0 4px" }}>Who&apos;s moving in</p>
+          <p style={{ fontSize: 20, fontWeight: 700, color: TEXT, margin: 0 }}>{current === null ? "…" : names.length ? names.join(", ") : "No tenant yet"}</p>
+          <p style={{ fontSize: 15, color: TEXT_SEC, margin: "2px 0 0" }}>Owner: {state.campaign.owner_name || "—"}</p>
+        </div>
+        {!open && (
+          <button onClick={() => { setTenants(current?.length ? current : [{ name: "", email: "" }]); setOpen(true); }}
+            style={{ ...smallGhostButton, minHeight: 48 }}>Change tenant</button>
+        )}
+      </div>
+      {open && (
+        <div style={{ marginTop: 18 }}>
+          <MoveInTenants tenants={tenants} onChange={setTenants} candidates={candidates} />
+          {error && <p style={{ color: ACCENT, fontSize: 16, margin: "12px 0 0" }}>{error}</p>}
+          <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: 18 }}>
+            <button onClick={save} disabled={saving} style={{ ...bigButton(ACCENT), padding: "16px 26px", fontSize: 17 }}>{saving ? "Saving…" : "Save tenants"}</button>
+            <button onClick={() => { setOpen(false); setError(""); }} style={{ background: "none", border: "none", color: TEXT_SEC, fontSize: 16, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -387,9 +455,7 @@ function StartStep({ state, onSaved, onNext }: { state: State; onSaved: (s: Sess
   return (
     <Card>
       <SectionTitle>Start This Move-In</SectionTitle>
-      <p style={{ fontSize: 16, color: TEXT_SEC, margin: "0 0 20px" }}>
-        {state.application?.legal_name || "Tenant"} · Owner: {state.campaign.owner_name || "—"}
-      </p>
+      <div style={{ height: 12 }} />
       <Field label="Inspector Name">
         <input value={inspector} onChange={(e) => setInspector(e.target.value)} style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }} placeholder="Your name" />
       </Field>
