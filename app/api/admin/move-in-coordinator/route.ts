@@ -34,3 +34,19 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ sessions: sessions ?? [], notStarted });
 }
+
+// DELETE ?id=<sessionId> — throw away a draft move-in. Only drafts: once a
+// report has gone out for signatures it's a record and stays. Rooms, items,
+// appliances and keys go with it (cascade).
+export async function DELETE(req: NextRequest) {
+  if (!await isLeasingOrAdminAuthenticated(req)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+  const db = getSupabaseAdmin();
+  const { data, error } = await db.from("move_in_sessions").delete().eq("id", id).eq("status", "draft").select("id");
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!data?.length) return NextResponse.json({ error: "Only drafts can be deleted" }, { status: 409 });
+  return NextResponse.json({ ok: true });
+}

@@ -66,6 +66,15 @@ export default function MoveInCoordinatorDashboard() {
     return notStarted.filter((c) => addressOf(c.property).toLowerCase().includes(q));
   }, [notStarted, query]);
 
+  async function deleteDraft(s: SessionRow) {
+    if (!confirm(`Delete the draft move-in for ${addressOf(s.campaign?.property)}? Its rooms, notes and photos go too. This can't be undone.`)) return;
+    const res = await fetch(`/api/admin/move-in-coordinator?id=${s.id}`, { method: "DELETE" });
+    if (!res.ok) { alert((await res.json().catch(() => ({}))).error || "Couldn't delete it. Try again."); return; }
+    setSessions((prev) => prev.filter((x) => x.id !== s.id));
+    // The home goes back to "Start a new move-in".
+    fetch("/api/admin/move-in-coordinator").then((r) => r.json()).then((d) => setNotStarted(d.notStarted ?? [])).catch(() => {});
+  }
+
   const counts = {
     draft: sessions.filter((s) => s.status === "draft").length,
     awaiting_signatures: sessions.filter((s) => s.status === "awaiting_signatures").length,
@@ -122,8 +131,9 @@ export default function MoveInCoordinatorDashboard() {
               {filtered.map((s) => {
                 const meta = STATUS_META[s.status];
                 return (
-                  <Link key={s.id} href={`/admin/move-in-coordinator/${s.campaign_id}`} style={{ textDecoration: "none" }}>
-                    <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "20px 24px", minHeight: 76, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                  <div key={s.id} style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
+                  <Link href={`/admin/move-in-coordinator/${s.campaign_id}`} style={{ textDecoration: "none", flex: 1, minWidth: 0 }}>
+                    <div style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "20px 24px", minHeight: 76, height: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                       <div>
                         <p style={{ fontSize: 18, fontWeight: 700, color: TEXT, margin: "0 0 4px" }}>{addressOf(s.campaign?.property)}</p>
                         <p style={{ fontSize: 15, color: TEXT_MUT, margin: 0 }}>
@@ -134,6 +144,13 @@ export default function MoveInCoordinatorDashboard() {
                       <span style={{ backgroundColor: meta.bg, color: meta.text, fontSize: 15, fontWeight: 700, padding: "8px 14px", borderRadius: 20, whiteSpace: "nowrap" }}>{meta.label}</span>
                     </div>
                   </Link>
+                  {s.status === "draft" && (
+                    <button onClick={() => deleteDraft(s)} aria-label={`Delete draft for ${addressOf(s.campaign?.property)}`}
+                      style={{ backgroundColor: SURFACE, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "0 18px", minWidth: 88, color: TEXT_SEC, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+                      Delete
+                    </button>
+                  )}
+                  </div>
                 );
               })}
             </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import SignaturePad from "@/components/ui/SignaturePad";
 import RapidCamera, { type CameraTarget } from "@/components/admin/RapidCamera";
 
@@ -234,6 +234,7 @@ function useUploadQueue(campaignId: string, onUploaded: (targetType: CameraTarge
 
 export default function MoveInCoordinatorPage() {
   const { id: campaignId } = useParams<{ id: string }>();
+  const router = useRouter();
   const [state, setState] = useState<State | null>(null);
   const [step, setStep] = useState<Step>("start");
   const [saveTag, setSaveTag] = useState<"idle" | "saving" | "saved">("idle");
@@ -279,6 +280,13 @@ export default function MoveInCoordinatorPage() {
   const address = campaign.property?.address || campaign.property?.title || campaign.property?.name || "Property";
   const stepIdx = STEPS.findIndex((s) => s.id === step);
 
+  async function deleteDraft() {
+    if (!confirm(`Delete this draft move-in for ${address}? Its rooms, notes and photos go too. This can't be undone.`)) return;
+    const res = await fetch(`/api/admin/move-in-coordinator?id=${session.id}`, { method: "DELETE" });
+    if (res.ok) router.push("/admin/move-in-coordinator");
+    else alert((await res.json().catch(() => ({}))).error || "Couldn't delete it. Try again.");
+  }
+
   return (
     <div style={{ backgroundColor: BG, minHeight: "100vh", fontFamily: "var(--font-dm-sans, sans-serif)" }}>
       <style>{`
@@ -300,7 +308,12 @@ export default function MoveInCoordinatorPage() {
       <div style={{ position: "sticky", top: 0, zIndex: 10, backgroundColor: SURFACE, borderBottom: `1px solid ${BORDER}` }}>
         <div style={{ maxWidth: 1240, margin: "0 auto", padding: "14px 24px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-            <Link href={`/admin/move-in-coordinator`} style={{ color: TEXT_MUT, fontSize: 16, textDecoration: "none" }}>← Back to move-ins</Link>
+            <span style={{ display: "flex", alignItems: "center", gap: 18 }}>
+              <Link href={`/admin/move-in-coordinator`} style={{ color: TEXT_MUT, fontSize: 16, textDecoration: "none" }}>← Back to move-ins</Link>
+              {session.status === "draft" && (
+                <button onClick={deleteDraft} style={{ background: "none", border: "none", color: TEXT_MUT, fontSize: 15, textDecoration: "underline", cursor: "pointer", padding: "8px 0", fontFamily: "inherit" }}>Delete draft</button>
+              )}
+            </span>
             <span style={{ fontSize: 15, color: saveTag === "idle" ? "transparent" : GREEN, fontWeight: 600 }}>
               {saveTag === "saving" ? "Saving…" : saveTag === "saved" ? "✓ Saved" : ""}
             </span>
