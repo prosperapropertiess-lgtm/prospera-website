@@ -21,16 +21,39 @@ export function useWizardAutoSave(
   useEffect(() => { latest.current = { propertyId, getPayload, onSaved }; });
   const retrySave = useRef<() => void>(() => {});
 
+  // What the database already has, per field, as far as this window knows.
+  // Only fields that differ are sent, so an older copy of the editor open in
+  // another tab or on a phone can't write its stale values over newer ones.
+  const baseline = useRef<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (!propertyId) { baseline.current = null; return; }
+    if (!baseline.current) baseline.current = snapshot(getPayload());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [propertyId]);
+  const changedFields = (payload: Record<string, unknown>) => {
+    const base = baseline.current ?? {};
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(payload)) if (v !== undefined && base[k] !== JSON.stringify(v)) out[k] = v;
+    return out;
+  };
+
+  const changedFieldsRef = useRef(changedFields);
+  useEffect(() => { changedFieldsRef.current = changedFields; });
+
   const runOnce = useCallback(async (): Promise<boolean> => {
     const { propertyId: id, getPayload: get, onSaved: done } = latest.current;
     if (!id) return true;
     dirty.current = false;
+    const payload = get();
+    const body = changedFields(payload);
+    if (!Object.keys(body).length) return true;
     setStatus("saving");
     try {
       const res = await fetch(`/api/admin/properties/${id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(get()),
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      baseline.current = { ...(baseline.current ?? {}), ...snapshot(body) };
       done?.(await res.json());
       return true;
     } catch (err) {
@@ -82,7 +105,7 @@ export function useWizardAutoSave(
       const { propertyId: id, getPayload: get } = latest.current;
       if (!id || !dirty.current) return;
       fetch(`/api/admin/properties/${id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(get()), keepalive: true,
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changedFieldsRef.current(get())), keepalive: true,
       }).catch(() => {});
       dirty.current = false;
     };
@@ -103,10 +126,16 @@ export function useWizardAutoSave(
     const { propertyId: id, getPayload: get } = latest.current;
     if (id && dirty.current) {
       fetch(`/api/admin/properties/${id}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(get()), keepalive: true,
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changedFieldsRef.current(get())), keepalive: true,
       }).catch(() => {});
     }
   }, []);
 
   return { scheduleSave, saveNow, status };
+}
+
+function snapshot(payload: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(payload)) if (v !== undefined) out[k] = JSON.stringify(v);
+  return out;
 }

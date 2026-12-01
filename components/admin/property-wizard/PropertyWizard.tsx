@@ -473,6 +473,9 @@ export function briefGaps(d: WizardData): { label: string; screen: ScreenKey }[]
   if (!d.lease_term) gaps.push({ label: "Lease length", screen: "rent" });
   if (!d.appliances.length) gaps.push({ label: "Appliances", screen: "inside" });
   if (!d.laundry_type) gaps.push({ label: "Laundry", screen: "inside" });
+  const washer = d.appliances.includes("Washer") || d.appliances.includes("Dryer");
+  if (washer && d.laundry_type && d.laundry_type !== "in-unit") gaps.push({ label: "Laundry doesn't match: washer/dryer listed, but laundry isn't set to in the unit", screen: "inside" });
+  if (d.laundry_type === "in-unit" && !washer) gaps.push({ label: "Laundry is in the unit, but no washer or dryer is listed", screen: "inside" });
   if (!d.parking_type) gaps.push({ label: "Parking", screen: "outside" });
   if (!d.outdoor_space) gaps.push({ label: "Outdoor space", screen: "outside" });
   if (!d.entrance) gaps.push({ label: "Entrance", screen: "outside" });

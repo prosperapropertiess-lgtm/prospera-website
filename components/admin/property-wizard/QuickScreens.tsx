@@ -159,7 +159,11 @@ export function InsideScreen({ data, onChange }: ScreenProps) {
       <Question id="laundry_type" title="Laundry">
         <Row cols={2}>
           {[["in-unit", "In the unit"], ["shared", "Shared, no cost"], ["coin-op", "Shared, coin or card"], ["none", "None"]].map(([v, l]) => (
-            <Choice key={v} compact selected={data.laundry_type === v} onClick={() => onChange({ laundry_type: v })}>{l}</Choice>
+            <Choice key={v} compact selected={data.laundry_type === v} onClick={() => {
+              // Keep appliances in step: a washer and dryer in the list means laundry in the unit.
+              const rest = data.appliances.filter((a) => a !== "Washer" && a !== "Dryer");
+              onChange({ laundry_type: v, appliances: v === "in-unit" ? [...rest, "Washer", "Dryer"] : rest });
+            }}>{l}</Choice>
           ))}
         </Row>
       </Question>
