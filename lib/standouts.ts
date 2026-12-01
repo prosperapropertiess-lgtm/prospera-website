@@ -49,10 +49,10 @@ export function buildStandouts(p: P): Standout[] {
     const saved = inc.reduce((s, k) => s + (Number(detail[k]?.avg_cost) > 0 ? Number(detail[k]?.avg_cost) : 0), 0);
     add({
       key: "utilities",
-      headline: all ? "All utilities included" : `${list(inc.map((k) => NAMES[k]))} included`,
+      headline: all ? "All utilities included" : `${list(inc.map((k, i) => (i ? NAMES[k].toLowerCase() : NAMES[k])))} included`,
       detail: saved > 0
         ? `That's about $${Math.round(saved)} a month you don't pay on top of rent.`
-        : `${inc.length === 1 ? "One less bill" : `${inc.length} fewer bills`} to set up and pay each month.`,
+        : `${["", "One less bill", "Two fewer bills", "Three fewer bills", "Four fewer bills"][inc.length] || "Fewer bills"} to set up and pay each month.`,
       score: 90 + inc.length,
     });
   }
@@ -81,7 +81,7 @@ export function buildStandouts(p: P): Standout[] {
   }
 
   const sqft = Number(p.sqft) || 0;
-  if (sqft >= 1200 || (beds > 0 && sqft / beds >= 550)) {
+  if (sqft >= 1200 || (beds >= 2 && sqft / beds >= 600)) {
     add({ key: "space", headline: `${sqft.toLocaleString()} sq ft`, detail: "Lots of room to spread out and store your things.", score: 55 + Math.min(sqft / 200, 10) });
   }
 
