@@ -18,8 +18,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const body = await req.json();
-  const { propertyId, propertyAddress, unitNumber, city, ownerName, ownerEmail, tenants, moveInDate, inspectorName } = body as {
-    propertyId?: string; propertyAddress: string; unitNumber?: string; city?: string; ownerName?: string; ownerEmail?: string;
+  const { propertyId, propertyAddress, unitNumber, city, ownerName, ownerEmail, ownerPhone, tenants, moveInDate, inspectorName } = body as {
+    propertyId?: string; propertyAddress: string; unitNumber?: string; city?: string; ownerName?: string; ownerEmail?: string; ownerPhone?: string;
     tenants: TenantInput[]; moveInDate?: string; inspectorName?: string;
   };
   if (!propertyId && !propertyAddress?.trim()) return NextResponse.json({ error: "Property address is required" }, { status: 400 });
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     if (!home) return NextResponse.json({ error: "That property wasn't found" }, { status: 404 });
     homeId = home.id;
 
-    const { data: existing } = await db.from("leasing_properties").select("id, owner_name, owner_email")
+    const { data: existing } = await db.from("leasing_properties").select("id, owner_name, owner_email, owner_phone")
       .eq("property_id", home.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (existing) {
       // A move-in already open here? Just go back to it.
@@ -47,13 +47,14 @@ export async function POST(req: NextRequest) {
       await db.from("leasing_properties").update({
         stage: "MOVE_IN",
         stage_move_in_at: new Date().toISOString(),
-        owner_name: existing.owner_name || ownerName?.trim() || null,
-        owner_email: existing.owner_email || ownerEmail?.trim() || null,
+        owner_name: ownerName?.trim() || existing.owner_name || null,
+        owner_email: ownerEmail?.trim() || existing.owner_email || null,
+        owner_phone: ownerPhone?.trim() || existing.owner_phone || null,
       }).eq("id", existing.id);
     } else {
       const { data: created, error } = await db.from("leasing_properties").insert({
         property_id: home.id, status: "leased", stage: "MOVE_IN",
-        owner_name: ownerName?.trim() || null, owner_email: ownerEmail?.trim() || null,
+        owner_name: ownerName?.trim() || null, owner_email: ownerEmail?.trim() || null, owner_phone: ownerPhone?.trim() || null,
         campaign_name: home.address, stage_move_in_at: new Date().toISOString(),
       }).select("id").single();
       if (error) return NextResponse.json({ error: `Campaign creation failed: ${error.message}` }, { status: 500 });
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest) {
         stage: "MOVE_IN",
         owner_name: ownerName?.trim() || null,
         owner_email: ownerEmail?.trim() || null,
+        owner_phone: ownerPhone?.trim() || null,
         campaign_name: `${propertyAddress.trim()}${unitNumber?.trim() ? ` (${unitNumber.trim()})` : ""}`,
         stage_move_in_at: new Date().toISOString(),
       })

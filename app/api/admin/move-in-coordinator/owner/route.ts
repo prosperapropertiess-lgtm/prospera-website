@@ -1,12 +1,13 @@
 /**
  * The owner on a move-in (stored on its leasing campaign).
  * GET ?campaignId=  → { name, email, phone } — blanks filled from the home's
- *                     onboarding or application records when we have them.
+ *                     onboarding form, applications or Notion.
  * PUT { campaignId, name, email, phone }
  */
 import { NextRequest, NextResponse } from "next/server";
 import { isLeasingOrAdminAuthenticated } from "@/lib/leasing-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { ownersForProperties } from "@/lib/property-owner";
 
 export async function GET(req: NextRequest) {
   if (!await isLeasingOrAdminAuthenticated(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -16,15 +17,13 @@ export async function GET(req: NextRequest) {
   const { data: lp } = await db.from("leasing_properties").select("property_id, owner_name, owner_email, owner_phone").eq("id", campaignId).maybeSingle();
   if (!lp) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  let { owner_name: name, owner_email: email, owner_phone: phone } = lp as { owner_name: string | null; owner_email: string | null; owner_phone: string | null };
+  let name = lp.owner_name as string | null, email = lp.owner_email as string | null, phone = lp.owner_phone as string | null;
   if (lp.property_id && (!name || !email || !phone)) {
-    const [{ data: ob }, { data: app }] = await Promise.all([
-      db.from("onboarding_sessions").select("owner_name, owner_email, owner_phone").eq("property_id", lp.property_id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-      db.from("applications").select("owner_name, owner_email").eq("property_id", lp.property_id).not("owner_email", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    ]);
-    name = name || ob?.owner_name || app?.owner_name || null;
-    email = email || ob?.owner_email || app?.owner_email || null;
-    phone = phone || ob?.owner_phone || null;
+    const { data: home } = await db.from("properties").select("address, title").eq("id", lp.property_id).maybeSingle();
+    const found = (await ownersForProperties([{ id: lp.property_id, address: home?.address || home?.title || null }]))[lp.property_id];
+    name = name || found?.name || null;
+    email = email || found?.email || null;
+    phone = phone || found?.phone || null;
   }
   return NextResponse.json({ name, email, phone });
 }

@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLeasingOrAdminAuthenticated } from "@/lib/leasing-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { ownersForProperties } from "@/lib/property-owner";
 
 export async function GET(req: NextRequest) {
   if (!await isLeasingOrAdminAuthenticated(req)) {
@@ -45,6 +46,8 @@ export async function GET(req: NextRequest) {
     }).slice(0, 12);
   };
 
+  const owners = await ownersForProperties((props ?? []).map((p) => ({ id: p.id, address: p.address || p.title })));
+
   const openCampaigns = new Set((sessions ?? []).filter((s) => s.status !== "completed").map((s) => s.campaign_id));
 
   const list = (props ?? []).map((p) => {
@@ -55,8 +58,9 @@ export async function GET(req: NextRequest) {
       address: p.address || p.title,
       city: p.city,
       image: (p.images as string[] | null)?.[0] ?? null,
-      owner_name: campaign?.owner_name || app?.owner_name || null,
-      owner_email: campaign?.owner_email || app?.owner_email || null,
+      owner_name: owners[p.id]?.name || app?.owner_name || null,
+      owner_email: owners[p.id]?.email || app?.owner_email || null,
+      owner_phone: owners[p.id]?.phone || null,
       tenant_name: app?.tenant_name ?? null,
       tenant_email: app?.tenant_email ?? null,
       move_in_date: app?.move_in_date ?? null,

@@ -195,7 +195,7 @@ const freshInputStyle: React.CSSProperties = { fontSize: 17, padding: "14px 16px
 
 interface PickHome {
   id: string; address: string | null; city: string | null; image: string | null;
-  owner_name: string | null; owner_email: string | null;
+  owner_name: string | null; owner_email: string | null; owner_phone?: string | null;
   tenant_name: string | null; tenant_email: string | null; move_in_date: string | null;
   open_move_in: string | null; candidates?: Candidate[];
 }
@@ -214,6 +214,7 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
   const [city, setCity] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState("");
   const [tenants, setTenants] = useState([{ name: "", email: "" }]);
   const [moveInDate, setMoveInDate] = useState(new Date().toISOString().split("T")[0]);
   const [inspectorName, setInspectorName] = useState("");
@@ -229,6 +230,7 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
     setPicked(h);
     setOwnerName(h.owner_name ?? "");
     setOwnerEmail(h.owner_email ?? "");
+    setOwnerPhone(h.owner_phone ?? "");
     setTenants([{ name: h.tenant_name ?? "", email: h.tenant_email ?? "" }]);
     if (h.move_in_date) setMoveInDate(h.move_in_date.slice(0, 10));
   }
@@ -240,7 +242,7 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
     setSaving(true);
     const res = await fetch("/api/admin/move-in-coordinator/start-fresh", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ propertyId: picked?.id, propertyAddress: address, unitNumber: unit, city, ownerName, ownerEmail, tenants, moveInDate, inspectorName }),
+      body: JSON.stringify({ propertyId: picked?.id, propertyAddress: address, unitNumber: unit, city, ownerName, ownerEmail, ownerPhone, tenants, moveInDate, inspectorName }),
     });
     const body = await res.json().catch(() => ({}));
     setSaving(false);
@@ -311,9 +313,11 @@ function StartFreshPanel({ onClose }: { onClose: () => void }) {
         </>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+      <p style={{ fontSize: 16, fontWeight: 700, color: TEXT_SEC, margin: "0 0 8px" }}>Owner</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10, marginBottom: 18 }}>
         <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Owner's name" style={freshInputStyle} />
-        <input value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Owner's email" style={freshInputStyle} />
+        <input value={ownerEmail} type="email" onChange={(e) => setOwnerEmail(e.target.value)} placeholder="Owner's email" style={freshInputStyle} />
+        <input value={ownerPhone} type="tel" onChange={(e) => setOwnerPhone(e.target.value)} placeholder="Owner's phone" style={freshInputStyle} />
       </div>
 
       <p style={{ fontSize: 16, fontWeight: 700, color: TEXT_SEC, margin: "0 0 8px" }}>Who&apos;s moving in*</p>
