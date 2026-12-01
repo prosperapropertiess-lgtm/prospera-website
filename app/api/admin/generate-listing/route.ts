@@ -213,12 +213,20 @@ FORMAT: Use • for bullets. Use ** for headers. Keep paragraphs to 2-3 sentence
   // Utilities
   if (body.utilities_detail && typeof body.utilities_detail === "object") {
     const utilLines: string[] = [];
+    // Every utility is listed, including ones the tenant pays with no cost on file.
+    // Leaving those out made the writer think "water included" meant "utilities included".
+    const inc: string[] = [], paid: string[] = [];
     for (const [key, val] of Object.entries(body.utilities_detail)) {
-      const v = val as { included?: boolean; avg_cost?: number };
-      if (v.included) utilLines.push(`${key}: Included in rent`);
-      else if (v.avg_cost) utilLines.push(`${key}: Tenant pays (~$${v.avg_cost}/mo)`);
+      const v = val as { included?: boolean; avg_cost?: number | string };
+      if (v.included) { inc.push(key); utilLines.push(`${key}: Included in rent`); }
+      else { paid.push(key); utilLines.push(`${key}: NOT included, tenant pays${Number(v.avg_cost) > 0 ? ` (~$${v.avg_cost}/mo)` : ""}`); }
     }
-    if (utilLines.length) sections.push("UTILITIES:\n" + utilLines.join("\n"));
+    if (utilLines.length) {
+      const summary = paid.length === 0 ? "ALL utilities are included in rent."
+        : inc.length === 0 ? "NO utilities are included. The tenant pays all of them."
+        : `ONLY ${inc.join(", ")} ${inc.length === 1 ? "is" : "are"} included. The tenant pays ${paid.join(", ")}.`;
+      sections.push("UTILITIES:\n" + utilLines.join("\n") + "\nSUMMARY: " + summary);
+    }
   }
 
   // Neighbourhood
@@ -281,6 +289,7 @@ Generate ALL FIVE of these:
 
 RULES:
 - Use ONLY facts from the property data above. Never invent features.
+- UTILITIES: Follow the UTILITIES SUMMARY exactly. Only say "utilities included" or "all-inclusive" if ALL utilities are included. If only some are, name them (e.g. "Water Included") and never imply the rest are covered. If none are included, don't mention utilities as a perk anywhere (title, description, life_simulation, life_intro). If there is no UTILITIES section, don't mention utilities at all.
 - Use REAL place names from NEARBY PLACES if available.
 - Tone: calm, confident, professional. No hype. No exclamation marks.
 - Write as if you're a trusted advisor, not a salesperson.

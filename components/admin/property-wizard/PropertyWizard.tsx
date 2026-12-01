@@ -515,6 +515,25 @@ function DoneScreen({ id, data, onChange, update, onboardToken, onBack, onPublis
     return () => clearInterval(t);
   }, [id, ready.area, ready.text, update]);
 
+  // Changing utilities rewrites the title and text in the background (a few seconds).
+  // Pull the latest copy in so an older one in this browser isn't shown or saved back.
+  // Stops once the text editor is opened, so nothing typed by hand is replaced.
+  const editing = useRef(false);
+  useEffect(() => { if (openText) editing.current = true; }, [openText]);
+  useEffect(() => {
+    if (!data.description) return;
+    const pull = async () => {
+      if (editing.current) return;
+      const res = await fetch(`/api/admin/properties/${id}/enrich`).catch(() => null);
+      const p = res?.ok ? await res.json() : null;
+      if (p?.description && !editing.current) update({ title: p.title ?? "", description: p.description, life_simulation: p.life_simulation ?? BLANK.life_simulation, ai_life_intro: p.ai_life_intro ?? "" });
+    };
+    pull();
+    const timers = [8000, 18000, 30000].map((ms) => setTimeout(pull, ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const gaps = briefGaps(data);
   const published = data.status === "published";
 
