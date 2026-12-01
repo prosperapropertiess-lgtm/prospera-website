@@ -262,6 +262,7 @@ FORMAT: Use • for bullets. Use ** for headers. Keep paragraphs to 2-3 sentence
   }
 
   const allDetails = sections.join("\n\n");
+  const hasPlaces = sections.some((x) => x.startsWith("NEARBY PLACES:"));
 
   try {
     const message = await client.messages.create({
@@ -289,6 +290,7 @@ Generate ALL FIVE of these:
 
 RULES:
 - Use ONLY facts from the property data above. Never invent features.
+- If there is no NEARBY PLACES section, do NOT name any nearby place, school, store, park or travel time anywhere (title, description, highlights, life_simulation, life_intro). Return [] for highlights.
 - UTILITIES: Follow the UTILITIES SUMMARY exactly. Only say "utilities included" or "all-inclusive" if ALL utilities are included. If only some are, name them (e.g. "Water Included") and never imply the rest are covered. If none are included, don't mention utilities as a perk anywhere (title, description, life_simulation, life_intro). If there is no UTILITIES section, don't mention utilities at all.
 - Use REAL place names from NEARBY PLACES if available.
 - Tone: calm, confident, professional. No hype. No exclamation marks.
@@ -303,12 +305,14 @@ Respond in this exact JSON format only, no markdown code fences:
     const text = message.content[0].type === "text" ? message.content[0].text : "";
     const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
     const parsed = JSON.parse(cleaned);
+    // Without a real neighbourhood lookup, place names and travel times would be guesses.
+    // Drop that text rather than publish made-up distances.
     return NextResponse.json({
       title: parsed.title || "",
       description: parsed.description || "",
-      highlights: parsed.highlights || [],
-      life_simulation: parsed.life_simulation || { morning: "", afternoon: "", evening: "", night: "" },
-      life_intro: parsed.life_intro || "",
+      highlights: hasPlaces ? parsed.highlights || [] : [],
+      life_simulation: hasPlaces && parsed.life_simulation ? parsed.life_simulation : { morning: "", afternoon: "", evening: "", night: "" },
+      life_intro: hasPlaces ? parsed.life_intro || "" : "",
     });
   } catch (err) {
     console.error("[generate-listing] AI generation failed:", err);

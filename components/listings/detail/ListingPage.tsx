@@ -35,6 +35,7 @@ export interface PropertyRecord extends Record<string, unknown> {
   photo_labels?: Array<{ label: string; url: string }> | null;
   ai_life_intro?: string | null;
   ai_highlights?: string[] | null;
+  price_standout?: import("@/lib/standouts").PriceStandout | null;
   life_simulation?: Record<string, string> | null;
   neighbourhood_data?: Record<string, unknown> | null;
   neighbourhood_vibe?: string | null;
@@ -85,10 +86,8 @@ export default function ListingPage({ property, faqs, homesHref = "/listings" }:
       {/* 5. Inquiry count + virtual tour if available */}
       <SocialProof property={property} />
 
-      {/* 6. AI highlights — only when data exists */}
-      {property.ai_highlights?.length ? (
-        <PropertyHighlights property={property} />
-      ) : null}
+      {/* 6. What makes it stand out: real facts + price vs the London market (hides itself if too few) */}
+      <PropertyHighlights property={property} />
 
       {/* 7. What's included checklist */}
       <DetailedFeatures property={property} />

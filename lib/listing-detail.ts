@@ -2,12 +2,20 @@
 // Shared by www /listings/[slug] and the renter site's /homes/[slug].
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { publicProperty } from "@/lib/listing-format";
+import { typicalRent } from "@/lib/market/typical-rent";
+import { priceStandout, type PriceStandout } from "@/lib/standouts";
 
 function db() {
   return getSupabaseAdmin();
 }
 
 /** Resolve a slug or legacy UUID → property row */
+// Adds the "less than a typical London home" comparison, when the market scan supports one.
+async function withPrice<T extends Record<string, unknown>>(p: T): Promise<T & { price_standout: PriceStandout | null }> {
+  const typical = await typicalRent(p.city as string, p.bedrooms as number).catch(() => null);
+  return { ...p, price_standout: priceStandout(p, typical) };
+}
+
 export async function resolveProperty(param: string) {
   // Try slug first (canonical)
   const { data: bySlug } = await db()
@@ -16,7 +24,7 @@ export async function resolveProperty(param: string) {
     .eq("slug", param)
     .eq("status", "published")
     .maybeSingle();
-  if (bySlug) return { property: publicProperty(bySlug), isLegacyId: false };
+  if (bySlug) return { property: await withPrice(publicProperty(bySlug)), isLegacyId: false };
 
   // Fall back to UUID (legacy /listings/[id] links — we'll 301 to slug)
   const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,7 +35,7 @@ export async function resolveProperty(param: string) {
       .eq("id", param)
       .eq("status", "published")
       .maybeSingle();
-    if (byId) return { property: publicProperty(byId), isLegacyId: true };
+    if (byId) return { property: await withPrice(publicProperty(byId)), isLegacyId: true };
   }
 
   return null;

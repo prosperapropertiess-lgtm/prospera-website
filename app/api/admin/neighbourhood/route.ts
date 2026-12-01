@@ -199,7 +199,8 @@ export async function POST(req: NextRequest) {
     const geoData = await geoRes.json();
 
     if (geoData.status !== "OK" || !geoData.results?.[0]) {
-      return NextResponse.json({ error: `Geocoding failed: ${geoData.status}. Check the address.` }, { status: 400 });
+      console.error("[neighbourhood] Geocoding failed:", geoData.status, geoData.error_message);
+      return NextResponse.json({ error: `Geocoding failed: ${geoData.status}${geoData.error_message ? ` (${geoData.error_message})` : ""}. ${geoData.status === "REQUEST_DENIED" ? "Google refused the key: check that the Geocoding, Places and Distance Matrix APIs are enabled and billing is on." : "Check the address."}` }, { status: 400 });
     }
 
     latitude = geoData.results[0].geometry.location.lat;
