@@ -247,7 +247,8 @@ async function seedWatchlist(summary: ParsedSummary) {
   if (!section) return;
   const sb = getSupabaseAdmin();
   for (const r of section.rows) {
-    const [label, rent, segment] = r.cells.map((c) => (c ?? "").trim());
+    // Google drops empty cells at the end of a row, so rent/segment can be missing.
+    const [label = "", rent = "", segment = ""] = r.cells.map((c) => (c ?? "").trim());
     if (!label) continue;
     const nums = (rent.match(/[\d,]+(\.\d+)?/g) ?? []).map((x) => Number(x.replace(/,/g, "")));
     const row = {
