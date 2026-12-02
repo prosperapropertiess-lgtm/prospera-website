@@ -38,7 +38,7 @@ function logAuthFailure(reason: string, authHeader: string | null) {
 }
 
 /** Verifies the Authorization: Bearer <key> header against the api_keys table. */
-export async function verifyApiKey(req: NextRequest, scope: "listings" | "applications" = "listings"): Promise<{ valid: boolean; keyId?: string }> {
+export async function verifyApiKey(req: NextRequest, scope: "listings" | "applications" | "leasing" = "listings"): Promise<{ valid: boolean; keyId?: string }> {
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
     logAuthFailure("missing or malformed Authorization header", authHeader);
