@@ -4,7 +4,7 @@ Every live home as its own sales pipeline: commission at stake, days on
 market, views, inquiries, qualified leads, showings, applications, approvals
 and showing feedback, plus a one-line "where to investigate". Bots can also
 log showings and weekly numbers from outside the website. It's the same data
-as the admin page at `/admin/leasing`.
+as the leasing panel on `/admin/properties` (right side, per home).
 
 **Base URL:** `https://api.prosperaproperties.co` (use this, not the bare domain;
 the bare domain redirects and drops the Authorization header).
@@ -84,3 +84,24 @@ so this is the main way numbers get in. Every field is optional.
 `week_start` can be any date. It's rounded to the Monday that starts that
 week, and defaults to this week. A field you send replaces that week's value
 (it isn't added on top). A field you leave out keeps its saved value. Returns `{ week }`.
+
+### Logging one lead at a time: `"add": true`
+When a Facebook message, Kijiji email or phone call comes in, send only what changed
+with `"add": true`. The numbers are added on top of the week's saved totals and the
+note is appended. You don't need to read the current totals first.
+
+```json
+{ "property_id": "uuid", "add": true, "inquiries": 1, "notes": "FB: Sam, asked about parking" }
+```
+
+The admin screen marks weeks last updated by Muse with a "Muse" tag.
+
+## Changing price or status (Listings API)
+Price and status live on the listing itself. Use the Listings API (`listings` scope,
+see `AGENT_LISTINGS_API.md`):
+
+- New price: `PATCH /api/listings/:property_id` with `{ "price": 3595 }`
+- Take down or mark rented: `{ "status": "draft" | "rented", "confirm_unpublish": true }`. Only do this when Ebin asks.
+
+Facebook Marketplace has no API. After a price change, give Ebin the new price
+and the Marketplace text so he can update the post by hand.

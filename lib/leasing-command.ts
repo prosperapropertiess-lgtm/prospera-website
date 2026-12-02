@@ -47,7 +47,7 @@ export interface Pipeline {
     approved_applicants: number;
   };
   from_weekly_totals: WeeklyNumbers;
-  weeks: (WeeklyNumbers & { week_start: string; notes: string | null })[];   // entered by hand, newest first
+  weeks: (WeeklyNumbers & { week_start: string; notes: string | null; source: string | null; updated_at: string | null })[];   // entered by hand, newest first
   last_7_days: { inquiries: number; showings_completed: number; applications: number };
   unreviewed_inquiries: number;
   feedback: {
@@ -115,7 +115,7 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
     db.from("viewings").select("id, property_id, status, viewing_date, tenant_name, tenant_email, cancelled_at, created_at").in("property_id", ids),
     db.from("applications").select("id, property_id, status, tenant_email, tenant_name, created_at").in("property_id", ids),
     db.from("showing_reports").select("property_id, showing_at, viewer_name, viewer_email, showed_up, interest, objections, notes, fo_appointment_id, created_at").in("property_id", ids).order("showing_at", { ascending: false }),
-    db.from("leasing_weekly_totals").select("property_id, week_start, views, inquiries, qualified_leads, showings_booked, showings_completed, applications, notes").in("property_id", ids).order("week_start", { ascending: false }),
+    db.from("leasing_weekly_totals").select("property_id, week_start, views, inquiries, qualified_leads, showings_booked, showings_completed, applications, notes, source, updated_at").in("property_id", ids).order("week_start", { ascending: false }),
   ]);
 
   const now = Date.now();
@@ -175,7 +175,7 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
       },
       from_weekly_totals: wk,
       weeks: (weekly.data ?? []).filter((w) => w.property_id === h.id).map((w) => ({
-        week_start: w.week_start, notes: w.notes ?? null,
+        week_start: w.week_start, notes: w.notes ?? null, source: w.source ?? null, updated_at: w.updated_at ?? null,
         ...Object.fromEntries(WEEKLY_FIELDS.map((f) => [f, Number(w[f]) || 0])) as WeeklyNumbers,
       })),
       last_7_days: {
@@ -258,7 +258,11 @@ export async function saveShowingReport(input: ShowingReportInput, source: "admi
   return { report: data };
 }
 
-export interface WeeklyInput extends Partial<WeeklyNumbers> { property_id: string; week_start?: string | null; notes?: string | null }
+export interface WeeklyInput extends Partial<WeeklyNumbers> {
+  property_id: string; week_start?: string | null; notes?: string | null;
+  /** true: add the numbers on top of what's saved (log one lead at a time) instead of replacing them. */
+  add?: boolean;
+}
 
 /** Monday of the week containing `d` (YYYY-MM-DD). */
 export function mondayOf(d: string | Date = new Date()): string {
@@ -277,8 +281,14 @@ export async function saveWeeklyTotals(input: WeeklyInput, source: "admin" | "mu
   const { data: existing } = await db.from("leasing_weekly_totals").select("*").eq("property_id", input.property_id).eq("week_start", week_start).maybeSingle();
   const { data, error } = await db.from("leasing_weekly_totals").upsert({
     property_id: input.property_id, week_start,
-    ...Object.fromEntries(WEEKLY_FIELDS.map((f) => [f, input[f] === undefined || input[f] === null ? (existing?.[f] ?? 0) : n(input[f])])),
-    notes: input.notes === undefined ? existing?.notes ?? null : input.notes?.trim() || null,
+    ...Object.fromEntries(WEEKLY_FIELDS.map((f) => {
+      const was = Number(existing?.[f]) || 0;
+      if (input[f] === undefined || input[f] === null) return [f, was];
+      return [f, input.add ? was + n(input[f]) : n(input[f])];
+    })),
+    notes: input.notes === undefined || input.notes === null ? existing?.notes ?? null
+      : input.add ? [existing?.notes?.trim(), input.notes.trim()].filter(Boolean).join(" · ") || null
+      : input.notes.trim() || null,
     source, updated_at: new Date().toISOString(),
   }, { onConflict: "property_id,week_start" }).select().single();
   if (error) return { error: error.message.includes("foreign key") ? "No home with that property_id" : error.message };

@@ -70,7 +70,7 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
           {tiles.map((t) => (
             <div key={t.label} style={{ background: C.bg, borderRadius: 14, padding: "16px 14px", textAlign: "center" }}>
               <p style={{ fontSize: 30, fontWeight: 700, color: C.navy, margin: 0, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{t.value}</p>
-              <p style={{ fontSize: 13, color: C.muted, margin: "6px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}</p>
+              <p style={{ fontSize: 13, color: C.muted, margin: "6px 0 0", lineHeight: 1.25 }}>{t.label}</p>
             </div>
           ))}
         </div>
@@ -184,6 +184,10 @@ const weekLabel = (w: string) => new Date(`${w}T12:00:00Z`).toLocaleDateString("
 type Vals = Record<WeeklyField, string> & { notes: string };
 const emptyVals = (): Vals => ({ views: "", inquiries: "", qualified_leads: "", showings_booked: "", showings_completed: "", applications: "", notes: "" });
 
+function MuseTag() {
+  return <span title="Added by Muse" style={{ display: "inline-block", fontSize: 11, fontWeight: 600, color: "#5B4B8A", background: "#EFEBF7", borderRadius: 6, padding: "1px 6px", verticalAlign: "1px" }}>Muse</span>;
+}
+
 function WeeklyEntry({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
   const thisWeek = mondayISO(new Date());
   const [week, setWeek] = useState(thisWeek);
@@ -205,6 +209,12 @@ function WeeklyEntry({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
           {state === "saving" ? "Saving…" : state === "saved" ? "✓ Saved" : state === "error" ? "Not saved. Try again." : ""}
         </span>
       </div>
+      {(() => {
+        const cur = p.weeks.find((x) => x.week_start === week);
+        if (cur?.source !== "muse") return null;
+        const when = cur.updated_at ? new Date(cur.updated_at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+        return <p style={{ fontSize: 13, color: C.muted, margin: "-4px 0 10px" }}><MuseTag /> Last updated by Muse{when ? ` · ${when}` : ""}</p>;
+      })()}
       <WeekInputs key={`${p.property_id}-${week}`} propertyId={p.property_id} week={week}
         initial={p.weeks.find((x) => x.week_start === week)} onState={setState} onSaved={onSaved} />
 
@@ -217,7 +227,7 @@ function WeeklyEntry({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
             <tbody>
               {past.map((w) => (
                 <tr key={w.week_start} onClick={() => changeWeek(w.week_start)} style={{ cursor: "pointer", background: w.week_start === week ? "#FFFFFF" : undefined }}>
-                  <td style={{ padding: "6px 8px", borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" }}>{weekLabel(w.week_start)}</td>
+                  <td style={{ padding: "6px 8px", borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" }}>{weekLabel(w.week_start)}{w.source === "muse" && <> <MuseTag /></>}</td>
                   {WEEK_FIELDS.map(([f]) => <td key={f} style={{ padding: "6px 8px", textAlign: "right", borderBottom: `1px solid ${C.border}` }}>{w[f] || "–"}</td>)}
                 </tr>
               ))}
