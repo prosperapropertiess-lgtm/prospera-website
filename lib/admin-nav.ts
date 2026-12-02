@@ -7,7 +7,6 @@ export interface AdminDestination {
 }
 
 export const LEASING_DESTINATIONS: AdminDestination[] = [
-  { href: "/admin/leasing", name: "Command Centre", icon: "monitoring" },
   { href: "/admin/properties", name: "Properties", icon: "villa" },
   { href: "/admin/viewing-requests", name: "Viewing Requests", icon: "event_available" },
   { href: "/admin/renters", name: "Renter List", icon: "groups" },
