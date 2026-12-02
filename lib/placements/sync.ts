@@ -3,6 +3,7 @@
 // Everything here is best effort: a dashboard sync never blocks the main action.
 import { db, event, sendLogged, dashboardUrl, NEXT_STEPS, SITE } from "./core";
 import { shell, p, h1, button, esc } from "@/lib/application-emails";
+import { listedEmail } from "./emails";
 
 /** The active placement for a listing, if one exists. */
 export async function placementForProperty(propertyId: string) {
@@ -61,10 +62,31 @@ export async function syncFromProperty(propertyId: string) {
         completed_on: (prop.published_at ?? new Date().toISOString()).slice(0, 10), links, updated_at: new Date().toISOString(),
       }, { onConflict: "placement_id,item" });
       await event(pl.id, "listing_published", "system", { url: listing });
+      // Automatic only for a fresh publish. Homes that were already live get a Send button in Landlords instead.
+      const fresh = prop.published_at && Date.now() - new Date(prop.published_at).getTime() < 2 * 864e5;
+      if (fresh) await emailOwnerListed(pl.id, listing);
     }
   } catch (e) {
     console.error("[placements] syncFromProperty failed:", e);
   }
+}
+
+/** "Your home is live": once per placement, the first time its listing is published. */
+export async function emailOwnerListed(placementId: string, listingUrl?: string) {
+  const { data: pl } = await db().from("placements").select("id, address, is_demo, property_id, client_accounts(token, name, email, revoked_at)").eq("id", placementId).single();
+  const a = pl?.client_accounts as unknown as { token: string; name: string; email: string | null; revoked_at: string | null } | null;
+  if (!pl || pl.is_demo || !a?.email || a.revoked_at) return "skipped" as const;
+  let url = listingUrl;
+  if (!url && pl.property_id) {
+    const { data: prop } = await db().from("properties").select("slug, id, status").eq("id", pl.property_id).maybeSingle();
+    if (prop?.status !== "published") return "skipped" as const;
+    url = `${SITE}/listings/${prop.slug ?? prop.id}`;
+  }
+  if (!url) return "skipped" as const;
+  const m = listedEmail({ first: a.name.split(/\s+/)[0], address: pl.address, listingUrl: url, dashboardUrl: dashboardUrl(a.token, pl.id) });
+  const status = await sendLogged({ placementId: pl.id, kind: "listed", to: a.email, ...m, key: `listed:${pl.id}` });
+  if (status === "sent") await event(pl.id, "listed_email_sent", "system", {});
+  return status;
 }
 
 /** Tell the owner an application is waiting on their dashboard. */

@@ -160,7 +160,23 @@ export async function draftUpdate(id: string, week: { start: string; end: string
     const c = (s.closing ?? {}) as Record<string, string>;
     return { repeated_concerns: c.repeated_concerns, improve: c.improve, condition: c.condition, other: c.other };
   });
-  const input = { home: pl.address, asking_rent: pl.asking_rent, week, counts, marketing: metrics.data ?? null, prospects, specialist_session_notes: closings };
+  // Numbers typed in on Properties (Marketplace, phone showings…) and showings logged there.
+  const [{ data: typed }, { data: logged }] = await Promise.all([
+    pl.property_id ? db().from("leasing_weekly_totals").select("views, inquiries, qualified_leads, showings_booked, showings_completed, applications, notes").eq("property_id", pl.property_id).eq("week_start", week.start).maybeSingle() : Promise.resolve({ data: null }),
+    pl.property_id ? db().from("showing_reports").select("showed_up, interest, objections, notes").eq("property_id", pl.property_id).gte("showing_at", from).lte("showing_at", to) : Promise.resolve({ data: [] }),
+  ]);
+  if (typed && counts) {
+    counts.unique_inquiries += typed.inquiries ?? 0;
+    counts.showings_scheduled += typed.showings_booked ?? 0;
+    counts.showings_completed += typed.showings_completed ?? 0;
+    counts.applications += typed.applications ?? 0;
+  }
+  if (counts) for (const r of logged ?? []) { counts.showings_completed += r.showed_up ? 1 : 0; counts.no_shows += r.showed_up ? 0 : 1; }
+  const input = {
+    home: pl.address, asking_rent: pl.asking_rent, week, counts, marketing: metrics.data ?? null, prospects, specialist_session_notes: closings,
+    entered_by_hand_this_week: typed ? { listing_views: typed.views, inquiries: typed.inquiries, qualified_leads: typed.qualified_leads, showings_booked: typed.showings_booked, showings_done: typed.showings_completed, applications: typed.applications, notes: typed.notes } : null,
+    showing_reports: (logged ?? []).map((r) => ({ came: r.showed_up, interest: r.interest, held_back_by: r.objections, notes: r.notes })),
+  };
 
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   const res = await client.beta.messages.parse({

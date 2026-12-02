@@ -45,10 +45,13 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <style>{`
         .ls-snap { container-type: inline-size; }
-        .ls-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-        .ls-week { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+        .ls-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+        .ls-work { container-type: inline-size; }
+        .ls-week { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+        .ls-week label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .ls-week input { display: block; width: 100%; min-width: 0; margin: 0 !important; }
         @container (max-width: 620px) { .ls-tiles { grid-template-columns: repeat(3, 1fr); } }
-        @media (max-width: 760px) { .ls-week { grid-template-columns: repeat(3, 1fr); } }
+        @container (max-width: 620px) { .ls-week { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       `}</style>
 
       {/* ── Owner snapshot: clean enough to screenshot and send ── */}
@@ -89,7 +92,7 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
       </div>
 
       {/* ── Working area: yours, not the owner's ── */}
-      <div style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 20, overflow: "hidden" }}>
+      <div className="ls-work" style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 20, overflow: "hidden" }}>
         <div style={{ padding: "16px 20px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
           <span title={h.label} style={{ width: 10, height: 10, borderRadius: 5, background: HEALTH_DOT[p.health], flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 220 }}>

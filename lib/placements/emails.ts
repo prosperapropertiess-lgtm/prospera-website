@@ -55,3 +55,20 @@ ${button("Open your dashboard", o.url)}
 `);
   return { subject: `Reply about ${o.address}`, html };
 }
+
+export function listedEmail(o: { first: string; address: string; listingUrl: string; dashboardUrl: string }) {
+  const subject = `Your home at ${o.address} is live`;
+  const html = shell("YOUR HOME IS LIVE", `
+${h1(`${esc(o.address)} is listed.`)}
+${p(`Hi ${esc(o.first)}, your home is now on the market. Renters can see it, ask about it and book a showing.`)}
+${button("See your listing", o.listingUrl)}
+${p(`<div style="font-size:12px;font-weight:700;letter-spacing:0.5px;color:#777;margin:4px 0 8px">WHAT HAPPENS NEXT</div>`, "0 36px 6px")}
+${step(1, "We answer every inquiry", "We reply to renters, check they fit the home, and book showings.")}
+${step(2, "We show the home", "After each showing we note what renters liked and what held them back.")}
+${step(3, "You get a weekly update", "Views, inquiries, showings and applications, with what renters are saying. It's on your dashboard each week.")}
+${step(4, "You review applicants", "When a strong applicant comes through, we send you a summary to approve. Nothing moves forward without you.")}
+${button("Open your dashboard", o.dashboardUrl, false)}
+${p(`Ebin<br>Prospera Properties`, "6px 36px 26px")}
+`);
+  return { subject, html };
+}
