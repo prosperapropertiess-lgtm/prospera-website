@@ -12,11 +12,10 @@ export const LEASING_DESTINATIONS: AdminDestination[] = [
   { href: "/admin/renters", name: "Renter List", icon: "groups" },
   { href: "/admin/fieldops", name: "Showings (FieldOps)", icon: "calendar_month" },
   { href: "/admin/applications", name: "Applications", icon: "assignment" },
-  { href: "/admin/onboard", name: "Add a Landlord", icon: "add_business" },
+  { href: "/admin/landlords", name: "Landlords", icon: "folder_shared" },
 ];
 
 export const OPERATIONS_DESTINATIONS: AdminDestination[] = [
-  { href: "/admin/placements", name: "Client Dashboards", icon: "dashboard" },
   { href: "/admin/move-in-coordinator", name: "Move-In Coordinator", icon: "inventory_2" },
   { href: "/admin/leads", name: "Leads", icon: "person_search" },
   { href: "/admin/market", name: "Rental Market", icon: "query_stats" },
