@@ -97,21 +97,21 @@ export default function ListingsPage() {
                   <Link href={`/admin/properties/${p.id}`} style={{ position: "relative", display: "block", aspectRatio: "4 / 3", background: C.greyBg }}>
                     {p.images?.[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.images[0]} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      <img src={p.images[0]} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
                     ) : (
                       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: C.faint, fontSize: 14 }}>No photos yet</div>
                     )}
-                    <span style={{ position: "absolute", top: 12, left: 12 }}>
+                    <span style={{ position: "absolute", bottom: 12, left: 12 }}>
                       {p.status === "published" ? <Badge tone="green">Live</Badge>
                         : p.status === "rented" ? <Badge tone="blue">Rented</Badge>
                         : <Badge tone="amber">Draft</Badge>}
                     </span>
                   </Link>
                   <div style={{ padding: "16px 18px 18px", display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
-                    <Link href={`/admin/properties/${p.id}`} style={{ color: C.text, fontWeight: 700, fontSize: 17, lineHeight: 1.3, textDecoration: "none" }}>
+                    <Link href={`/admin/properties/${p.id}`} title={p.title || undefined} style={{ color: C.text, fontWeight: 700, fontSize: 17, lineHeight: 1.3, textDecoration: "none", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", minHeight: "2.6em" }}>
                       {p.title || "Untitled listing"}
                     </Link>
-                    <div style={{ fontSize: 14, color: C.muted }}>{titleCaseAddress(p.address)}{p.city ? `, ${p.city}` : ""}</div>
+                    <div style={{ fontSize: 14, color: C.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{titleCaseAddress(p.address)}{p.city ? `, ${p.city}` : ""}</div>
                     <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 8 }}>
                       <span style={{ fontSize: 20, fontWeight: 700, color: C.navy }}>{p.price ? money(p.price) : "No rent set"}</span>
                       {p.price ? <span style={{ fontSize: 14, color: C.muted }}>/mo</span> : null}
