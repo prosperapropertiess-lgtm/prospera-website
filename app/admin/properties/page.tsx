@@ -188,14 +188,14 @@ function Detail({ p, pipeline, busy, onBack, onSaved, onRented, onToggle, onDele
   onBack: () => void; onSaved: () => void; onRented: () => void; onToggle: () => void; onDelete: () => void;
 }) {
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, overflow: "hidden", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
-      <div style={{ display: "flex", gap: 18, padding: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", gap: 18, padding: 18, alignItems: "center", flexWrap: "wrap", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20 }}>
         <button type="button" className="lp-back" onClick={onBack} style={{ background: "none", border: "none", color: C.muted, fontSize: 15, cursor: "pointer", padding: "4px 0", width: "100%", fontFamily: "inherit" }}>← All homes</button>
         <Link href={`/admin/properties/${p.id}`} style={{ flexShrink: 0 }}>
           {p.images?.[0]
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={p.images[0]} alt="" style={{ width: 150, height: 150, borderRadius: 12, objectFit: "cover", objectPosition: "top center", display: "block" }} />
-            : <div style={{ width: 150, height: 150, borderRadius: 12, background: C.greyBg, display: "flex", alignItems: "center", justifyContent: "center", color: C.faint, fontSize: 13 }}>No photos yet</div>}
+            ? <img src={p.images[0]} alt="" style={{ width: 112, height: 112, borderRadius: 16, objectFit: "cover", objectPosition: "top center", display: "block" }} />
+            : <div style={{ width: 112, height: 112, borderRadius: 16, background: C.greyBg, display: "flex", alignItems: "center", justifyContent: "center", color: C.faint, fontSize: 13 }}>No photos yet</div>}
         </Link>
         <div style={{ flex: 1, minWidth: 220 }}>
           {p.status === "published" ? <Badge tone="green">Live</Badge> : p.status === "rented" ? <Badge tone="blue">Rented</Badge> : <Badge tone="amber">Draft</Badge>}
@@ -216,10 +216,10 @@ function Detail({ p, pipeline, busy, onBack, onSaved, onRented, onToggle, onDele
           </div>
         </div>
       </div>
-      <div style={{ padding: "0 18px 18px" }}>
+      <div>
         {pipeline
           ? <LeasingStats p={pipeline} onSaved={onSaved} />
-          : <p style={{ fontSize: 15, color: C.muted, margin: 0, padding: "14px 16px", background: C.bg, borderRadius: 12 }}>
+          : <p style={{ fontSize: 15, color: C.muted, margin: 0, padding: "18px 20px", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20 }}>
               {p.status === "draft" ? "Leasing numbers start once this home is live." : p.status === "rented" ? "Rented. Leasing numbers show for live homes." : "Loading numbers…"}
             </p>}
       </div>

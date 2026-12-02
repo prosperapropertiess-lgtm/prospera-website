@@ -6,7 +6,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, C, money, inputStyle } from "@/components/admin/kit";
+import { Button, C, money, inputStyle } from "@/components/admin/kit";
 import type { Pipeline, Health, WeeklyField } from "@/lib/leasing-command";
 
 const OBJECTIONS: [string, string][] = [
@@ -18,69 +18,102 @@ const HEALTH: Record<Health, { tone: "red" | "amber" | "green"; label: string }>
   watch: { tone: "amber", label: "Watch" },
   good: { tone: "green", label: "On track" },
 };
-const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "–");
+
+const HEALTH_DOT: Record<Health, string> = { problem: C.red, watch: C.amber, good: C.green };
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const today = () => new Date().toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
 
 export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
   const [panel, setPanel] = useState<"none" | "showing">("none");
   const f = p.funnel;
   const h = HEALTH[p.health];
-  const steps: { label: string; value: number; conv?: string }[] = [
-    { label: "Views", value: f.listing_views },
-    { label: "Inquiries", value: f.inquiries, conv: pct(f.inquiries, f.listing_views) },
-    { label: "Qualified", value: f.qualified_leads, conv: pct(f.qualified_leads, f.inquiries) },
-    { label: "Showings booked", value: f.showings_booked, conv: pct(f.showings_booked, f.qualified_leads) },
-    { label: "Showings done", value: f.showings_completed, conv: pct(f.showings_completed, f.showings_booked) },
-    { label: "Applications", value: f.applications, conv: pct(f.applications, f.showings_completed) },
-    { label: "Approved", value: f.approved_applicants, conv: pct(f.approved_applicants, f.applications) },
+  const tiles: { value: number | string; label: string }[] = [
+    { value: p.days_on_market ?? "–", label: "Days on market" },
+    { value: f.listing_views, label: "Views" },
+    { value: f.inquiries, label: "Inquiries" },
+    { value: f.showings_completed, label: "Showings" },
+    { value: f.applications, label: "Applications" },
+    { value: f.approved_applicants, label: "Approved" },
   ];
+  const wk = p.last_7_days;
+  const fb = p.feedback;
+  const said = fb.reports > 0
+    ? [fb.interested ? `${fb.interested} interested` : null, fb.maybe ? `${fb.maybe} maybe` : null, fb.not_interested ? `${fb.not_interested} not interested` : null].filter(Boolean).join(" · ")
+    : null;
 
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", background: "#FFFFFF" }}>
-      <div style={{ display: "flex", gap: 16, padding: "16px 20px", alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 220 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <Badge tone={h.tone}>{h.label}</Badge>
-            <span style={{ fontSize: 14, color: C.muted }}>{p.days_on_market != null ? `${p.days_on_market} day${p.days_on_market === 1 ? "" : "s"} on market` : ""}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <style>{`
+        .ls-snap { container-type: inline-size; }
+        .ls-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+        .ls-week { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+        @container (max-width: 620px) { .ls-tiles { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 760px) { .ls-week { grid-template-columns: repeat(3, 1fr); } }
+      `}</style>
+
+      {/* ── Owner snapshot: clean enough to screenshot and send ── */}
+      <div className="ls-snap" style={{ background: "#FFFFFF", border: `1px solid ${C.border}`, borderRadius: 20, padding: "26px 26px 22px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "flex-start", marginBottom: 22 }}>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ fontSize: 13, color: C.faint, margin: 0 }}>Leasing update · {today()}</p>
+            <p style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: "4px 0 0", letterSpacing: "-0.01em" }}>{titleCase(p.address)}{p.city ? `, ${p.city}` : ""}</p>
+            <p style={{ fontSize: 15, color: C.muted, margin: "2px 0 0" }}>
+              {p.rent ? `${money(p.rent)}/mo` : ""}{p.bedrooms ? ` · ${p.bedrooms} bed` : ""}{p.bathrooms ? ` · ${p.bathrooms} bath` : ""}
+            </p>
           </div>
-          <p style={{ fontSize: 16, fontWeight: 600, color: p.health === "good" ? C.text : p.health === "watch" ? C.amber : C.red, margin: "10px 0 0" }}>{p.investigate}</p>
         </div>
-        <div style={{ textAlign: "right" }}>
-          <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Commission at stake</p>
-          <p style={{ fontSize: 24, fontWeight: 700, color: C.navy, margin: "2px 0 0" }}>{p.potential_commission ? money(p.potential_commission) : "–"}</p>
+
+        <div className="ls-tiles">
+          {tiles.map((t) => (
+            <div key={t.label} style={{ background: C.bg, borderRadius: 14, padding: "16px 14px", textAlign: "center" }}>
+              <p style={{ fontSize: 30, fontWeight: 700, color: C.navy, margin: 0, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{t.value}</p>
+              <p style={{ fontSize: 13, color: C.muted, margin: "6px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.label}</p>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 15, color: C.text }}>
+          <p style={{ margin: 0 }}>
+            <span style={{ color: C.muted }}>Last 7 days: </span>
+            {wk.inquiries + wk.showings_completed + wk.applications === 0
+              ? "no new activity"
+              : [wk.inquiries ? plural(wk.inquiries, "new inquiry", "new inquiries") : null, wk.showings_completed ? plural(wk.showings_completed, "showing", "showings") : null, wk.applications ? plural(wk.applications, "application", "applications") : null].filter(Boolean).join(" · ")}
+          </p>
+          {said && (
+            <p style={{ margin: 0 }}>
+              <span style={{ color: C.muted }}>What viewers said: </span>{said}
+              {fb.objections.length > 0 && <> · mostly {fb.objections.slice(0, 2).map((o) => o.label.toLowerCase()).join(" and ")}</>}
+            </p>
+          )}
         </div>
       </div>
 
-      {/* The funnel, left to right, with the share that made it to each step */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(118px, 1fr))", borderTop: `1px solid ${C.border}` }}>
-        {steps.map((s, i) => (
-          <div key={s.label} style={{ padding: "14px 16px", borderLeft: i ? `1px solid ${C.border}` : "none", background: s.value === 0 && i > 0 && steps[i - 1].value > 0 ? C.amberBg : undefined }}>
-            <p style={{ fontSize: 12, fontWeight: 600, color: C.muted, margin: 0, textTransform: "uppercase", letterSpacing: "0.04em" }}>{s.label}</p>
-            <p style={{ fontSize: 24, fontWeight: 700, color: C.text, margin: "4px 0 0" }}>{s.value}</p>
-            <p style={{ fontSize: 13, color: C.muted, margin: "2px 0 0" }}>{s.conv ? `${s.conv} of previous` : " "}</p>
+      {/* ── Working area: yours, not the owner's ── */}
+      <div style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 20, overflow: "hidden" }}>
+        <div style={{ padding: "16px 20px", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+          <span title={h.label} style={{ width: 10, height: 10, borderRadius: 5, background: HEALTH_DOT[p.health], flexShrink: 0 }} />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Next step · {h.label}</p>
+            <p style={{ fontSize: 15, fontWeight: 600, color: C.text, margin: "2px 0 0" }}>
+              {p.investigate}
+              {p.unreviewed_inquiries > 0 && <> <Link href="/admin/viewing-requests" style={{ color: C.navy, fontWeight: 600 }}>Review {plural(p.unreviewed_inquiries, "inquiry", "inquiries")} →</Link></>}
+            </p>
           </div>
-        ))}
-      </div>
-
-      <div style={{ borderTop: `1px solid ${C.border}`, padding: "14px 20px", display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
-        <div style={{ flex: 1, minWidth: 240, fontSize: 14, color: C.muted }}>
-          <strong style={{ color: C.text }}>Feedback:</strong>{" "}
-          {p.feedback.reports === 0 ? "none logged yet" : <>
-            {p.feedback.interested} interested · {p.feedback.maybe} maybe · {p.feedback.not_interested} not
-            {f.no_shows ? ` · ${f.no_shows} no-show${f.no_shows === 1 ? "" : "s"}` : ""}
-            {p.feedback.objections.length > 0 && <> · held back by {p.feedback.objections.slice(0, 3).map((o) => `${o.label.toLowerCase()} (${o.count})`).join(", ")}</>}
-          </>}
-          {p.unreviewed_inquiries > 0 && <> · <Link href="/admin/viewing-requests" style={{ color: C.amber, fontWeight: 600 }}>{p.unreviewed_inquiries} inquir{p.unreviewed_inquiries === 1 ? "y" : "ies"} not reviewed</Link></>}
-          {p.feedback.latest_notes[0] && <p style={{ margin: "6px 0 0", fontStyle: "italic" }}>&ldquo;{p.feedback.latest_notes[0].note}&rdquo;</p>}
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
           <Button size="sm" variant={panel === "showing" ? "primary" : "secondary"} onClick={() => setPanel(panel === "showing" ? "none" : "showing")}>Log a showing</Button>
         </div>
+        {panel === "showing" && <ShowingForm propertyId={p.property_id} onDone={() => { setPanel("none"); onSaved(); }} />}
+        <WeeklyEntry p={p} onSaved={onSaved} />
+        <div style={{ borderTop: `1px solid ${C.border}`, padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "baseline", background: "#FFFFFF" }}>
+          <span style={{ fontSize: 14, color: C.muted }}>Commission at stake</span>
+          <span style={{ fontSize: 18, fontWeight: 700, color: C.navy }}>{p.potential_commission ? money(p.potential_commission) : "–"}</span>
+        </div>
       </div>
-
-      {panel === "showing" && <ShowingForm propertyId={p.property_id} onDone={() => { setPanel("none"); onSaved(); }} />}
-      <WeeklyEntry p={p} onSaved={onSaved} />
     </div>
   );
+}
+
+function titleCase(v: string | null) {
+  return (v ?? "").replace(/\b([a-z])/g, (m) => m.toUpperCase());
 }
 
 const chip = (on: boolean): React.CSSProperties => ({
@@ -135,7 +168,7 @@ function ShowingForm({ propertyId, onDone }: { propertyId: string; onDone: () =>
 // with ← → to fill in other weeks, and the past weeks listed below.
 const WEEK_FIELDS: [WeeklyField, string][] = [
   ["views", "Views"], ["inquiries", "Inquiries"], ["qualified_leads", "Qualified"],
-  ["showings_booked", "Showings booked"], ["showings_completed", "Showings done"], ["applications", "Applications"],
+  ["showings_booked", "Booked"], ["showings_completed", "Shown"], ["applications", "Applied"],
 ];
 const DAY_MS = 86_400_000;
 function mondayISO(d: Date) {
@@ -157,9 +190,9 @@ function WeeklyEntry({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
   const past = p.weeks.filter((w) => WEEK_FIELDS.some(([f]) => w[f] > 0));
 
   return (
-    <div style={{ borderTop: `1px solid ${C.border}`, padding: "16px 20px", background: C.bg }}>
+    <div style={{ borderTop: `1px solid ${C.border}`, padding: "16px 20px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-        <strong style={{ fontSize: 15, color: C.text }}>Numbers for the week of {weekLabel(week)}</strong>
+        <strong style={{ fontSize: 15, fontWeight: 600, color: C.text }}>Week of {weekLabel(week)}</strong>
         <span style={{ display: "flex", gap: 4 }}>
           <button type="button" aria-label="Previous week" onClick={() => changeWeek(shiftWeek(week, -1))} style={navBtn}>←</button>
           <button type="button" aria-label="Next week" disabled={week >= thisWeek} onClick={() => changeWeek(shiftWeek(week, 1))} style={{ ...navBtn, opacity: week >= thisWeek ? 0.4 : 1 }}>→</button>
@@ -217,17 +250,17 @@ function WeekInputs({ propertyId, week, initial, onState, onSaved }: { propertyI
 
   return (
     <>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8 }}>
+      <div className="ls-week">
         {WEEK_FIELDS.map(([f, label]) => (
-          <label key={f} style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.03em" }}>
+          <label key={f} style={{ fontSize: 13, fontWeight: 500, color: C.muted, whiteSpace: "nowrap" }}>
             {label}
             <input value={vals[f]} inputMode="numeric" placeholder="0" onChange={(e) => set(f, e.target.value)} onBlur={() => save(vals)}
-              style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 5, fontSize: 18, fontWeight: 700, padding: "10px 12px", background: "#FFFFFF" }} />
+              style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 6, fontSize: 18, fontWeight: 600, padding: "10px 12px", height: 48, textAlign: "center", borderRadius: 12, background: "#FFFFFF" }} />
           </label>
         ))}
       </div>
       <input value={vals.notes} onChange={(e) => set("notes", e.target.value)} onBlur={() => save(vals)} placeholder="Notes for the week (where the leads came from, what you changed…)"
-        style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 8, background: "#FFFFFF" }} />
+        style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 10, borderRadius: 12, background: "#FFFFFF" }} />
 
     </>
   );
