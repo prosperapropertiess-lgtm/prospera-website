@@ -272,10 +272,14 @@ export async function saveWeeklyTotals(input: WeeklyInput, source: "admin" | "mu
   if (!input.property_id) return { error: "property_id is required" };
   const n = (v: unknown) => { const x = Math.round(Number(v)); return Number.isFinite(x) && x >= 0 ? x : 0; };
   const db = getSupabaseAdmin();
+  const week_start = mondayOf(input.week_start ?? new Date());
+  // Fields left out keep what's already saved for that week.
+  const { data: existing } = await db.from("leasing_weekly_totals").select("*").eq("property_id", input.property_id).eq("week_start", week_start).maybeSingle();
   const { data, error } = await db.from("leasing_weekly_totals").upsert({
-    property_id: input.property_id, week_start: mondayOf(input.week_start ?? new Date()),
-    ...Object.fromEntries(WEEKLY_FIELDS.map((f) => [f, n(input[f])])),
-    notes: input.notes?.trim() || null, source, updated_at: new Date().toISOString(),
+    property_id: input.property_id, week_start,
+    ...Object.fromEntries(WEEKLY_FIELDS.map((f) => [f, input[f] === undefined || input[f] === null ? (existing?.[f] ?? 0) : n(input[f])])),
+    notes: input.notes === undefined ? existing?.notes ?? null : input.notes?.trim() || null,
+    source, updated_at: new Date().toISOString(),
   }, { onConflict: "property_id,week_start" }).select().single();
   if (error) return { error: error.message.includes("foreign key") ? "No home with that property_id" : error.message };
   return { week: data };

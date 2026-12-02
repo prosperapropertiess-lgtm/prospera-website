@@ -82,5 +82,5 @@ so this is the main way numbers get in. Every field is optional.
 ```
 
 `week_start` can be any date. It's rounded to the Monday that starts that
-week, and defaults to this week. Posting again for the same week replaces
-the numbers instead of adding to them. Returns `{ week }`.
+week, and defaults to this week. A field you send replaces that week's value
+(it isn't added on top). A field you leave out keeps its saved value. Returns `{ week }`.
