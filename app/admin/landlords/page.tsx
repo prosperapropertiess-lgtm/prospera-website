@@ -71,7 +71,7 @@ export default function LandlordsPage() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search owners or addresses" style={{ ...inputStyle, borderRadius: 12, marginBottom: 4 }} />
             {list.map((l) => {
               const on = !showUnowned && current?.key === l.key;
-              const waiting = l.homes.filter((h) => h.next !== "All done").length;
+              const waiting = l.homes.filter((h) => h.next !== "All done" && h.next !== "Rented").length;
               return (
                 <button key={l.key} type="button" onClick={() => { setSel(l.key); setOpen(true); }} style={rowStyle(on)}>
                   <span style={avatar}>{(l.name || "?").slice(0, 1).toUpperCase()}</span>
@@ -101,7 +101,7 @@ export default function LandlordsPage() {
             <button type="button" className="ll-back" onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: C.muted, fontSize: 15, cursor: "pointer", padding: "0 0 10px", fontFamily: "inherit" }}>← All landlords</button>
             {showUnowned ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <p style={{ fontSize: 15, color: C.muted, margin: 0 }}>These listings aren&apos;t connected to an owner, so nobody gets updates. Add the owner and they get their own dashboard.</p>
+                <p style={{ fontSize: 15, color: C.muted, margin: 0 }}>These live listings aren&apos;t connected to an owner, so nobody gets updates. Add the owner and they get their own dashboard.</p>
                 {data.unowned.map((h) => <HomeCard key={h.key} h={h} act={act} connect />)}
               </div>
             ) : current ? (

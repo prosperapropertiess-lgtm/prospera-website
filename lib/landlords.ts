@@ -107,7 +107,7 @@ export async function buildLandlords(): Promise<{ landlords: Landlord[]; unowned
       { key: "agreement", label: "Agreement signed", done: !!agreementAt, date: agreementAt, detail: !agreementAt && s ? `Waiting on the owner (step ${s.current_step ?? 1} of the form)` : null, action: null },
       { key: "dashboard", label: "Owner dashboard + welcome email", done: !!pl && !!(pl.welcome_sent_at || welcome), date: pl?.welcome_sent_at ?? welcome?.sent_at ?? null,
         detail: !pl ? "No dashboard yet" : !(pl.welcome_sent_at || welcome) ? "Dashboard made, link not sent" : null,
-        action: !pl ? (agreementAt || s ? "create_dashboard" : null) : !(pl.welcome_sent_at || welcome) ? "send_welcome" : null },
+        action: !pl ? (agreementAt && listingStatus !== "rented" ? "create_dashboard" : null) : !(pl.welcome_sent_at || welcome) ? "send_welcome" : null },
       { key: "photos", label: "Photos", done: photosDone, date: myPrep.find((x) => x.item === "photos")?.completed_on ?? null, detail: null, action: null },
       { key: "listed", label: "Listed + owner told", done: isLive && (!pl || !!listedMail), date: listedAt,
         detail: !isLive ? (prop ? "Listing is a draft" : "Not listed yet") : pl && !listedMail ? "Live, but the owner wasn't emailed" : !pl ? "Live (no dashboard to tell)" : null,
@@ -127,7 +127,7 @@ export async function buildLandlords(): Promise<{ landlords: Landlord[]; unowned
       admin_url: pl ? `/admin/placements/${pl.id}` : null,
       dashboard_url: pl && o.token ? dashboardUrl(o.token, pl.id) : null,
       steps,
-      next: first ? (first.detail ? `${first.label}: ${first.detail.toLowerCase()}` : first.label) : "All done",
+      next: listingStatus === "rented" && !pl ? "Rented" : first ? (first.detail ? `${first.label}: ${first.detail.toLowerCase()}` : first.label) : "All done",
     };
   };
 
@@ -157,12 +157,12 @@ export async function buildLandlords(): Promise<{ landlords: Landlord[]; unowned
   }
 
   // 3. Listings with no owner connected.
-  const unowned = (props ?? []).filter((p) => !usedProps.has(p.id) && p.status !== "draft")
+  const unowned = (props ?? []).filter((p) => !usedProps.has(p.id) && p.status === "published")
     .map((p) => buildHome({ address: p.address, city: p.city, propertyId: p.id }));
 
   const landlords = [...folders.values()].map((f) => ({ ...f, homes: f.homes.sort((a, b) => a.address.localeCompare(b.address)) }))
     .sort((a, b) => {
-      const open = (l: Landlord) => l.homes.filter((h) => h.next !== "All done").length;
+      const open = (l: Landlord) => l.homes.filter((h) => h.next !== "All done" && h.next !== "Rented").length;
       return open(b) - open(a) || a.name.localeCompare(b.name);
     });
   return { landlords, unowned };
