@@ -18,6 +18,11 @@ export const OBJECTION_LABEL: Record<Objection, string> = {
 
 export type Health = "good" | "watch" | "problem";
 
+export const WEEKLY_FIELDS = ["views", "inquiries", "qualified_leads", "showings_booked", "showings_completed", "applications"] as const;
+export type WeeklyField = (typeof WEEKLY_FIELDS)[number];
+export type WeeklyNumbers = Record<WeeklyField, number>;
+const zeroWeek = (): WeeklyNumbers => ({ views: 0, inquiries: 0, qualified_leads: 0, showings_booked: 0, showings_completed: 0, applications: 0 });
+
 export interface Pipeline {
   property_id: string;
   title: string | null;
@@ -41,7 +46,8 @@ export interface Pipeline {
     applications: number;
     approved_applicants: number;
   };
-  from_weekly_totals: { views: number; inquiries: number; showings_booked: number; showings_completed: number };
+  from_weekly_totals: WeeklyNumbers;
+  weeks: (WeeklyNumbers & { week_start: string; notes: string | null })[];   // entered by hand, newest first
   last_7_days: { inquiries: number; showings_completed: number; applications: number };
   unreviewed_inquiries: number;
   feedback: {
@@ -109,7 +115,7 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
     db.from("viewings").select("id, property_id, status, viewing_date, tenant_name, tenant_email, cancelled_at, created_at").in("property_id", ids),
     db.from("applications").select("id, property_id, status, tenant_email, tenant_name, created_at").in("property_id", ids),
     db.from("showing_reports").select("property_id, showing_at, viewer_name, viewer_email, showed_up, interest, objections, notes, fo_appointment_id, created_at").in("property_id", ids).order("showing_at", { ascending: false }),
-    db.from("leasing_weekly_totals").select("property_id, week_start, views, inquiries, showings_booked, showings_completed").in("property_id", ids),
+    db.from("leasing_weekly_totals").select("property_id, week_start, views, inquiries, qualified_leads, showings_booked, showings_completed, applications, notes").in("property_id", ids).order("week_start", { ascending: false }),
   ]);
 
   const now = Date.now();
@@ -125,7 +131,7 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
     const myApps = (apps.data ?? []).filter((a) => a.property_id === h.id && after(a.created_at));
     const myReports = (reports.data ?? []).filter((r) => r.property_id === h.id && after(r.showing_at));
     const myWeekly = (weekly.data ?? []).filter((w) => w.property_id === h.id && new Date(w.week_start).getTime() + 7 * DAY >= since);
-    const wk = myWeekly.reduce((s, w) => ({ views: s.views + w.views, inquiries: s.inquiries + w.inquiries, showings_booked: s.showings_booked + w.showings_booked, showings_completed: s.showings_completed + w.showings_completed }), { views: 0, inquiries: 0, showings_booked: 0, showings_completed: 0 });
+    const wk = myWeekly.reduce((sum, w) => { for (const f of WEEKLY_FIELDS) sum[f] += Number(w[f]) || 0; return sum; }, zeroWeek());
 
     // Booked showings, counted once per person across every place they can be recorded.
     const booked = new Set<string>();
@@ -160,14 +166,18 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
       funnel: {
         listing_views: websiteViews + wk.views,
         inquiries: myReqs.length + wk.inquiries,
-        qualified_leads: myReqs.filter((r) => r.status !== "not_a_fit").length,
+        qualified_leads: myReqs.filter((r) => r.status !== "not_a_fit").length + wk.qualified_leads,
         showings_booked: booked.size + anon + wk.showings_booked,
         showings_completed: completedReports.length + completedOther + wk.showings_completed,
         no_shows: noShows,
-        applications: myApps.length,
+        applications: myApps.length + wk.applications,
         approved_applicants: myApps.filter((a) => a.status === "approved").length,
       },
       from_weekly_totals: wk,
+      weeks: (weekly.data ?? []).filter((w) => w.property_id === h.id).map((w) => ({
+        week_start: w.week_start, notes: w.notes ?? null,
+        ...Object.fromEntries(WEEKLY_FIELDS.map((f) => [f, Number(w[f]) || 0])) as WeeklyNumbers,
+      })),
       last_7_days: {
         inquiries: myReqs.filter((r) => recent(r.created_at)).length,
         showings_completed: completedReports.filter((r) => recent(r.showing_at)).length,
@@ -248,7 +258,7 @@ export async function saveShowingReport(input: ShowingReportInput, source: "admi
   return { report: data };
 }
 
-export interface WeeklyInput { property_id: string; week_start?: string; views?: number; inquiries?: number; showings_booked?: number; showings_completed?: number; notes?: string | null }
+export interface WeeklyInput extends Partial<WeeklyNumbers> { property_id: string; week_start?: string | null; notes?: string | null }
 
 /** Monday of the week containing `d` (YYYY-MM-DD). */
 export function mondayOf(d: string | Date = new Date()): string {
@@ -264,7 +274,7 @@ export async function saveWeeklyTotals(input: WeeklyInput, source: "admin" | "mu
   const db = getSupabaseAdmin();
   const { data, error } = await db.from("leasing_weekly_totals").upsert({
     property_id: input.property_id, week_start: mondayOf(input.week_start ?? new Date()),
-    views: n(input.views), inquiries: n(input.inquiries), showings_booked: n(input.showings_booked), showings_completed: n(input.showings_completed),
+    ...Object.fromEntries(WEEKLY_FIELDS.map((f) => [f, n(input[f])])),
     notes: input.notes?.trim() || null, source, updated_at: new Date().toISOString(),
   }, { onConflict: "property_id,week_start" }).select().single();
   if (error) return { error: error.message.includes("foreign key") ? "No home with that property_id" : error.message };

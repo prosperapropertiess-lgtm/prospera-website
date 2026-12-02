@@ -4,7 +4,7 @@ import { saveWeeklyTotals } from "@/lib/leasing-command";
 
 // Bot API (Muse): set a home's weekly numbers from outside the website
 // (Facebook Marketplace views/messages, phone showings). Needs "leasing".
-// POST { property_id, week_start?, views?, inquiries?, showings_booked?, showings_completed?, notes? }
+// POST { property_id, week_start?, views?, inquiries?, qualified_leads?, showings_booked?, showings_completed?, applications?, notes? }
 // The week is the Monday-start week containing week_start (default: this week); posting again replaces it.
 export async function POST(req: NextRequest) {
   const auth = await verifyApiKey(req, "leasing");

@@ -4,10 +4,10 @@
 // approved, showing feedback, and quick logging (showings, weekly numbers).
 // Shown on the right side of Admin → Properties.
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, C, money, inputStyle } from "@/components/admin/kit";
-import type { Pipeline, Health } from "@/lib/leasing-command";
+import type { Pipeline, Health, WeeklyField } from "@/lib/leasing-command";
 
 const OBJECTIONS: [string, string][] = [
   ["price", "Price"], ["size", "Size"], ["layout", "Layout"], ["condition", "Condition"], ["location", "Location"], ["parking", "Parking"],
@@ -21,7 +21,7 @@ const HEALTH: Record<Health, { tone: "red" | "amber" | "green"; label: string }>
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "–");
 
 export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
-  const [panel, setPanel] = useState<"none" | "showing" | "weekly">("none");
+  const [panel, setPanel] = useState<"none" | "showing">("none");
   const f = p.funnel;
   const h = HEALTH[p.health];
   const steps: { label: string; value: number; conv?: string }[] = [
@@ -74,12 +74,11 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <Button size="sm" variant={panel === "showing" ? "primary" : "secondary"} onClick={() => setPanel(panel === "showing" ? "none" : "showing")}>Log a showing</Button>
-          <Button size="sm" onClick={() => setPanel(panel === "weekly" ? "none" : "weekly")}>Weekly numbers</Button>
         </div>
       </div>
 
       {panel === "showing" && <ShowingForm propertyId={p.property_id} onDone={() => { setPanel("none"); onSaved(); }} />}
-      {panel === "weekly" && <WeeklyForm propertyId={p.property_id} onDone={() => { setPanel("none"); onSaved(); }} />}
+      <WeeklyEntry p={p} onSaved={onSaved} />
     </div>
   );
 }
@@ -132,45 +131,106 @@ function ShowingForm({ propertyId, onDone }: { propertyId: string; onDone: () =>
   );
 }
 
-function WeeklyForm({ propertyId, onDone }: { propertyId: string; onDone: () => void }) {
-  const [vals, setVals] = useState({ views: "", inquiries: "", showings_booked: "", showings_completed: "" });
-  const [weekStart, setWeekStart] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+// This week's numbers, typed in. Always on screen, saves as you go,
+// with ← → to fill in other weeks, and the past weeks listed below.
+const WEEK_FIELDS: [WeeklyField, string][] = [
+  ["views", "Views"], ["inquiries", "Inquiries"], ["qualified_leads", "Qualified"],
+  ["showings_booked", "Showings booked"], ["showings_completed", "Showings done"], ["applications", "Applications"],
+];
+const DAY_MS = 86_400_000;
+function mondayISO(d: Date) {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12));
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+  return x.toISOString().slice(0, 10);
+}
+const shiftWeek = (w: string, by: number) => new Date(new Date(`${w}T12:00:00Z`).getTime() + by * 7 * DAY_MS).toISOString().slice(0, 10);
+const weekLabel = (w: string) => new Date(`${w}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+type Vals = Record<WeeklyField, string> & { notes: string };
+const emptyVals = (): Vals => ({ views: "", inquiries: "", qualified_leads: "", showings_booked: "", showings_completed: "", applications: "", notes: "" });
 
-  useEffect(() => {
-    fetch(`/api/admin/leasing/weekly?property_id=${propertyId}`).then((r) => r.json()).then((d) => {
-      setWeekStart(d.week_start);
-      if (d.week) setVals({ views: String(d.week.views || ""), inquiries: String(d.week.inquiries || ""), showings_booked: String(d.week.showings_booked || ""), showings_completed: String(d.week.showings_completed || "") });
-    }).catch(() => {});
-  }, [propertyId]);
+function WeeklyEntry({ p, onSaved }: { p: Pipeline; onSaved: () => void }) {
+  const thisWeek = mondayISO(new Date());
+  const [week, setWeek] = useState(thisWeek);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const changeWeek = (w: string) => { setWeek(w); setState("idle"); };
 
-  async function save() {
-    setSaving(true); setError("");
-    const res = await fetch("/api/admin/leasing/weekly", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ property_id: propertyId, week_start: weekStart, ...Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, Number(v) || 0])) }),
-    });
-    setSaving(false);
-    if (res.ok) onDone(); else setError((await res.json().catch(() => ({}))).error || "Couldn't save. Try again.");
-  }
+  const past = p.weeks.filter((w) => WEEK_FIELDS.some(([f]) => w[f] > 0));
 
-  const fields: [keyof typeof vals, string][] = [["views", "Views"], ["inquiries", "Messages / inquiries"], ["showings_booked", "Showings booked"], ["showings_completed", "Showings done"]];
   return (
-    <div style={{ borderTop: `1px solid ${C.border}`, padding: 20, background: C.bg }}>
-      <p style={{ fontSize: 15, color: C.muted, margin: "0 0 12px" }}>
-        This week{weekStart ? ` (from Monday ${new Date(`${weekStart}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric" })})` : ""}: what happened off the website, like Marketplace views and messages, or phone showings. It&apos;s added on top of what the site counts. Saving again replaces this week.
-      </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 12 }}>
-        {fields.map(([k, label]) => (
-          <label key={k} style={{ fontSize: 14, fontWeight: 600, color: C.muted }}>
-            {label}
-            <input type="number" min={0} inputMode="numeric" value={vals[k]} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 6 }} />
-          </label>
-        ))}
+    <div style={{ borderTop: `1px solid ${C.border}`, padding: "16px 20px", background: C.bg }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+        <strong style={{ fontSize: 15, color: C.text }}>Numbers for the week of {weekLabel(week)}</strong>
+        <span style={{ display: "flex", gap: 4 }}>
+          <button type="button" aria-label="Previous week" onClick={() => changeWeek(shiftWeek(week, -1))} style={navBtn}>←</button>
+          <button type="button" aria-label="Next week" disabled={week >= thisWeek} onClick={() => changeWeek(shiftWeek(week, 1))} style={{ ...navBtn, opacity: week >= thisWeek ? 0.4 : 1 }}>→</button>
+        </span>
+        {week !== thisWeek && <button type="button" onClick={() => changeWeek(thisWeek)} style={{ background: "none", border: "none", color: C.muted, textDecoration: "underline", cursor: "pointer", fontSize: 14, fontFamily: "inherit" }}>This week</button>}
+        <span style={{ marginLeft: "auto", fontSize: 13, fontWeight: 600, color: state === "error" ? C.red : C.green }}>
+          {state === "saving" ? "Saving…" : state === "saved" ? "✓ Saved" : state === "error" ? "Not saved. Try again." : ""}
+        </span>
       </div>
-      {error && <p style={{ color: C.red, fontSize: 14, margin: "0 0 10px" }}>{error}</p>}
-      <Button variant="primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save this week"}</Button>
+      <WeekInputs key={`${p.property_id}-${week}`} propertyId={p.property_id} week={week}
+        initial={p.weeks.find((x) => x.week_start === week)} onState={setState} onSaved={onSaved} />
+
+      {past.length > 0 && (
+        <div style={{ overflowX: "auto", marginTop: 14 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead>
+              <tr>{["Week", ...WEEK_FIELDS.map(([, l]) => l)].map((h) => <th key={h} style={{ textAlign: h === "Week" ? "left" : "right", padding: "6px 8px", color: C.muted, fontWeight: 600, fontSize: 12, borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" }}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {past.map((w) => (
+                <tr key={w.week_start} onClick={() => changeWeek(w.week_start)} style={{ cursor: "pointer", background: w.week_start === week ? "#FFFFFF" : undefined }}>
+                  <td style={{ padding: "6px 8px", borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" }}>{weekLabel(w.week_start)}</td>
+                  {WEEK_FIELDS.map(([f]) => <td key={f} style={{ padding: "6px 8px", textAlign: "right", borderBottom: `1px solid ${C.border}` }}>{w[f] || "–"}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
+type WeekRow = Pipeline["weeks"][number];
+function WeekInputs({ propertyId, week, initial, onState, onSaved }: { propertyId: string; week: string; initial?: WeekRow; onState: (s: "idle" | "saving" | "saved" | "error") => void; onSaved: () => void }) {
+  const [vals, setVals] = useState<Vals>(() => {
+    const v = emptyVals();
+    if (initial) { for (const [f] of WEEK_FIELDS) v[f] = initial[f] ? String(initial[f]) : ""; v.notes = initial.notes ?? ""; }
+    return v;
+  });
+  const dirty = useRef(false);
+  const setState = onState;
+  const p = { property_id: propertyId };
+
+  async function save(next: Vals) {
+    if (!dirty.current) return;
+    setState("saving");
+    const res = await fetch("/api/admin/leasing/weekly", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ property_id: p.property_id, week_start: week, notes: next.notes, ...Object.fromEntries(WEEK_FIELDS.map(([f]) => [f, Number(next[f]) || 0])) }),
+    }).catch(() => null);
+    if (res?.ok) { dirty.current = false; setState("saved"); onSaved(); } else setState("error");
+  }
+
+  const set = (k: keyof Vals, v: string) => { dirty.current = true; setVals({ ...vals, [k]: k === "notes" ? v : v.replace(/[^0-9]/g, "") }); };
+
+  return (
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8 }}>
+        {WEEK_FIELDS.map(([f, label]) => (
+          <label key={f} style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.03em" }}>
+            {label}
+            <input value={vals[f]} inputMode="numeric" placeholder="0" onChange={(e) => set(f, e.target.value)} onBlur={() => save(vals)}
+              style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 5, fontSize: 18, fontWeight: 700, padding: "10px 12px", background: "#FFFFFF" }} />
+          </label>
+        ))}
+      </div>
+      <input value={vals.notes} onChange={(e) => set("notes", e.target.value)} onBlur={() => save(vals)} placeholder="Notes for the week (where the leads came from, what you changed…)"
+        style={{ ...inputStyle, width: "100%", boxSizing: "border-box", marginTop: 8, background: "#FFFFFF" }} />
+
+    </>
+  );
+}
+
+const navBtn: React.CSSProperties = { width: 34, height: 34, borderRadius: 8, border: `1px solid ${C.borderStrong}`, background: "#FFFFFF", cursor: "pointer", fontSize: 15, fontFamily: "inherit" };

@@ -29,7 +29,8 @@ All live homes, problem homes first. Optional `?property_id=<uuid>` for one home
     "funnel": { "listing_views": 140, "inquiries": 3, "qualified_leads": 2,
                 "showings_booked": 2, "showings_completed": 1, "no_shows": 1,
                 "applications": 0, "approved_applicants": 0 },
-    "from_weekly_totals": { "views": 120, "inquiries": 1, "showings_booked": 0, "showings_completed": 0 },
+    "from_weekly_totals": { "views": 120, "inquiries": 1, "qualified_leads": 1, "showings_booked": 0, "showings_completed": 0, "applications": 0 },
+    "weeks": [{ "week_start": "2026-11-30", "views": 120, "inquiries": 1, "qualified_leads": 1, "showings_booked": 0, "showings_completed": 0, "applications": 0, "notes": "Marketplace" }],
     "last_7_days": { "inquiries": 1, "showings_completed": 1, "applications": 0 },
     "unreviewed_inquiries": 1,
     "feedback": { "reports": 2, "interested": 0, "maybe": 1, "not_interested": 0,
@@ -45,7 +46,8 @@ How the numbers are counted:
 - Counts start from when the home went live (`live_since`).
 - Website views are all-time. Weekly numbers entered by hand are added on top, and `from_weekly_totals` shows that part.
 - `potential_commission` is one month's rent.
-- `qualified_leads` counts viewing requests that weren't marked "not a fit".
+- `qualified_leads` counts viewing requests that weren't marked "not a fit", plus the weekly numbers.
+- `applications` counts applications made on the site, plus the weekly numbers.
 - `showings_booked` counts each person once, across FieldOps bookings, viewings, booked viewing requests and showing reports, plus the weekly numbers.
 - `health` is `problem`, `watch` or `good`.
 
@@ -68,12 +70,14 @@ Field rules:
 Returns `201 { report }`.
 
 ## POST /api/bot/leasing/weekly
-A home's numbers from outside the website for one week, such as Facebook
-Marketplace views and messages, or phone showings.
+A home's numbers for one week, typed in by hand or sent by a bot. Most
+leasing happens off the website (Facebook Marketplace, Kijiji, phone, walk-ins),
+so this is the main way numbers get in. Every field is optional.
 
 ```json
 { "property_id": "uuid", "week_start": "2026-11-30",
-  "views": 120, "inquiries": 6, "showings_booked": 2, "showings_completed": 1,
+  "views": 120, "inquiries": 6, "qualified_leads": 3,
+  "showings_booked": 2, "showings_completed": 1, "applications": 1,
   "notes": "Marketplace" }
 ```
 
