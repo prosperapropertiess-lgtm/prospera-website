@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import AddressAutocomplete from "@/components/ui/AddressAutocomplete";
 
@@ -151,6 +151,11 @@ export default function OnboardListPage() {
   const [comps, setComps] = useState<Array<{ address: string; rent: string; days_on_market: string; ad_description: string; notes: string }>>([]);
   const [autoFilling, setAutoFilling] = useState(false);
   const [parsing, setParsing]         = useState(false);
+  // Facebook Marketplace comps from Muse (it searches, posts back, we fill the comps in).
+  const [museStatus, setMuseStatus] = useState<"" | "pending" | "working" | "done" | "error">("");
+  const [museNote, setMuseNote]     = useState("");
+  const musePoll = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (musePoll.current) clearInterval(musePoll.current); }, []);
   const [parseInsights, setParseInsights] = useState("");
   const [marketResearch, setMarketResearch] = useState("");
 
@@ -168,7 +173,7 @@ export default function OnboardListPage() {
     setPropertyAddress(""); setPropertyLat(null); setPropertyLng(null); setPropertyType(""); setPropertyCity("London");
     setBedrooms("2"); setBathrooms("1"); setParkingSpots("0"); setParkingType("none"); setPropertyCondition(""); setOwnerChecks([]); setAgentNotes(""); setOwnerActionItems("");
     setRentLow(""); setRentMarket(""); setRentPremium("");
-    setComps([]); setMarketResearch(""); setServiceType("placement"); setHasTenant(true); setFormError(""); setParseInsights("");
+    setComps([]); setMarketResearch(""); setServiceType("placement"); setHasTenant(true); setFormError(""); setParseInsights(""); setMuseStatus(""); setMuseNote(""); if (musePoll.current) clearInterval(musePoll.current);
   }
 
   async function handleDelete(token: string, e: React.MouseEvent) {
@@ -564,7 +569,7 @@ export default function OnboardListPage() {
                       <p style={{ fontSize: 12, fontWeight: 600, color: SUBTLE, textTransform: "uppercase", letterSpacing: "0.07em", margin: 0, fontFamily: "var(--font-poppins), -apple-system, sans-serif" }}>
                         Comparable Properties ({comps.length}/5)
                       </p>
-                      <div style={{ display: "flex", gap: 8 }}>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
                         <button
                           type="button"
                           disabled={autoFilling}
@@ -599,6 +604,50 @@ export default function OnboardListPage() {
                         >
                           {autoFilling ? "Searching..." : "⚡ Auto-Fill from Web"}
                         </button>
+                        <button
+                          type="button"
+                          disabled={!propertyAddress.trim() || museStatus === "pending" || museStatus === "working"}
+                          onClick={async () => {
+                            if (musePoll.current) clearInterval(musePoll.current);
+                            setMuseStatus("pending"); setMuseNote("");
+                            const r = await fetch("/api/admin/comp-requests", {
+                              method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+                              body: JSON.stringify({ address: propertyAddress, city: propertyCity, bedrooms: Number(bedrooms) || null, bathrooms: Number(bathrooms) || null, property_type: propertyType || null }),
+                            }).catch(() => null);
+                            const d = r?.ok ? await r.json() : null;
+                            if (!d?.request?.id) { setMuseStatus("error"); setMuseNote("Couldn't send the request. Try again."); return; }
+                            const id = d.request.id as string;
+                            const started = Date.now();
+                            musePoll.current = setInterval(async () => {
+                              if (Date.now() - started > 60 * 60 * 1000) { if (musePoll.current) clearInterval(musePoll.current); return; }
+                              const x = await fetch(`/api/admin/comp-requests?id=${id}`, { credentials: "include" }).then((q) => q.ok ? q.json() : null).catch(() => null);
+                              const req = x?.request;
+                              if (!req) return;
+                              if (req.status === "working") setMuseStatus("working");
+                              if (req.status === "done") {
+                                if (musePoll.current) clearInterval(musePoll.current);
+                                const found = (req.comps ?? []) as Array<{ address: string; rent: number; days_listed?: number | null; description?: string | null; notes?: string | null; url?: string | null; bedrooms?: number | null }>;
+                                setComps((prev) => [
+                                  ...prev.filter((c) => c.address.trim()),
+                                  ...found.map((c) => ({
+                                    address: c.address, rent: String(c.rent), days_on_market: c.days_listed != null ? String(c.days_listed) : "",
+                                    ad_description: c.description ?? "",
+                                    notes: ["Facebook Marketplace", c.bedrooms ? `${c.bedrooms} bed` : "", c.notes ?? "", c.url ?? ""].filter(Boolean).join(" · "),
+                                  })),
+                                ].slice(0, 5));
+                                setRentLow((v) => v || (req.rent_low ? String(req.rent_low) : v));
+                                setRentMarket((v) => v || (req.rent_market ? String(req.rent_market) : v));
+                                setRentPremium((v) => v || (req.rent_premium ? String(req.rent_premium) : v));
+                                if (req.summary) setMarketResearch((v) => v ? `${v}\n\nMuse (Marketplace): ${req.summary}` : `Muse (Marketplace): ${req.summary}`);
+                                setMuseStatus("done");
+                                setMuseNote(`Muse found ${found.length} on Marketplace${found.length > 5 ? " (first 5 added)" : ""}.`);
+                              }
+                            }, 8000);
+                          }}
+                          style={{ fontSize: 13, fontWeight: 600, color: NAVY, background: "#fff", border: `1px solid ${CARD_BORDER}`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", fontFamily: "var(--font-poppins), -apple-system, sans-serif", opacity: !propertyAddress.trim() ? 0.5 : 1 }}
+                        >
+                          {museStatus === "pending" ? "Waiting for Muse…" : museStatus === "working" ? "Muse is searching…" : "Ask Muse (Marketplace)"}
+                        </button>
                         {comps.length < 5 && (
                           <button
                             type="button"
@@ -611,6 +660,12 @@ export default function OnboardListPage() {
                       </div>
                     </div>
 
+                    {museStatus && (
+                      <p style={{ fontSize: 13, margin: "0 0 10px", color: museStatus === "error" ? "#B42318" : museStatus === "done" ? "#0A7A52" : MUTED }}>
+                        {museStatus === "pending" ? "Sent to Muse. Keep filling in the form. Marketplace comps drop in here when Muse is done."
+                          : museStatus === "working" ? "Muse is searching Facebook Marketplace…" : museNote}
+                      </p>
+                    )}
                     {comps.length === 0 && (
                       <p style={{ fontSize: 13, color: MUTED, margin: "0 0 8px" }}>
                         Click &quot;Auto-Fill from Web&quot; to pull comparable listings from Kijiji, Rentals.ca, and other sources. Or add them manually.

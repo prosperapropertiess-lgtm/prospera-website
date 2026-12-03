@@ -1,0 +1,42 @@
+# Marketplace Comps API (for Muse)
+
+When Ebin adds a landlord, he clicks **Ask Muse (Marketplace)** on the Add a
+Landlord form. That creates a comps request. Muse searches Facebook Marketplace
+for similar rentals and posts them back. They fill into the rental analysis
+the owner gets (comparables + rent range).
+
+**Base URL:** `https://api.prosperaproperties.co`
+**Auth:** `Authorization: Bearer pk_live_...` with the `leasing` scope.
+
+## How Muse finds out
+- **Check every 10–15 minutes:** `GET /api/bot/comps` lists open requests (oldest first).
+- **Instant ping (optional):** if `MUSE_WEBHOOK_URL` is set on the website, each new request
+  is also POSTed there as `{ type: "comp_request", request, message }`.
+
+## GET /api/bot/comps
+```json
+{ "requests": [{ "id": "uuid", "status": "pending", "address": "93 Toulon Cres", "city": "London",
+  "bedrooms": 3, "bathrooms": 1.5, "property_type": "Townhouse", "asking_rent": null, "notes": null,
+  "created_at": "..." }] }
+```
+
+## POST /api/bot/comps/:id
+1. Optional: claim it first so Ebin sees "Muse is searching…": `{ "status": "working" }`
+2. Post the results:
+```json
+{
+  "comps": [
+    { "address": "Toulon Cres & Highbury Ave, London", "rent": 2350, "bedrooms": 3, "bathrooms": 1.5,
+      "property_type": "Townhouse", "days_listed": 6, "url": "https://www.facebook.com/marketplace/item/...",
+      "description": "3 bed townhouse, garage, utilities extra", "notes": "Nicer kitchen than ours" }
+  ],
+  "summary": "8 similar 3-bed townhouses in East London listed $2,150 to $2,500. Most exclude utilities. Two have sat 3+ weeks at $2,500."
+}
+```
+Rules:
+- Send 3–10 comps. Pick the closest matches: same bedrooms, same type, same part of the city, listed in the last 30 days.
+- `address` and `rent` (monthly, $300–$20,000) are required. Use cross-streets or the title if there's no exact address.
+- Only real listings you saw. Never invent or estimate a comp.
+- `rent_low` / `rent_market` / `rent_premium` are optional. If left out, they're worked out from the comps (25th percentile, median, 75th).
+- Returns `{ request, skipped }`. `skipped` counts comps dropped for missing address or rent.
+- A cancelled request returns `409`.
