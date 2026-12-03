@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyApiKey, logApiKeyActivity } from "@/lib/api-key-auth";
 import { saveCompResults } from "@/lib/comp-requests";
 
+export const maxDuration = 120; // geocoding is ~1 lookup a second, plus one AI comparison
+
 // Bot API (Muse): { "status": "working" } to claim a request, or { comps: [...], summary? } to finish it.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await verifyApiKey(req, "leasing");

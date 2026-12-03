@@ -148,7 +148,10 @@ export default function OnboardListPage() {
   const [rentLow,          setRentLow]            = useState("");
   const [rentMarket,       setRentMarket]         = useState("");
   const [rentPremium,      setRentPremium]        = useState("");
-  const [comps, setComps] = useState<Array<{ address: string; rent: string; days_on_market: string; ad_description: string; notes: string }>>([]);
+  type FormComp = { address: string; rent: string; days_on_market: string; ad_description: string; notes: string;
+    url?: string | null; latitude?: number | null; longitude?: number | null; km?: number | null; vs_home?: string | null; source?: string | null; bedrooms?: number | null; bathrooms?: number | null };
+  const [comps, setComps] = useState<FormComp[]>([]);
+  const [museRequestId, setMuseRequestId] = useState<string | null>(null);
   const [autoFilling, setAutoFilling] = useState(false);
   const [parsing, setParsing]         = useState(false);
   // Facebook Marketplace comps from Muse (it searches, posts back, we fill the comps in).
@@ -239,8 +242,10 @@ export default function OnboardListPage() {
               days_on_market: c.days_on_market ? Number(c.days_on_market) : null,
               ad_description: c.ad_description || "",
               notes: c.notes || "",
+              ...(c.source ? { source: c.source, url: c.url ?? null, latitude: c.latitude ?? undefined, longitude: c.longitude ?? undefined, km: c.km ?? null, vs_home: c.vs_home ?? null, bedrooms: c.bedrooms ?? undefined, bathrooms: c.bathrooms ?? undefined } : {}),
             })),
             market_research: marketResearch || undefined,
+            comp_request_id: museRequestId || undefined,
           } : {}),
         }),
       });
@@ -568,7 +573,7 @@ export default function OnboardListPage() {
                   <div style={{ marginTop: 20 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
                       <p style={{ fontSize: 12, fontWeight: 600, color: SUBTLE, textTransform: "uppercase", letterSpacing: "0.07em", margin: 0, fontFamily: "var(--font-poppins), -apple-system, sans-serif" }}>
-                        Comparable Properties ({comps.length}/5)
+                        Comparable Properties ({comps.length}/10)
                       </p>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
                         <button
@@ -613,11 +618,23 @@ export default function OnboardListPage() {
                             setMuseStatus("pending"); setMuseNote("");
                             const r = await fetch("/api/admin/comp-requests", {
                               method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-                              body: JSON.stringify({ address: propertyAddress, city: propertyCity, bedrooms: Number(bedrooms) || null, bathrooms: Number(bathrooms) || null, property_type: propertyType || null }),
+                              body: JSON.stringify({
+                                address: propertyAddress, city: propertyCity, bedrooms: Number(bedrooms) || null, bathrooms: Number(bathrooms) || null, property_type: propertyType || null,
+                                lat: propertyLat ?? null, lng: propertyLng ?? null,
+                                // What the home has, so each comp's ad can be compared with it.
+                                home_summary: [
+                                  `${bedrooms} bed, ${bathrooms} bath${propertyType ? ` ${propertyType}` : ""} in ${propertyCity}`,
+                                  Number(parkingSpots) > 0 ? `Parking: ${parkingSpots} spot(s)${parkingType && parkingType !== "none" ? `, ${parkingType}` : ""}` : "Parking: none",
+                                  propertyCondition ? `Condition: ${propertyCondition.replace(/_/g, " ")}` : "",
+                                  ownerChecks.length ? `Notes: ${ownerChecks.join("; ")}` : "",
+                                  agentNotes.trim() ? `Agent notes: ${agentNotes.trim()}` : "",
+                                ].filter(Boolean).join("\n"),
+                              }),
                             }).catch(() => null);
                             const d = r?.ok ? await r.json() : null;
                             if (!d?.request?.id) { setMuseStatus("error"); setMuseNote("Couldn't send the request. Try again."); return; }
                             const id = d.request.id as string;
+                            setMuseRequestId(id);
                             const started = Date.now();
                             musePoll.current = setInterval(async () => {
                               if (Date.now() - started > 60 * 60 * 1000) { if (musePoll.current) clearInterval(musePoll.current); return; }
@@ -627,21 +644,23 @@ export default function OnboardListPage() {
                               if (req.status === "working") setMuseStatus("working");
                               if (req.status === "done") {
                                 if (musePoll.current) clearInterval(musePoll.current);
-                                const found = (req.comps ?? []) as Array<{ address: string; rent: number; days_listed?: number | null; description?: string | null; notes?: string | null; url?: string | null; bedrooms?: number | null }>;
+                                const found = (req.comps ?? []) as Array<{ address: string; rent: number; days_listed?: number | null; description?: string | null; notes?: string | null; url?: string | null; bedrooms?: number | null; bathrooms?: number | null; lat?: number | null; lng?: number | null; km?: number | null; vs_home?: string | null; source?: string | null }>;
                                 setComps((prev) => [
-                                  ...prev.filter((c) => c.address.trim()),
+                                  ...prev.filter((c) => c.address.trim() && c.source !== "Facebook Marketplace"),
                                   ...found.map((c, i) => ({
                                     address: c.address, rent: String(c.rent), days_on_market: c.days_listed != null ? String(c.days_listed) : "",
                                     ad_description: c.description ?? "",
-                                    notes: ["Facebook Marketplace", c.bedrooms ? `${c.bedrooms} bed` : "", req.check?.comps?.[i]?.note ? `Check: ${req.check.comps[i].note}` : "", c.notes ?? "", c.url ?? ""].filter(Boolean).join(" · "),
+                                    url: c.url ?? null, latitude: c.lat ?? null, longitude: c.lng ?? null, km: c.km ?? null, vs_home: c.vs_home ?? null,
+                                    source: c.source ?? "Facebook Marketplace", bedrooms: c.bedrooms ?? null, bathrooms: c.bathrooms ?? null,
+                                    notes: [c.km != null ? `${c.km} km away` : "", c.bedrooms ? `${c.bedrooms} bed` : "", c.vs_home ?? "", req.check?.comps?.[i]?.note ? `Check: ${req.check.comps[i].note}` : "", c.notes ?? "", c.url ?? ""].filter(Boolean).join(" · "),
                                   })),
-                                ].slice(0, 5));
+                                ].slice(0, 10));
                                 setRentLow((v) => v || (req.rent_low ? String(req.rent_low) : v));
                                 setRentMarket((v) => v || (req.rent_market ? String(req.rent_market) : v));
                                 setRentPremium((v) => v || (req.rent_premium ? String(req.rent_premium) : v));
                                 if (req.summary) setMarketResearch((v) => v ? `${v}\n\nMuse (Marketplace): ${req.summary}` : `Muse (Marketplace): ${req.summary}`);
                                 setMuseStatus("done");
-                                setMuseNote(`Muse found ${found.length} on Marketplace${found.length > 5 ? " (first 5 added)" : ""}.${req.check?.summary ? ` ${req.check.summary}` : ""}`);
+                                setMuseNote(`Muse found ${found.length} on Marketplace${found.length > 10 ? " (closest 10 added)" : ""}.${req.check?.summary ? ` ${req.check.summary}` : ""}`);
                                 setMuseFlag(req.check?.verdict === "higher" || req.check?.verdict === "lower");
                               }
                             }, 8000);
@@ -650,7 +669,7 @@ export default function OnboardListPage() {
                         >
                           {museStatus === "pending" ? "Waiting for Muse…" : museStatus === "working" ? "Muse is searching…" : "Ask Muse (Marketplace)"}
                         </button>
-                        {comps.length < 5 && (
+                        {comps.length < 10 && (
                           <button
                             type="button"
                             onClick={() => setComps([...comps, { address: "", rent: "", days_on_market: "", ad_description: "", notes: "" }])}

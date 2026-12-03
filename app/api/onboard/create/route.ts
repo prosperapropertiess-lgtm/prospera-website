@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import { Resend } from "resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { linkRequestToSession } from "@/lib/comp-requests";
 import { onboardEmail1Welcome, placementWelcomeEmail } from "@/lib/emails";
 
 function generateToken(): string {
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const { owner_name, owner_email, owner_phone, property_address, property_lat, property_lng, property_type, service_type, has_tenant, property_city, bedrooms, bathrooms, parking_spots, parking_type, property_condition, owner_action_items, rent_low, rent_market, rent_premium, comparables, market_research } = body;
+  const { owner_name, owner_email, owner_phone, property_address, property_lat, property_lng, property_type, service_type, has_tenant, property_city, bedrooms, bathrooms, parking_spots, parking_type, property_condition, owner_action_items, rent_low, rent_market, rent_premium, comparables, market_research, comp_request_id } = body;
 
   if (!owner_name || !owner_email || !property_address) {
     return NextResponse.json({ error: "owner_name, owner_email, and property_address are required" }, { status: 400 });
@@ -56,6 +57,9 @@ export async function POST(req: NextRequest) {
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // Muse may still be searching Marketplace: when it finishes, its comps go onto this analysis.
+  if (typeof comp_request_id === "string" && comp_request_id) await linkRequestToSession(comp_request_id, token).catch(() => null);
 
   // Send welcome email immediately
   try {

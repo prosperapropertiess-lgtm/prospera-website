@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { checkAgainstScan } from "@/lib/market/scan-check";
+import { placeComps, compareToHome } from "@/lib/comp-enrich";
 
 // Marketplace comps from Muse. Facebook Marketplace has no API, so the website
 // can't search it. Muse can, in a logged-in browser. The admin asks
@@ -17,11 +18,18 @@ export interface Comp {
   description?: string | null;
   notes?: string | null;
   source?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  km?: number | null;          // straight-line distance from the owner's home
+  vs_home?: string | null;     // "Has: garage. Doesn't have: backyard."
 }
 
 export interface CompRequestInput {
   address: string; city?: string | null; bedrooms?: number | null; bathrooms?: number | null;
   property_type?: string | null; asking_rent?: number | null; notes?: string | null; session_token?: string | null;
+  lat?: number | null; lng?: number | null;
+  /** What the owner's home has (parking, laundry, condition…), used to compare against each comp's ad. */
+  home_summary?: string | null;
 }
 
 /** Optional instant ping. Set MUSE_WEBHOOK_URL (and MUSE_WEBHOOK_SECRET) if Muse can receive webhooks.
@@ -51,6 +59,7 @@ export async function createCompRequest(input: CompRequestInput) {
     bedrooms: num(input.bedrooms), bathrooms: num(input.bathrooms),
     property_type: input.property_type?.trim() || null, asking_rent: num(input.asking_rent),
     notes: input.notes?.trim() || null, session_token: input.session_token || null,
+    lat: num(input.lat), lng: num(input.lng), home_summary: input.home_summary?.trim() || null,
   }).select().single();
   if (error) return { error: error.message };
   const pinged = await pingMuse(data);
@@ -65,7 +74,7 @@ export async function getCompRequest(id: string) {
 /** Requests Muse still has to do, oldest first. */
 export async function openCompRequests() {
   const { data } = await getSupabaseAdmin().from("comp_requests")
-    .select("id, created_at, status, address, city, bedrooms, bathrooms, property_type, asking_rent, notes, claimed_at")
+    .select("id, created_at, status, address, city, lat, lng, bedrooms, bathrooms, property_type, asking_rent, notes, home_summary, claimed_at")
     .in("status", ["pending", "working"]).order("created_at", { ascending: true }).limit(20);
   return data ?? [];
 }
@@ -109,9 +118,16 @@ export async function saveCompResults(id: string, input: CompResultInput) {
       property_type: str(c.property_type, 60), days_listed: n(c.days_listed),
       url: str(c.url, 500), description: str(c.description), notes: str(c.notes, 500),
       source: str(c.source, 60) ?? "Facebook Marketplace",
+      lat: n(c.lat), lng: n(c.lng),
     });
   }
   if (!comps.length) return { error: "None of the comps had an address (or title) and a rent between $300 and $20,000", status: 400 };
+
+  // Distance from the owner's home, and what each one has vs. the home (from its ad).
+  const home = await placeComps({ lat: existing.lat, lng: existing.lng, address: existing.address, city: existing.city }, comps);
+  if (home && (existing.lat == null || existing.lng == null)) await db.from("comp_requests").update({ lat: home[0], lng: home[1] }).eq("id", id);
+  await compareToHome(existing.home_summary, comps);
+  comps.sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
 
   const rents = comps.map((c) => c.rent).sort((a, b) => a - b);
   // Cross-check against our own Marketplace scan before anyone relies on it.
@@ -125,5 +141,34 @@ export async function saveCompResults(id: string, input: CompResultInput) {
     summary: str(input.summary, 3000),
   }).eq("id", id).select().single();
   if (error) return { error: error.message, status: 500 };
+  // Landlord already added while Muse was searching: put the comps on their analysis.
+  if (existing.session_token) await attachToSession(existing.session_token, comps);
   return { request: data, skipped: input.comps.length - comps.length };
+}
+
+/** The comps as the owner's rental analysis stores them (onboarding_sessions.comparables). */
+export function toComparables(comps: Comp[]) {
+  return comps.map((c) => ({
+    address: c.address, rent: c.rent, days_on_market: c.days_listed ?? null, ad_description: c.description ?? "",
+    bedrooms: c.bedrooms ?? undefined, bathrooms: c.bathrooms ?? undefined,
+    latitude: c.lat ?? undefined, longitude: c.lng ?? undefined, km: c.km ?? null,
+    url: c.url ?? null, vs_home: c.vs_home ?? null, source: c.source ?? "Facebook Marketplace",
+  }));
+}
+
+/** Adds Muse's comps to a landlord's analysis, replacing earlier Marketplace comps but keeping any typed in by hand. */
+export async function attachToSession(token: string, comps: Comp[]) {
+  const db = getSupabaseAdmin();
+  const { data: s } = await db.from("onboarding_sessions").select("comparables").eq("token", token).maybeSingle();
+  if (!s) return;
+  const mine = ((s.comparables as { source?: string }[] | null) ?? []).filter((c) => c.source !== "Facebook Marketplace");
+  await db.from("onboarding_sessions").update({ comparables: [...mine, ...toComparables(comps)] }).eq("token", token);
+}
+
+/** Called when a landlord is created from a form whose Muse request may still be running. */
+export async function linkRequestToSession(requestId: string, token: string) {
+  const db = getSupabaseAdmin();
+  const { data } = await db.from("comp_requests").update({ session_token: token }).eq("id", requestId).select("status, comps").maybeSingle();
+  // Finished before the landlord was saved: the form already carried the comps over.
+  return data;
 }

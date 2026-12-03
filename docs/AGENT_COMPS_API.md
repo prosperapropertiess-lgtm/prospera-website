@@ -9,9 +9,14 @@ the owner gets (comparables + rent range).
 **Auth:** `Authorization: Bearer pk_live_...` with the `leasing` scope.
 
 ## How Muse finds out
-- **Check every 10–15 minutes:** `GET /api/bot/comps` lists open requests (oldest first).
-- **Instant ping (optional):** if `MUSE_WEBHOOK_URL` is set on the website, each new request
-  is also POSTed there as `{ type: "comp_request", request, message }`.
+Muse can't receive pings, so it checks: `GET /api/bot/comps` every few minutes while it's running.
+That lists open requests, oldest first. Each one includes `lat`/`lng` for the owner's home (when known) and
+`home_summary`: what the home has (parking, condition, notes).
+
+## What to search for
+The owner's analysis shows comps grouped as **"Within 1 km"** and **"Within 5 km"**, each linked to its ad.
+- Aim for **2–3 listings within 1 km** and **3–5 within 5 km**. Same bedrooms, same type, listed in the last 30 days.
+- Use Marketplace's location filter centred on the home's address (or `lat`/`lng`).
 
 ## GET /api/bot/comps
 ```json
@@ -28,16 +33,23 @@ the owner gets (comparables + rent range).
   "comps": [
     { "address": "Toulon Cres & Highbury Ave, London", "rent": 2350, "bedrooms": 3, "bathrooms": 1.5,
       "property_type": "Townhouse", "days_listed": 6, "url": "https://www.facebook.com/marketplace/item/...",
-      "description": "3 bed townhouse, garage, utilities extra", "notes": "Nicer kitchen than ours" }
+      "lat": 42.9921, "lng": -81.2049,
+      "description": "<the full ad text, copied as written>", "notes": "Nicer kitchen than ours" }
   ],
   "summary": "8 similar 3-bed townhouses in East London listed $2,150 to $2,500. Most exclude utilities. Two have sat 3+ weeks at $2,500."
 }
 ```
 Rules:
 - Send 3–10 comps. Pick the closest matches: same bedrooms, same type, same part of the city, listed in the last 30 days.
-- `address` and `rent` (monthly, $300–$20,000) are required. Use cross-streets or the title if there's no exact address.
+- `address` and `rent` (monthly, $300–$20,000) are required. Use the most exact location the ad shows: street address, else cross-streets.
+- `lat`/`lng`: send them if you can read them (map pin). If not, the website looks up `address`, so make it specific
+  ("Toulon Cres & Highbury Ave"), not "East London".
+- `description`: paste the **full ad text**. The website reads it and writes the owner a one-line comparison
+  ("Has: garage, utilities included. Doesn't have: backyard."). No description means no comparison.
+- `url`: always include it. The owner and Ebin both tap through to the real listing.
 - Only real listings you saw. Never invent or estimate a comp.
 - `rent_low` / `rent_market` / `rent_premium` are optional. If left out, they're worked out from the comps (25th percentile, median, 75th).
+- The website sorts comps nearest first, works out each one's distance, and adds `km` and `vs_home` to each comp.
 - Returns `{ request, skipped }`. `skipped` counts comps dropped for missing address or rent.
 - A cancelled request returns `409`.
 

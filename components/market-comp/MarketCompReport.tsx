@@ -61,6 +61,10 @@ interface Comparable {
   bus_routes?: Array<{ route: string; stop_name: string }>;
   latitude?: number;
   longitude?: number;
+  km?: number | null;          // distance from the owner's home, worked out when the comp was added
+  url?: string | null;         // the live listing (e.g. Facebook Marketplace)
+  vs_home?: string | null;     // "Has: garage. Doesn't have: backyard." From the listing's ad
+  source?: string | null;
 }
 
 export interface MarketCompData {
@@ -303,10 +307,10 @@ function ComparableCard({
 }) {
   const [expanded, setExpanded] = useState(false);
 
-  const distKm =
+  const distKm = comp.km ?? (
     subjectLat && subjectLng && comp.latitude && comp.longitude
       ? haversineKm(subjectLat, subjectLng, comp.latitude, comp.longitude)
-      : null;
+      : null);
 
   const hasDOM = comp.days_on_market !== null && comp.days_on_market > 0;
   const compWalk = comp.walk_score ?? 0;
@@ -380,6 +384,23 @@ function ComparableCard({
           </div>
         </div>
       </div>
+
+      {(comp.vs_home || comp.url) && (
+        <div className="px-6 pb-4 flex items-start justify-between gap-4 flex-wrap">
+          {comp.vs_home && (
+            <p className="text-sm leading-relaxed" style={{ color: "#333333", maxWidth: 520 }}>
+              <span className="font-semibold" style={{ color: TEXT }}>Compared with your home: </span>{comp.vs_home}
+            </p>
+          )}
+          {comp.url && (
+            <a href={comp.url} target="_blank" rel="noopener noreferrer"
+              className="text-sm font-semibold border-b pb-px transition-opacity hover:opacity-60 whitespace-nowrap"
+              style={{ color: NAVY, borderColor: BORDER }}>
+              See the listing ↗
+            </a>
+          )}
+        </div>
+      )}
 
       {/* Walk/transit scores comparison */}
       {(compWalk > 0 || subjectWalk > 0) && (
@@ -941,7 +962,10 @@ export default function MarketCompReport({ data }: { data: MarketCompData }) {
               className="text-base leading-relaxed text-center max-w-2xl mx-auto mb-12"
               style={{ color: "#333333" }}
             >
-              Based on {comparables.length} comparable {comparables.length === 1 ? "property" : "properties"} within 2km of{" "}
+              Based on {comparables.length} comparable {comparables.length === 1 ? "property" : "properties"}{(() => {
+                const kms = comparables.map((c) => c.km).filter((k): k is number => k != null);
+                return kms.length === comparables.length && kms.length ? ` within ${Math.max(1, Math.ceil(Math.max(...kms)))} km of` : " near";
+              })()}{" "}
               {property_address ?? "your property"}, the current market supports rent between{" "}
               <strong>{fmtDollar(derivedLow)}</strong> and{" "}
               <strong>{fmtDollar(derivedPremium)}</strong>
@@ -1083,24 +1107,49 @@ export default function MarketCompReport({ data }: { data: MarketCompData }) {
                 className="text-base text-center mb-12"
                 style={{ color: MUTED }}
               >
-                Each unit was found on the active rental market and verified manually.
+                {comparables.some((c) => c.url) ? "Each one is a real listing. Tap any to see the ad." : "Each unit was found on the active rental market and verified manually."}
               </p>
             </FadeIn>
 
-            <div className="flex flex-col gap-5">
-              {comparables.slice(0, 5).map((comp, i) => (
-                <FadeIn key={i} delay={i * 0.06}>
-                  <ComparableCard
-                    comp={comp}
-                    index={i}
-                    subjectNeighbourhood={subjectNeighbourhood}
-                    subjectWalk={subjectWalk}
-                    subjectTransit={subjectTransit}
-                    subjectBike={subjectBike}
-                  />
-                </FadeIn>
-              ))}
-            </div>
+            {(() => {
+              // With distances, group like an owner thinks about it: right nearby, then the wider area.
+              const shown = comparables.slice(0, 10);
+              const hasKm = shown.some((c) => c.km != null);
+              const groups = hasKm
+                ? [
+                    { label: "Within 1 km of your home", items: shown.filter((c) => c.km != null && c.km <= 1) },
+                    { label: "Within 5 km", items: shown.filter((c) => c.km != null && c.km > 1 && c.km <= 5) },
+                    { label: "Farther out", items: shown.filter((c) => c.km == null || c.km > 5) },
+                  ].filter((g) => g.items.length)
+                : [{ label: "", items: comparables.slice(0, 5) }];
+              let n = 0;
+              return groups.map((g) => (
+                <div key={g.label || "all"} className="mb-10 last:mb-0">
+                  {g.label && (
+                    <p className="text-sm font-semibold mb-4" style={{ color: TEXT }}>
+                      {g.label} <span className="font-normal" style={{ color: MUTED }}>· {g.items.length} {g.items.length === 1 ? "home" : "homes"}</span>
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-5">
+                    {g.items.map((comp) => {
+                      const i = n++;
+                      return (
+                        <FadeIn key={i} delay={i * 0.06}>
+                          <ComparableCard
+                            comp={comp}
+                            index={i}
+                            subjectNeighbourhood={subjectNeighbourhood}
+                            subjectWalk={subjectWalk}
+                            subjectTransit={subjectTransit}
+                            subjectBike={subjectBike}
+                          />
+                        </FadeIn>
+                      );
+                    })}
+                  </div>
+                </div>
+              ));
+            })()}
           </div>
         </section>
       )}
