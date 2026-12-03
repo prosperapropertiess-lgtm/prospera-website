@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import Anthropic from "@anthropic-ai/sdk";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import MarketCompReport, {
@@ -197,6 +198,11 @@ export default async function MarketCompPage({ params }: PageProps) {
 
   if (!data) notFound();
   const raw = data._raw;
+
+  // Remember when the owner opens their report (not when we do), so the Landlords list can show it.
+  if (!(await cookies()).get("admin_session")) {
+    getSupabaseAdmin().from("onboarding_sessions").update({ report_viewed_at: new Date().toISOString() }).eq("token", token).then(() => {}, () => {});
+  }
 
   // The simple page on top: everything built from real data, nothing guessed.
   let lat = raw.property_lat as number | null, lng = raw.property_lng as number | null;

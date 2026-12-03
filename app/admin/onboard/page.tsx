@@ -32,6 +32,19 @@ interface Session {
   created_at: string;
   placement_completed_at: string | null;
   completed_at: string | null;
+  agreement_signed_at?: string | null;
+  lead_status?: string | null;
+  followed_up_at?: string | null;
+  report_viewed_at?: string | null;
+}
+
+const COLD_DAYS = 14;
+const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+const ago = (iso: string) => { const d = daysSince(iso); return d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
+function leadGroup(s: Session): "signed" | "waiting" | "cold" | "lost" {
+  if (s.agreement_signed_at || s.status === "complete") return "signed";
+  if (s.lead_status === "lost") return "lost";
+  return daysSince(s.followed_up_at ?? s.created_at) > COLD_DAYS ? "cold" : "waiting";
 }
 
 const PROPERTY_TYPES = ["House", "Townhouse", "Apartment", "Duplex", "Triplex", "Condo", "Other"];
@@ -126,6 +139,8 @@ export default function OnboardListPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError]   = useState("");
   const [deleting, setDeleting]     = useState<string | null>(null);
+  const [copied, setCopied]         = useState<string | null>(null);
+  const [showLost, setShowLost]     = useState(false);
 
   const [ownerName,        setOwnerName]        = useState("");
   const [ownerEmail,       setOwnerEmail]        = useState("");
@@ -260,6 +275,117 @@ export default function OnboardListPage() {
     }
   }
 
+  async function leadAction(token: string, action: "followed_up" | "lost" | "back") {
+    const r = await fetch(`/api/onboard/${token}/lead`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-secret": process.env.NEXT_PUBLIC_ADMIN_SECRET ?? "" },
+      body: JSON.stringify({ action }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setSessions(prev => prev.map(x => x.token === token ? { ...x, lead_status: d.lead_status ?? null, followed_up_at: d.followed_up_at ?? x.followed_up_at } : x));
+  }
+
+  function FollowUp({ s }: { s: Session }) {
+    const g = leadGroup(s);
+    const first = (s.owner_name ?? "").trim().split(/\s+/)[0] || "there";
+    const link = `https://www.prosperaproperties.co/market-comp/${s.token}`;
+    const text = `Hi ${first}, I updated your rental report. It now shows homes for rent near you right now, with links: ${link}\n\nAre you still thinking about renting it out? Happy to answer any questions.\n\nEbin`;
+    const linkBtn: React.CSSProperties = { background: "none", border: "none", padding: "6px 0", cursor: "pointer", fontSize: 14, fontWeight: 600, color: NAVY, textDecoration: "underline", textUnderlineOffset: 3, fontFamily: "inherit" };
+    return (
+      <div onClick={e => e.stopPropagation()} style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${CARD_BORDER}`, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 20px", cursor: "default" }}>
+        <span style={{ fontSize: 14, color: MUTED, flex: "1 1 260px" }}>
+          Sent {ago(s.created_at)}
+          {s.followed_up_at ? ` · Followed up ${ago(s.followed_up_at)}` : ""}
+          {" · "}{s.report_viewed_at ? `Opened their report ${ago(s.report_viewed_at)}` : "Has not opened their report"}
+        </span>
+        {g === "lost" ? (
+          <button style={linkBtn} onClick={() => leadAction(s.token, "back")}>Bring back</button>
+        ) : (<>
+          <button style={linkBtn} onClick={async () => { await navigator.clipboard.writeText(text); setCopied(s.token); setTimeout(() => setCopied(null), 2000); }}>
+            {copied === s.token ? "Copied ✓" : "Copy follow-up message"}
+          </button>
+          <button style={linkBtn} onClick={() => leadAction(s.token, "followed_up")}>I followed up today</button>
+          <button style={{ ...linkBtn, color: MUTED }} onClick={() => leadAction(s.token, "lost")}>They said no</button>
+        </>)}
+      </div>
+    );
+  }
+
+  const renderCard = (s: Session) => {
+              const st = statusStyle(s.status);
+              const isPlacementOnly = s.service_type === "placement";
+              const totalSteps = isPlacementOnly ? 4 : 10;
+              const progress = Math.max(0, Math.min(100, ((s.current_step - 2) / (totalSteps - 2)) * 100));
+              return (
+                <div
+                  key={s.token}
+                  onClick={() => router.push(`/admin/onboard/${s.token}`)}
+                  style={{
+                    background: CARD, border: `1px solid ${CARD_BORDER}`,
+                    borderLeft: `3px solid ${st.border}`, boxShadow: CARD_SHADOW,
+                    borderRadius: 16, padding: "20px 24px", cursor: "pointer",
+                    transition: "box-shadow 0.15s",
+                  }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 8px rgba(15,28,40,0.08), 0 12px 32px rgba(15,28,40,0.12)"; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = CARD_SHADOW; }}
+                >
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                        <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: NAVY }}>
+                          {s.owner_name ?? "Unnamed"}
+                        </p>
+                        <span style={{
+                          fontSize: 11, fontWeight: 700, color: st.badge,
+                          background: st.badgeBg, padding: "2px 8px", borderRadius: 6,
+                        }}>
+                          {st.label}
+                        </span>
+                        <span style={{
+                          fontSize: 11, fontWeight: 600, color: SUBTLE,
+                          background: "rgba(15,28,40,0.06)", padding: "2px 8px", borderRadius: 6,
+                        }}>
+                          {s.service_type === "management" ? "Placement + Mgmt" : "Placement only"}
+                        </span>
+                      </div>
+                      {s.owner_email && <p style={{ margin: "0 0 2px", fontSize: 14, color: MUTED }}>{s.owner_email}</p>}
+                      {s.property_address && <p style={{ margin: "0 0 10px", fontSize: 14, color: MUTED }}>{s.property_address}</p>}
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontSize: 12, color: SUBTLE, flexShrink: 0 }}>Step {Math.min(s.current_step, totalSteps)} of {totalSteps}</span>
+                        <div style={{ flex: 1, height: 4, background: "rgba(15,28,40,0.08)", borderRadius: 3 }}>
+                          <div style={{
+                            height: "100%", width: `${progress}%`,
+                            background: s.status === "complete" ? GREEN : BURGUNDY,
+                            borderRadius: 3, transition: "width 0.3s",
+                          }} />
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
+                      <p style={{ margin: 0, fontSize: 12, color: SUBTLE }}>{timeAgo(s.created_at)}</p>
+                      <button
+                        onClick={e => handleDelete(s.token, e)}
+                        disabled={deleting === s.token}
+                        style={{
+                          background: "none", border: "none", cursor: "pointer",
+                          color: deleting === s.token ? SUBTLE : RED,
+                          fontSize: 13, fontWeight: 600, padding: "2px 6px",
+                          borderRadius: 6, opacity: deleting === s.token ? 0.5 : 1,
+                          fontFamily: "var(--font-poppins), -apple-system, sans-serif",
+                          transition: "background 0.15s",
+                        }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = RED_BG; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "none"; }}
+                      >
+                        {deleting === s.token ? "…" : "Delete"}
+                      </button>
+                    </div>
+                  </div>
+                  {leadGroup(s) !== "signed" && <FollowUp s={s} />}
+                </div>
+              );
+};
+
   return (
     <div style={{
       minHeight: "100vh", background: BG,
@@ -279,7 +405,9 @@ export default function OnboardListPage() {
               Landlords
             </h1>
             <p style={{ margin: "4px 0 0", fontSize: 14, color: MUTED }}>
-              {sessions.length > 0 ? `${sessions.length} session${sessions.length > 1 ? "s" : ""}` : "No sessions yet"}
+              {sessions.length > 0
+                ? `${sessions.filter(x => leadGroup(x) === "signed").length} signed · ${sessions.filter(x => leadGroup(x) === "waiting").length} waiting · ${sessions.filter(x => leadGroup(x) === "cold").length} cold`
+                : "No landlords yet"}
             </p>
           </div>
           <button
@@ -870,76 +998,25 @@ export default function OnboardListPage() {
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {sessions.map(s => {
-              const st = statusStyle(s.status);
-              const isPlacementOnly = s.service_type === "placement";
-              const totalSteps = isPlacementOnly ? 4 : 10;
-              const progress = Math.max(0, Math.min(100, ((s.current_step - 2) / (totalSteps - 2)) * 100));
+            {([
+              ["waiting", "Waiting on them", "Report sent. No signature yet."],
+              ["cold", "Cold", `No yes after ${COLD_DAYS} days. Send them their report again with one easy question. Then tap "I followed up today".`],
+              ["signed", "Signed", "Agreement signed. Finish their setup."],
+              ["lost", "Said no", "Kept here in case they come back."],
+            ] as const).map(([g, title, help]) => {
+              const list = sessions.filter(x => leadGroup(x) === g);
+              if (!list.length) return null;
+              const closed = g === "lost" && !showLost;
               return (
-                <div
-                  key={s.token}
-                  onClick={() => router.push(`/admin/onboard/${s.token}`)}
-                  style={{
-                    background: CARD, border: `1px solid ${CARD_BORDER}`,
-                    borderLeft: `3px solid ${st.border}`, boxShadow: CARD_SHADOW,
-                    borderRadius: 16, padding: "20px 24px", cursor: "pointer",
-                    transition: "box-shadow 0.15s",
-                  }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = "0 2px 8px rgba(15,28,40,0.08), 0 12px 32px rgba(15,28,40,0.12)"; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = CARD_SHADOW; }}
-                >
-                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                        <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: NAVY }}>
-                          {s.owner_name ?? "Unnamed"}
-                        </p>
-                        <span style={{
-                          fontSize: 11, fontWeight: 700, color: st.badge,
-                          background: st.badgeBg, padding: "2px 8px", borderRadius: 6,
-                        }}>
-                          {st.label}
-                        </span>
-                        <span style={{
-                          fontSize: 11, fontWeight: 600, color: SUBTLE,
-                          background: "rgba(15,28,40,0.06)", padding: "2px 8px", borderRadius: 6,
-                        }}>
-                          {s.service_type === "management" ? "Placement + Mgmt" : "Placement only"}
-                        </span>
-                      </div>
-                      {s.owner_email && <p style={{ margin: "0 0 2px", fontSize: 14, color: MUTED }}>{s.owner_email}</p>}
-                      {s.property_address && <p style={{ margin: "0 0 10px", fontSize: 14, color: MUTED }}>{s.property_address}</p>}
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ fontSize: 12, color: SUBTLE, flexShrink: 0 }}>Step {Math.min(s.current_step, totalSteps)} of {totalSteps}</span>
-                        <div style={{ flex: 1, height: 4, background: "rgba(15,28,40,0.08)", borderRadius: 3 }}>
-                          <div style={{
-                            height: "100%", width: `${progress}%`,
-                            background: s.status === "complete" ? GREEN : BURGUNDY,
-                            borderRadius: 3, transition: "width 0.3s",
-                          }} />
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-                      <p style={{ margin: 0, fontSize: 12, color: SUBTLE }}>{timeAgo(s.created_at)}</p>
-                      <button
-                        onClick={e => handleDelete(s.token, e)}
-                        disabled={deleting === s.token}
-                        style={{
-                          background: "none", border: "none", cursor: "pointer",
-                          color: deleting === s.token ? SUBTLE : RED,
-                          fontSize: 13, fontWeight: 600, padding: "2px 6px",
-                          borderRadius: 6, opacity: deleting === s.token ? 0.5 : 1,
-                          fontFamily: "var(--font-poppins), -apple-system, sans-serif",
-                          transition: "background 0.15s",
-                        }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = RED_BG; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "none"; }}
-                      >
-                        {deleting === s.token ? "…" : "Delete"}
-                      </button>
-                    </div>
+                <div key={g} style={{ marginBottom: 18 }}>
+                  <div onClick={g === "lost" ? () => setShowLost(v => !v) : undefined}
+                    style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "10px 0 8px", cursor: g === "lost" ? "pointer" : "default" }}>
+                    <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#666" }}>
+                      {title} · {list.length}{g === "lost" ? (closed ? "  ▸" : "  ▾") : ""}
+                    </p>
                   </div>
+                  {!closed && <p style={{ margin: "0 0 10px", fontSize: 14, color: MUTED }}>{help}</p>}
+                  {!closed && <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{list.map(renderCard)}</div>}
                 </div>
               );
             })}
