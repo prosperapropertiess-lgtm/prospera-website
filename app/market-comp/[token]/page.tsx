@@ -10,6 +10,7 @@ import MoreDetails from "@/components/market-comp/MoreDetails";
 import { ownerFacts } from "@/lib/market/scan-check";
 import { personalNote, type PersonalNote } from "@/lib/owner-note";
 import { geocode } from "@/lib/nearby";
+import { placeComps } from "@/lib/comp-enrich";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -206,6 +207,16 @@ export default async function MarketCompPage({ params }: PageProps) {
       await getSupabaseAdmin().from("onboarding_sessions").update({ property_lat: lat, property_lng: lng }).eq("token", token);
     }
   }
+  // Older analyses saved comps without a location: look them up once (for the map) and save.
+  const comps = data.comparables as { address: string; latitude?: number; longitude?: number; km?: number | null; lat?: number | null; lng?: number | null }[];
+  if (lat != null && lng != null && comps.length && comps.some((c) => c.latitude == null && c.km === undefined)) {
+    const work = comps.map((c) => ({ ...c, lat: c.latitude ?? null, lng: c.longitude ?? null }));
+    await placeComps({ lat, lng, address: data.property_address ?? "", city: data.property_city }, work).catch(() => null);
+    const placed = work.map(({ lat: la, lng: ln, ...c }) => ({ ...c, latitude: la ?? undefined, longitude: ln ?? undefined, km: c.km ?? null }));
+    data.comparables = placed as typeof data.comparables;
+    await getSupabaseAdmin().from("onboarding_sessions").update({ comparables: placed }).eq("token", token);
+  }
+
   const [facts, note] = await Promise.all([
     ownerFacts({ bedrooms: data.bedrooms, property_type: data.property_type }).catch(() => null),
     personalNote({

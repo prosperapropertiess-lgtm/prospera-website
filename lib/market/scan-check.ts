@@ -159,7 +159,7 @@ export async function ownerFacts(home: { bedrooms?: number | null; property_type
   const match = (r: ScanRow) => r.beds === beds && (!useType || r.type.includes(typeKey));
   const group = `${beds}-bed ${useType ? `${typeKey}s` : "homes"}`;
   const now = latest.rows.filter(match);
-  const med = (xs: number[]) => (xs.length ? q([...xs].sort((a, b) => a - b), 0.5) : null);
+  const med = (xs: number[]) => (xs.length ? Math.round(q([...xs].sort((a, b) => a - b), 0.5) / 5) * 5 : null);
 
   const trend = scans.map((sc) => {
     const ps = sc.rows.filter(match).map((r) => r.price);

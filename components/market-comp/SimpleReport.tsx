@@ -44,6 +44,7 @@ export interface SimpleReportData {
 
 const NAVY = "#1F2F3A", BURGUNDY = "#8B2030", BORDER = "#D8D2C8", WARM = "#F7F5F2", MUTED = "#666666", TEXT = "#222222";
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-CA")}`;
+const titleCase = (s: string) => s.replace(/\b([a-z])([a-z]*)/g, (_, a: string, b: string) => a.toUpperCase() + b);
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", day: "numeric", timeZone: "UTC" });
 const shortDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -117,7 +118,7 @@ export default function SimpleReport({ data }: { data: SimpleReportData }) {
               ? <>We think your home should list at <span style={{ whiteSpace: "nowrap" }}>{money(rent)}</span> a month.</>
               : <>Here is what homes like yours rent for.</>}
           </h1>
-          {data.address && <p className="text-base mb-2" style={{ color: "rgba(250,248,245,0.8)" }}>{data.address}{data.city ? `, ${data.city}` : ""} · {what}</p>}
+          {data.address && <p className="text-base mb-2" style={{ color: "rgba(250,248,245,0.8)" }}>{titleCase(data.address)}{data.city && !data.address.toLowerCase().includes(data.city.toLowerCase()) ? `, ${data.city}` : ""} · {what}</p>}
           {data.rent_low && data.rent_high && (
             <p className="text-base" style={{ color: "rgba(250,248,245,0.8)" }}>Homes like yours list for {money(data.rent_low)} to {money(data.rent_high)}.</p>
           )}
@@ -164,7 +165,7 @@ export default function SimpleReport({ data }: { data: SimpleReportData }) {
                 {g.items.map((c) => (
                   <div key={c.n} className="rounded-xl border bg-white p-5" style={{ borderColor: BORDER }}>
                     <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                      <p className="text-base font-semibold"><span style={{ color: MUTED, fontWeight: 500 }}>{c.n}.</span> {c.address}</p>
+                      <p className="text-base font-semibold"><span style={{ color: MUTED, fontWeight: 500 }}>{c.n}.</span> {c.address.replace(/,\s*Canada$/i, "")}</p>
                       <p className="text-xl font-bold" style={{ color: NAVY }}>{money(c.rent)}<span className="text-sm font-normal" style={{ color: MUTED }}>/mo</span></p>
                     </div>
                     <p className="text-sm mt-1" style={{ color: MUTED }}>
@@ -264,7 +265,7 @@ export default function SimpleReport({ data }: { data: SimpleReportData }) {
           <Trend points={f.trend} />
           <p className="text-base mt-5">
             On {day(trendFirst.date)}, it was about <strong>{money(trendFirst.median)}</strong>. Now it&apos;s about <strong>{money(trendLast.median)}</strong>.{" "}
-            {trendLast.median > trendFirst.median ? "Prices are going up a little." : trendLast.median < trendFirst.median ? "Prices are going down a little." : "Prices are holding steady."}
+            {Math.abs(trendLast.median - trendFirst.median) / trendFirst.median < 0.01 ? "Prices are holding steady." : trendLast.median > trendFirst.median ? "Prices are going up a little." : "Prices are going down a little."}
           </p>
         </Section>
       )}
