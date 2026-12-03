@@ -19,7 +19,7 @@ export default function OwnerMap({ home, comps }: { home: [number, number]; comp
     (async () => {
       const L = (await import("leaflet")).default;
       if (cancelled || !el.current) return;
-      map = L.map(el.current, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+      map = L.map(el.current, { scrollWheelZoom: false, zoomControl: true, attributionControl: true }).setView(home, 13);
       L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
         maxZoom: 19, subdomains: "abcd",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -27,7 +27,7 @@ export default function OwnerMap({ home, comps }: { home: [number, number]; comp
 
       const ring = { color: "#1F2F3A", weight: 1, opacity: 0.5, dashArray: "4 6", fill: false };
       L.circle(home, { radius: 1000, ...ring }).addTo(map).bindTooltip("1 km", { permanent: true, direction: "top", className: "om-ring" });
-      const five = L.circle(home, { radius: 5000, ...ring }).addTo(map).bindTooltip("5 km", { permanent: true, direction: "top", className: "om-ring" });
+      L.circle(home, { radius: 5000, ...ring }).addTo(map).bindTooltip("5 km", { permanent: true, direction: "top", className: "om-ring" });
 
       L.marker(home, {
         icon: L.divIcon({ className: "", html: '<div class="om-home">Your home</div>', iconSize: undefined }),
@@ -42,7 +42,8 @@ export default function OwnerMap({ home, comps }: { home: [number, number]; comp
       }
 
       const near = comps.filter((c) => map!.distance(home, [c.lat, c.lng]) <= 8000);
-      const bounds = five.getBounds();
+      // Show the 1 km ring plus every nearby pin (the 5 km ring can run off the edge).
+      const bounds = L.latLng(home).toBounds(2400);
       for (const c of near) bounds.extend([c.lat, c.lng]);
       map.fitBounds(bounds, { padding: [16, 16] });
     })();
