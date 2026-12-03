@@ -20,14 +20,17 @@ export default function OwnerMap({ home, comps }: { home: [number, number]; comp
       const L = (await import("leaflet")).default;
       if (cancelled || !el.current) return;
       map = L.map(el.current, { scrollWheelZoom: false, zoomControl: true, attributionControl: true }).setView(home, 13);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-        maxZoom: 19, subdomains: "abcd",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
 
-      const ring = { color: "#1F2F3A", weight: 1, opacity: 0.5, dashArray: "4 6", fill: false };
-      L.circle(home, { radius: 1000, ...ring }).addTo(map).bindTooltip("1 km", { permanent: true, direction: "top", className: "om-ring" });
-      L.circle(home, { radius: 5000, ...ring }).addTo(map).bindTooltip("5 km", { permanent: true, direction: "top", className: "om-ring" });
+      // Rings at 1 km and 5 km, labelled on their top edge.
+      const ring = { color: "#1F2F3A", weight: 1.2, opacity: 0.55, dashArray: "4 6", fill: false, interactive: false };
+      for (const [m, label] of [[1000, "1 km"], [5000, "5 km"]] as const) {
+        L.circle(home, { radius: m, ...ring }).addTo(map);
+        L.marker([home[0] + m / 111320, home[1]], { interactive: false, icon: L.divIcon({ className: "", html: `<div class="om-ring">${label}</div>`, iconSize: undefined }) }).addTo(map);
+      }
 
       L.marker(home, {
         icon: L.divIcon({ className: "", html: '<div class="om-home">Your home</div>', iconSize: undefined }),
@@ -56,10 +59,10 @@ export default function OwnerMap({ home, comps }: { home: [number, number]; comp
         .om-home { transform: translate(-50%, -50%); background: #1F2F3A; color: #FAF8F5; font: 600 13px var(--font-dm-sans), sans-serif; padding: 6px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
         .om-pin { transform: translate(-50%, -50%); background: #fff; color: #222; font: 600 13px var(--font-dm-sans), sans-serif; padding: 4px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid #D8D2C8; box-shadow: 0 2px 6px rgba(0,0,0,.12); cursor: pointer; }
         .om-pin b { color: #666; font-weight: 600; margin-right: 2px; }
-        .om-ring { background: transparent; border: none; box-shadow: none; color: #666; font: 600 11px var(--font-dm-sans), sans-serif; }
-        .om-ring::before { display: none; }
+        .om-ring { transform: translate(-50%, -50%); background: #F7F5F2; color: #666; font: 600 11px var(--font-dm-sans), sans-serif; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+        .om-map .leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(0.92); }
       `}</style>
-      <div ref={el} style={{ height: 380, width: "100%", borderRadius: 14, overflow: "hidden", border: "1px solid #D8D2C8", background: "#EEE" }} />
+      <div ref={el} className="om-map" style={{ height: 380, width: "100%", borderRadius: 14, overflow: "hidden", border: "1px solid #D8D2C8", background: "#EEE" }} />
     </>
   );
 }
