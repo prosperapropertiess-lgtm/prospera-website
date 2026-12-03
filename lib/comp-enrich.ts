@@ -14,6 +14,28 @@ export function km(a: [number, number], b: [number, number]) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 
+const UA = "prospera-listings/1.0 (+https://www.prosperaproperties.co)";
+
+/** Cross-streets ("Huron St & Highbury Ave N"): street lookups can't place an intersection,
+ *  so search both names together near the home. Usually lands on a stop or corner
+ *  named after that intersection. Good to a few hundred metres, enough for 1 km / 5 km. */
+async function intersection(address: string, near: [number, number] | null): Promise<[number, number] | null> {
+  const parts = address.split(/,/)[0].split(/\s*(?:&|\band\b|\/|@)\s*/i).map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const short = (x: string) => x.replace(/\b(street|st|avenue|ave|road|rd|drive|dr|crescent|cres|boulevard|blvd|court|ct|lane|ln|way|place|pl|north|south|east|west|n|s|e|w)\b\.?/gi, "").trim();
+  const q = `${short(parts[0])} ${short(parts[1])} London Ontario`;
+  const bias = near ? `&lat=${near[0]}&lon=${near[1]}` : "&lat=42.9849&lon=-81.2453";
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5${bias}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!r?.ok) return null;
+  const d = await r.json().catch(() => null) as { features?: { geometry: { coordinates: [number, number] }; properties: { name?: string; street?: string; city?: string } }[] } | null;
+  const a = short(parts[0]).toLowerCase(), b = short(parts[1]).toLowerCase();
+  const hit = d?.features?.find((f) => {
+    const text = `${f.properties.name ?? ""} ${f.properties.street ?? ""}`.toLowerCase();
+    return text.includes(a) && text.includes(b);
+  });
+  return hit ? [hit.geometry.coordinates[1], hit.geometry.coordinates[0]] : null;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ok = (lat: unknown, lng: unknown) => typeof lat === "number" && typeof lng === "number" && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
 
@@ -27,7 +49,8 @@ export async function placeComps<T extends Locatable>(home: { lat?: number | nul
   for (const c of comps) {
     if (!ok(c.lat, c.lng)) {
       if (lookups++ > 0) await sleep(1100);
-      const g = await geocode(c.address, home.city || "London").catch(() => null);
+      let g = /&|\band\b|\/|@/i.test(c.address.split(",")[0]) ? null : await geocode(c.address, home.city || "London").catch(() => null);
+      if (!g) g = await intersection(c.address, h).catch(() => null);
       if (g) { c.lat = g[0]; c.lng = g[1]; }
     }
     c.km = h && ok(c.lat, c.lng) ? Math.round(km(h, [c.lat!, c.lng!]) * 10) / 10 : null;
