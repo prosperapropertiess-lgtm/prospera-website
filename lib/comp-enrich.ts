@@ -36,6 +36,17 @@ async function intersection(address: string, near: [number, number] | null): Pro
   return hit ? [hit.geometry.coordinates[1], hit.geometry.coordinates[0]] : null;
 }
 
+/** Forgiving lookup for typed-in addresses ("241 homestead cresent"): free-text search near London. */
+export async function fuzzyPlace(address: string, city: string | null): Promise<[number, number] | null> {
+  const q = `${address.replace(/\bcresent\b/gi, "crescent")}, ${city || "London"}, Ontario`;
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lat=42.9849&lon=-81.2453`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  if (!r?.ok) return null;
+  const d = await r.json().catch(() => null) as { features?: { geometry: { coordinates: [number, number] } }[] } | null;
+  const c = d?.features?.[0]?.geometry.coordinates;
+  // Must land in the London area, or it's a wrong match.
+  return c && Math.abs(c[1] - 42.98) < 0.4 && Math.abs(c[0] + 81.25) < 0.6 ? [c[1], c[0]] : null;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ok = (lat: unknown, lng: unknown) => typeof lat === "number" && typeof lng === "number" && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
 
@@ -45,12 +56,13 @@ export interface Locatable { address: string; lat?: number | null; lng?: number 
 export async function placeComps<T extends Locatable>(home: { lat?: number | null; lng?: number | null; address: string; city: string | null }, comps: T[]) {
   let h: [number, number] | null = ok(home.lat, home.lng) ? [home.lat!, home.lng!] : null;
   let lookups = 0;
-  if (!h) { h = await geocode(home.address, home.city || "London").catch(() => null); lookups++; }
+  if (!h) { h = await geocode(home.address, home.city || "London").catch(() => null) ?? await fuzzyPlace(home.address, home.city).catch(() => null); lookups++; }
   for (const c of comps) {
     if (!ok(c.lat, c.lng)) {
       if (lookups++ > 0) await sleep(1100);
       let g = /&|\band\b|\/|@/i.test(c.address.split(",")[0]) ? null : await geocode(c.address, home.city || "London").catch(() => null);
       if (!g) g = await intersection(c.address, h).catch(() => null);
+      if (!g) g = await fuzzyPlace(c.address, home.city).catch(() => null);
       if (g) { c.lat = g[0]; c.lng = g[1]; }
     }
     c.km = h && ok(c.lat, c.lng) ? Math.round(km(h, [c.lat!, c.lng!]) * 10) / 10 : null;

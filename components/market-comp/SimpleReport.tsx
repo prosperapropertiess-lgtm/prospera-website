@@ -169,7 +169,7 @@ export default function SimpleReport({ data }: { data: SimpleReportData }) {
                       <p className="text-xl font-bold" style={{ color: NAVY }}>{money(c.rent)}<span className="text-sm font-normal" style={{ color: MUTED }}>/mo</span></p>
                     </div>
                     <p className="text-sm mt-1" style={{ color: MUTED }}>
-                      {[c.km != null ? (c.km < 1 ? `${Math.round(c.km * 1000)} m away` : `${c.km} km away`) : null, c.bedrooms ? `${c.bedrooms} bed` : null, c.bathrooms ? `${c.bathrooms} bath` : null].filter(Boolean).join(" · ")}
+                      {[c.km != null ? (c.km < 0.2 ? "Very close" : c.km < 1 ? `${Math.round(c.km * 10) * 100} m away` : `${c.km} km away`) : null, c.bedrooms ? `${c.bedrooms} bed` : null, c.bathrooms ? `${c.bathrooms} bath` : null].filter(Boolean).join(" · ")}
                     </p>
                     {c.vs_home && <p className="text-sm mt-3" style={{ color: "#333333" }}>{c.vs_home}</p>}
                     {c.url && (

@@ -10,7 +10,7 @@ import MoreDetails from "@/components/market-comp/MoreDetails";
 import { ownerFacts } from "@/lib/market/scan-check";
 import { personalNote, type PersonalNote } from "@/lib/owner-note";
 import { geocode } from "@/lib/nearby";
-import { placeComps } from "@/lib/comp-enrich";
+import { placeComps, fuzzyPlace } from "@/lib/comp-enrich";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -201,7 +201,8 @@ export default async function MarketCompPage({ params }: PageProps) {
   // The simple page on top: everything built from real data, nothing guessed.
   let lat = raw.property_lat as number | null, lng = raw.property_lng as number | null;
   if ((lat == null || lng == null) && data.property_address) {
-    const g = await geocode(data.property_address, data.property_city ?? "London").catch(() => null);
+    const g = await geocode(data.property_address, data.property_city ?? "London").catch(() => null)
+      ?? await fuzzyPlace(data.property_address, data.property_city).catch(() => null);
     if (g) {
       [lat, lng] = g;
       await getSupabaseAdmin().from("onboarding_sessions").update({ property_lat: lat, property_lng: lng }).eq("token", token);
