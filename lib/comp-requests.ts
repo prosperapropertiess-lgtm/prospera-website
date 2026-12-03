@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { checkAgainstScan } from "@/lib/market/scan-check";
 
 // Marketplace comps from Muse. Facebook Marketplace has no API, so the website
 // can't search it. Muse can, in a logged-in browser. The admin asks
@@ -113,7 +114,10 @@ export async function saveCompResults(id: string, input: CompResultInput) {
   if (!comps.length) return { error: "None of the comps had an address (or title) and a rent between $300 and $20,000", status: 400 };
 
   const rents = comps.map((c) => c.rent).sort((a, b) => a - b);
+  // Cross-check against our own Marketplace scan before anyone relies on it.
+  const check = await checkAgainstScan({ bedrooms: existing.bedrooms, property_type: existing.property_type }, comps).catch(() => null);
   const { data, error } = await db.from("comp_requests").update({
+    check,
     status: "done", comps, completed_at: new Date().toISOString(),
     rent_low: n(input.rent_low) ?? pct(rents, 0.25),
     rent_market: n(input.rent_market) ?? pct(rents, 0.5),

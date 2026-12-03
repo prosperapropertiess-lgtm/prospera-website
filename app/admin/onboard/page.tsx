@@ -154,6 +154,7 @@ export default function OnboardListPage() {
   // Facebook Marketplace comps from Muse (it searches, posts back, we fill the comps in).
   const [museStatus, setMuseStatus] = useState<"" | "pending" | "working" | "done" | "error">("");
   const [museNote, setMuseNote]     = useState("");
+  const [museFlag, setMuseFlag]     = useState(false); // Muse's comps disagree with our own scan
   const musePoll = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (musePoll.current) clearInterval(musePoll.current); }, []);
   const [parseInsights, setParseInsights] = useState("");
@@ -629,10 +630,10 @@ export default function OnboardListPage() {
                                 const found = (req.comps ?? []) as Array<{ address: string; rent: number; days_listed?: number | null; description?: string | null; notes?: string | null; url?: string | null; bedrooms?: number | null }>;
                                 setComps((prev) => [
                                   ...prev.filter((c) => c.address.trim()),
-                                  ...found.map((c) => ({
+                                  ...found.map((c, i) => ({
                                     address: c.address, rent: String(c.rent), days_on_market: c.days_listed != null ? String(c.days_listed) : "",
                                     ad_description: c.description ?? "",
-                                    notes: ["Facebook Marketplace", c.bedrooms ? `${c.bedrooms} bed` : "", c.notes ?? "", c.url ?? ""].filter(Boolean).join(" · "),
+                                    notes: ["Facebook Marketplace", c.bedrooms ? `${c.bedrooms} bed` : "", req.check?.comps?.[i]?.note ? `Check: ${req.check.comps[i].note}` : "", c.notes ?? "", c.url ?? ""].filter(Boolean).join(" · "),
                                   })),
                                 ].slice(0, 5));
                                 setRentLow((v) => v || (req.rent_low ? String(req.rent_low) : v));
@@ -640,7 +641,8 @@ export default function OnboardListPage() {
                                 setRentPremium((v) => v || (req.rent_premium ? String(req.rent_premium) : v));
                                 if (req.summary) setMarketResearch((v) => v ? `${v}\n\nMuse (Marketplace): ${req.summary}` : `Muse (Marketplace): ${req.summary}`);
                                 setMuseStatus("done");
-                                setMuseNote(`Muse found ${found.length} on Marketplace${found.length > 5 ? " (first 5 added)" : ""}.`);
+                                setMuseNote(`Muse found ${found.length} on Marketplace${found.length > 5 ? " (first 5 added)" : ""}.${req.check?.summary ? ` ${req.check.summary}` : ""}`);
+                                setMuseFlag(req.check?.verdict === "higher" || req.check?.verdict === "lower");
                               }
                             }, 8000);
                           }}
@@ -661,7 +663,7 @@ export default function OnboardListPage() {
                     </div>
 
                     {museStatus && (
-                      <p style={{ fontSize: 13, margin: "0 0 10px", color: museStatus === "error" ? "#B42318" : museStatus === "done" ? "#0A7A52" : MUTED }}>
+                      <p style={{ fontSize: 13, margin: "0 0 10px", color: museStatus === "error" ? "#B42318" : museStatus === "done" ? (museFlag ? "#B45309" : "#0A7A52") : MUTED, lineHeight: 1.5 }}>
                         {museStatus === "pending" ? "Sent to Muse. Keep filling in the form. Marketplace comps drop in here when Muse is done."
                           : museStatus === "working" ? "Muse is searching Facebook Marketplace…" : museNote}
                       </p>

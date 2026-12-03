@@ -40,3 +40,13 @@ Rules:
 - `rent_low` / `rent_market` / `rent_premium` are optional. If left out, they're worked out from the comps (25th percentile, median, 75th).
 - Returns `{ request, skipped }`. `skipped` counts comps dropped for missing address or rent.
 - A cancelled request returns `409`.
+
+## The website checks Muse's comps against our own scans
+When comps are posted, the website compares them with every published Marketplace
+scan we have (`check` on the request):
+- **Same listing over time:** Marketplace item ids from `url` are matched across past scans.
+  That shows how long a comp has sat and whether its price dropped, which usually means it's priced too high.
+  **Always include the Marketplace `url`** so this works.
+- **Where each rent sits:** low, typical or high compared with our latest scan for the same bedrooms (and type when there are enough).
+- **Overall:** the comps' median vs. our scan's median, plus the median scan by scan.
+  More than 7% apart gets flagged for Ebin to take a second look.
