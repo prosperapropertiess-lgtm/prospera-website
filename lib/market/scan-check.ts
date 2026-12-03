@@ -127,7 +127,7 @@ export async function checkAgainstScan(
     ? `Our scan (${data.scannedOn}) has only ${prices.length} ${group} listed, too few to compare.`
     : `Our scan (${data.scannedOn}): ${prices.length} ${group}, most at ${money(p25)} to ${money(p75)}, median ${money(median)}. ` +
       `Muse's comps sit at ${money(compsMedian!)}, ${verdict === "matches" ? `in line (${diff! >= 0 ? "+" : ""}${diff}%)` : `${Math.abs(diff!)}% ${verdict}. Worth a second look`}.` +
-      (seenCount ? ` ${seenCount} of ${comps.length} comps are also in our scans.` : "") +
+      (seenCount ? ` ${seenCount} of ${comps.length} comps ${seenCount === 1 ? "is" : "are"} also in our scans.` : "") +
       (trend.length >= 2 ? ` Median over time: ${trend.map((t) => `${fmtDate(t.date)} ${money(t.median)}`).join(" → ")}.` : "") +
       (sat.length ? ` ${sat.length} comp${sat.length > 1 ? "s have" : " has"} sat 2+ scans or dropped price, so ${sat.length > 1 ? "they're" : "it's"} likely priced too high.` : "");
   return { scanned_on: data.scannedOn, group, count: prices.length, median, p25, p75, comps_median: compsMedian, diff_pct: diff, trend, verdict, summary, comps: checks };
