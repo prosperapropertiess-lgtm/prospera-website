@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { checkAgainstScan } from "@/lib/market/scan-check";
-import { placeComps, compareToHome } from "@/lib/comp-enrich";
+import { placeComps, compareToHome, type Features } from "@/lib/comp-enrich";
 
 // Marketplace comps from Muse. Facebook Marketplace has no API, so the website
 // can't search it. Muse can, in a logged-in browser. The admin asks
@@ -22,6 +22,7 @@ export interface Comp {
   lng?: number | null;
   km?: number | null;          // straight-line distance from the owner's home
   vs_home?: string | null;     // "Has: garage. Doesn't have: backyard."
+  features?: Features | null;  // yes/no/unknown per feature, read from the ad
 }
 
 export interface CompRequestInput {
@@ -126,14 +127,14 @@ export async function saveCompResults(id: string, input: CompResultInput) {
   // Distance from the owner's home, and what each one has vs. the home (from its ad).
   const home = await placeComps({ lat: existing.lat, lng: existing.lng, address: existing.address, city: existing.city }, comps);
   if (home && (existing.lat == null || existing.lng == null)) await db.from("comp_requests").update({ lat: home[0], lng: home[1] }).eq("id", id);
-  await compareToHome(existing.home_summary, comps);
+  const homeFeatures = await compareToHome(existing.home_summary, comps);
   comps.sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
 
   const rents = comps.map((c) => c.rent).sort((a, b) => a - b);
   // Cross-check against our own Marketplace scan before anyone relies on it.
   const check = await checkAgainstScan({ bedrooms: existing.bedrooms, property_type: existing.property_type }, comps).catch(() => null);
   const { data, error } = await db.from("comp_requests").update({
-    check,
+    check, home_features: homeFeatures,
     status: "done", comps, completed_at: new Date().toISOString(),
     rent_low: n(input.rent_low) ?? pct(rents, 0.25),
     rent_market: n(input.rent_market) ?? pct(rents, 0.5),
@@ -142,7 +143,7 @@ export async function saveCompResults(id: string, input: CompResultInput) {
   }).eq("id", id).select().single();
   if (error) return { error: error.message, status: 500 };
   // Landlord already added while Muse was searching: put the comps on their analysis.
-  if (existing.session_token) await attachToSession(existing.session_token, comps);
+  if (existing.session_token) await attachToSession(existing.session_token, comps, homeFeatures);
   return { request: data, skipped: input.comps.length - comps.length };
 }
 
@@ -152,23 +153,37 @@ export function toComparables(comps: Comp[]) {
     address: c.address, rent: c.rent, days_on_market: c.days_listed ?? null, ad_description: c.description ?? "",
     bedrooms: c.bedrooms ?? undefined, bathrooms: c.bathrooms ?? undefined,
     latitude: c.lat ?? undefined, longitude: c.lng ?? undefined, km: c.km ?? null,
-    url: c.url ?? null, vs_home: c.vs_home ?? null, source: c.source ?? "Facebook Marketplace",
+    url: c.url ?? null, vs_home: c.vs_home ?? null, features: c.features ?? null, source: c.source ?? "Facebook Marketplace",
   }));
 }
 
 /** Adds Muse's comps to a landlord's analysis, replacing earlier Marketplace comps but keeping any typed in by hand. */
-export async function attachToSession(token: string, comps: Comp[]) {
+export async function attachToSession(token: string, comps: Comp[], homeFeatures?: Features | null) {
   const db = getSupabaseAdmin();
   const { data: s } = await db.from("onboarding_sessions").select("comparables").eq("token", token).maybeSingle();
   if (!s) return;
   const mine = ((s.comparables as { source?: string }[] | null) ?? []).filter((c) => c.source !== "Facebook Marketplace");
-  await db.from("onboarding_sessions").update({ comparables: [...mine, ...toComparables(comps)] }).eq("token", token);
+  await db.from("onboarding_sessions").update({
+    comparables: [...mine, ...toComparables(comps)],
+    ...(homeFeatures ? { home_features: homeFeatures } : {}),
+  }).eq("token", token);
 }
 
 /** Called when a landlord is created from a form whose Muse request may still be running. */
 export async function linkRequestToSession(requestId: string, token: string) {
   const db = getSupabaseAdmin();
-  const { data } = await db.from("comp_requests").update({ session_token: token }).eq("id", requestId).select("status, comps").maybeSingle();
-  // Finished before the landlord was saved: the form already carried the comps over.
+  const { data } = await db.from("comp_requests").update({ session_token: token }).eq("id", requestId).select("status, comps, home_features").maybeSingle();
+  // Finished before the landlord was saved: the form carried the comps over, but not the
+  // feature grid.
+  // Keep the comps Ebin chose on the form; just add the features by matching the ad link.
+  if (data?.status === "done" && Array.isArray(data.comps) && data.comps.length) {
+    const byUrl = new Map((data.comps as Comp[]).filter((c) => c.url).map((c) => [c.url!, c]));
+    const { data: s } = await db.from("onboarding_sessions").select("comparables").eq("token", token).maybeSingle();
+    const comparables = ((s?.comparables as { url?: string | null }[] | null) ?? []).map((c) => {
+      const m = c.url ? byUrl.get(c.url) : undefined;
+      return m ? { ...c, features: m.features ?? null } : c;
+    });
+    await db.from("onboarding_sessions").update({ comparables, ...(data.home_features ? { home_features: data.home_features } : {}) }).eq("token", token);
+  }
   return data;
 }

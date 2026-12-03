@@ -58,13 +58,23 @@ export async function placeComps<T extends Locatable>(home: { lat?: number | nul
   return h;
 }
 
-export interface Describable { address: string; rent: number; bedrooms?: number | null; bathrooms?: number | null; property_type?: string | null; description?: string | null; vs_home?: string | null }
+export const FEATURES = [
+  ["parking", "Parking"], ["laundry_in_unit", "Laundry inside"], ["ac", "Air conditioning"],
+  ["yard", "Yard"], ["utilities_included", "Utilities included"], ["pets_ok", "Pets OK"],
+] as const;
+export type FeatureKey = typeof FEATURES[number][0];
+/** true = has it, false = says it doesn't, null = not mentioned */
+export type Features = Partial<Record<FeatureKey, boolean | null>>;
 
-/** One short line per comp: "Has: garage, utilities included. Doesn't have: backyard." */
-export async function compareToHome<T extends Describable>(homeSummary: string | null, comps: T[]) {
-  if (!homeSummary?.trim() || !process.env.ANTHROPIC_API_KEY) return;
+export interface Describable { address: string; rent: number; bedrooms?: number | null; bathrooms?: number | null; property_type?: string | null; description?: string | null; vs_home?: string | null; features?: Features | null }
+
+/** One short line per comp ("Has: garage, utilities included. Doesn't have: backyard.")
+ *  plus a yes/no/unknown feature list for the home and each comp (the side-by-side grid).
+ *  Returns the home's features. */
+export async function compareToHome<T extends Describable>(homeSummary: string | null, comps: T[]): Promise<Features | null> {
+  if (!homeSummary?.trim() || !process.env.ANTHROPIC_API_KEY) return null;
   const withText = comps.map((c, i) => ({ c, i })).filter(({ c }) => c.description?.trim());
-  if (!withText.length) return;
+  if (!withText.length) return null;
   try {
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const list = withText.map(({ c, i }) => `#${i} ${c.address}, $${c.rent}/mo, ${c.bedrooms ?? "?"} bed, ${c.bathrooms ?? "?"} bath${c.property_type ? `, ${c.property_type}` : ""}\n${c.description!.slice(0, 1500)}`).join("\n\n");
@@ -85,16 +95,32 @@ Rules:
 - Concrete features only (parking, garage, laundry, utilities, AC, yard, finishes, furnished, pets, size). No opinions or hype.
 - Max 15 words. If nothing differs, write "Similar features."
 - Don't describe tenants or who the home suits.
-Return ONLY JSON: [{"i": <number>, "line": "<text>"}]` }],
+Also fill in features for the owner's home and for each listing:
+parking, laundry_in_unit, ac, yard, utilities_included, pets_ok.
+true = clearly has it, false = clearly says it doesn't, null = not mentioned. Never guess.
+
+Return ONLY JSON:
+{"home": {"parking": true, ...}, "comps": [{"i": <number>, "line": "<text>", "features": {"parking": null, ...}}]}` }],
     });
     const raw = msg.content.find((b) => b.type === "text")?.text ?? "";
-    const m = raw.match(/\[[\s\S]*\]/);
-    if (!m) return;
-    for (const r of JSON.parse(m[0]) as { i: number; line: string }[]) {
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    const out = JSON.parse(m[0]) as { home?: Features; comps?: { i: number; line: string; features?: Features }[] };
+    const clean = (f?: Features): Features | null => {
+      if (!f || typeof f !== "object") return null;
+      const o: Features = {};
+      for (const [k] of FEATURES) { const v = f[k]; o[k] = v === true || v === false ? v : null; }
+      return o;
+    };
+    for (const r of out.comps ?? []) {
       const c = comps[r.i];
-      if (c && typeof r.line === "string" && r.line.trim()) c.vs_home = r.line.trim().slice(0, 160);
+      if (!c) continue;
+      if (typeof r.line === "string" && r.line.trim()) c.vs_home = r.line.trim().slice(0, 160);
+      c.features = clean(r.features);
     }
+    return clean(out.home);
   } catch (e) {
     console.error("[comp-enrich] compare failed:", (e as Error).message);
+    return null;
   }
 }

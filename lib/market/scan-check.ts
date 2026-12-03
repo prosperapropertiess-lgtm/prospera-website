@@ -9,7 +9,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 //     rents for that bedroom count (and type, when there are enough of them).
 //  3. Overall: Muse's middle rent vs. the scan's median, plus the median scan by scan.
 
-interface ScanRow { id: string; price: number; beds: string; type: string }
+interface ScanRow { id: string; price: number; beds: string; type: string; laundry: string; pets: string }
 interface Scan { date: string; rows: ScanRow[] }
 
 // Every published scan (oldest first), so comps are checked against history:
@@ -24,14 +24,14 @@ const load = unstable_cache(async (): Promise<Scan[] | null> => {
     const rows: ScanRow[] = [];
     for (let from = 0; ; from += 1000) {
       const { data } = await db.from("market_observations")
-        .select("id:raw->>listing_id, url:raw->>url, price:raw->>price, beds:raw->>bedrooms, basis:raw->>price_basis, type:raw->>type")
+        .select("id:raw->>listing_id, url:raw->>url, price:raw->>price, beds:raw->>bedrooms, basis:raw->>price_basis, type:raw->>type, laundry:raw->>laundry, pets:raw->>pets")
         .eq("snapshot_id", snap.id).range(from, from + 999);
       if (!data?.length) break;
-      for (const r of data as { id: string | null; url: string | null; price: string | null; beds: string | null; basis: string | null; type: string | null }[]) {
+      for (const r of data as { id: string | null; url: string | null; price: string | null; beds: string | null; basis: string | null; type: string | null; laundry: string | null; pets: string | null }[]) {
         const price = Number(r.price);
         if (r.basis !== "whole_unit" || r.type === "room" || !Number.isFinite(price) || price < 500 || price > 8000) continue;
         const id = r.id || r.url?.match(/marketplace\/item\/(\d+)/)?.[1] || "";
-        rows.push({ id, price, beds: (r.beds ?? "").trim(), type: (r.type ?? "").trim().toLowerCase() });
+        rows.push({ id, price, beds: (r.beds ?? "").trim(), type: (r.type ?? "").trim().toLowerCase(), laundry: (r.laundry ?? "").trim().toLowerCase(), pets: (r.pets ?? "").trim().toLowerCase() });
       }
       if (data.length < 1000) break;
     }
@@ -41,7 +41,7 @@ const load = unstable_cache(async (): Promise<Scan[] | null> => {
   const byDate = new Map<string, Scan>();
   for (const sc of scans) if (!byDate.has(sc.date) || byDate.get(sc.date)!.rows.length < sc.rows.length) byDate.set(sc.date, sc);
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-}, ["scan-check-v2"], { revalidate: 3600 });
+}, ["scan-check-v3"], { revalidate: 3600 });
 
 const q = (s: number[], p: number) => { const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return Math.round(s[lo] + (s[hi] - s[lo]) * (i - lo)); };
 
@@ -131,4 +131,59 @@ export async function checkAgainstScan(
       (trend.length >= 2 ? ` Median over time: ${trend.map((t) => `${fmtDate(t.date)} ${money(t.median)}`).join(" → ")}.` : "") +
       (sat.length ? ` ${sat.length} comp${sat.length > 1 ? "s have" : " has"} sat 2+ scans or dropped price, so ${sat.length > 1 ? "they're" : "it's"} likely priced too high.` : "");
   return { scanned_on: data.scannedOn, group, count: prices.length, median, p25, p75, comps_median: compsMedian, diff_pct: diff, trend, verdict, summary, comps: checks };
+}
+
+// ── Plain facts for the owner's rental analysis ──────────────────────────────
+// Every number comes from our own scans of real London listings. If there isn't
+// enough data for a fact, it's left out rather than guessed.
+
+export interface OwnerFacts {
+  scanned_on: string;
+  group: string;                 // "3-bed homes"
+  count: number;                 // homes like theirs in the latest scan
+  median: number | null;
+  trend: { date: string; median: number }[];
+  drops: { watched: number; dropped: number; typical_drop: number | null } | null;
+  laundry: { in_unit: number; other: number; diff: number } | null; // medians
+  pets: { allow_pct: number } | null;
+}
+
+export async function ownerFacts(home: { bedrooms?: number | null; property_type?: string | null }): Promise<OwnerFacts | null> {
+  const scans = await load().catch(() => null);
+  if (!scans?.length || home.bedrooms == null) return null;
+  const latest = scans[scans.length - 1];
+  const beds = String(Math.round(home.bedrooms));
+  const type = (home.property_type ?? "").toLowerCase();
+  const typeKey = /town/.test(type) ? "townhouse" : /condo|apart/.test(type) ? "apartment" : /house|detached|semi|bungalow/.test(type) ? "house" : "";
+  const useType = !!typeKey && latest.rows.filter((r) => r.beds === beds && r.type.includes(typeKey)).length >= 30;
+  const match = (r: ScanRow) => r.beds === beds && (!useType || r.type.includes(typeKey));
+  const group = `${beds}-bed ${useType ? `${typeKey}s` : "homes"}`;
+  const now = latest.rows.filter(match);
+  const med = (xs: number[]) => (xs.length ? q([...xs].sort((a, b) => a - b), 0.5) : null);
+
+  const trend = scans.map((sc) => {
+    const ps = sc.rows.filter(match).map((r) => r.price);
+    return ps.length >= 10 ? { date: sc.date, median: med(ps)! } : null;
+  }).filter((x): x is { date: string; median: number } => !!x);
+
+  // Homes seen in 2+ scans: did they have to lower the price?
+  const hist = new Map<string, number[]>();
+  for (const sc of scans) for (const r of sc.rows) if (r.id && match(r)) (hist.get(r.id) ?? hist.set(r.id, []).get(r.id)!).push(r.price);
+  const watched = [...hist.values()].filter((p) => p.length >= 2);
+  const drops = watched.map((p) => p[0] - Math.min(...p.slice(1))).filter((d) => d > 0);
+
+  const inUnit = now.filter((r) => r.laundry === "in-unit").map((r) => r.price);
+  const otherL = now.filter((r) => r.laundry && r.laundry !== "in-unit").map((r) => r.price);
+  const lMed = med(inUnit), oMed = med(otherL);
+
+  const petKnown = now.filter((r) => r.pets);
+  const petYes = petKnown.filter((r) => r.pets !== "no pets");
+
+  return {
+    scanned_on: latest.date, group, count: now.length, median: now.length >= 10 ? med(now.map((r) => r.price)) : null,
+    trend,
+    drops: watched.length >= 15 ? { watched: watched.length, dropped: drops.length, typical_drop: drops.length >= 3 ? med(drops) : null } : null,
+    laundry: inUnit.length >= 8 && otherL.length >= 8 && lMed! > oMed! ? { in_unit: lMed!, other: oMed!, diff: lMed! - oMed! } : null,
+    pets: petKnown.length >= 20 ? { allow_pct: Math.round((petYes.length / petKnown.length) * 100) } : null,
+  };
 }

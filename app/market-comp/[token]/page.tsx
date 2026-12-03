@@ -5,6 +5,11 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import MarketCompReport, {
   type MarketCompData,
 } from "@/components/market-comp/MarketCompReport";
+import SimpleReport, { type SimpleReportData } from "@/components/market-comp/SimpleReport";
+import MoreDetails from "@/components/market-comp/MoreDetails";
+import { ownerFacts } from "@/lib/market/scan-check";
+import { personalNote, type PersonalNote } from "@/lib/owner-note";
+import { geocode } from "@/lib/nearby";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -97,13 +102,13 @@ Return only the JSON array, no other text.`,
 
 // ── Data fetch ────────────────────────────────────────────────────────────────
 
-async function getReportData(token: string): Promise<MarketCompData | null> {
+async function getReportData(token: string): Promise<(MarketCompData & { _raw: Record<string, unknown> }) | null> {
   try {
     const sb = getSupabaseAdmin();
     const { data, error } = await sb
       .from("onboarding_sessions")
       .select(
-        "token, owner_name, property_address, property_city, property_type, service_type, approx_monthly_rent, bedrooms, bathrooms, parking_spots, parking_type, property_condition, owner_action_items, rent_insights, rent_low, rent_market, rent_premium, comparables, created_at"
+        "token, owner_name, property_address, property_city, property_type, service_type, approx_monthly_rent, bedrooms, bathrooms, parking_spots, parking_type, property_condition, owner_action_items, rent_insights, rent_low, rent_market, rent_premium, comparables, created_at, call_notes, personal_note, home_features, property_lat, property_lng"
       )
       .eq("token", token)
       .single();
@@ -155,7 +160,8 @@ async function getReportData(token: string): Promise<MarketCompData | null> {
       rent_premium: (data.rent_premium as number | null) ?? null,
       comparables: Array.isArray(data.comparables) ? data.comparables : [],
       created_at: data.created_at as string,
-    };
+      _raw: data,
+    } as MarketCompData & { _raw: Record<string, unknown> };
   } catch {
     return null;
   }
@@ -189,6 +195,43 @@ export default async function MarketCompPage({ params }: PageProps) {
   const data = await getReportData(token);
 
   if (!data) notFound();
+  const raw = data._raw;
 
-  return <MarketCompReport data={data} />;
+  // The simple page on top: everything built from real data, nothing guessed.
+  let lat = raw.property_lat as number | null, lng = raw.property_lng as number | null;
+  if ((lat == null || lng == null) && data.property_address) {
+    const g = await geocode(data.property_address, data.property_city ?? "London").catch(() => null);
+    if (g) {
+      [lat, lng] = g;
+      await getSupabaseAdmin().from("onboarding_sessions").update({ property_lat: lat, property_lng: lng }).eq("token", token);
+    }
+  }
+  const [facts, note] = await Promise.all([
+    ownerFacts({ bedrooms: data.bedrooms, property_type: data.property_type }).catch(() => null),
+    personalNote({
+      token, owner_name: data.owner_name, property_address: data.property_address,
+      call_notes: (raw.call_notes as string | null) ?? null, personal_note: (raw.personal_note as PersonalNote | null) ?? null,
+      rent_market: data.rent_market, rent_low: data.rent_low, rent_premium: data.rent_premium,
+      bedrooms: data.bedrooms, property_type: data.property_type,
+    }).catch(() => null),
+  ]);
+  const simple: SimpleReportData = {
+    token, owner_name: data.owner_name, address: data.property_address, city: data.property_city,
+    bedrooms: data.bedrooms, bathrooms: data.bathrooms, property_type: data.property_type,
+    rent: data.rent_market, rent_low: data.rent_low, rent_high: data.rent_premium,
+    lat, lng, comps: data.comparables as SimpleReportData["comps"],
+    home_features: (raw.home_features as SimpleReportData["home_features"]) ?? null,
+    facts, note,
+  };
+  const { _raw, ...full } = data;
+  void _raw;
+
+  return (
+    <>
+      <SimpleReport data={simple} />
+      <MoreDetails>
+        <MarketCompReport data={full} />
+      </MoreDetails>
+    </>
+  );
 }

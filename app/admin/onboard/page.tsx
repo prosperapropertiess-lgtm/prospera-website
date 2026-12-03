@@ -144,6 +144,7 @@ export default function OnboardListPage() {
   const [propertyCondition, setPropertyCondition] = useState("");
   const [ownerChecks, setOwnerChecks] = useState<string[]>([]);
   const [agentNotes,  setAgentNotes]  = useState("");
+  const [callNotes,   setCallNotes]   = useState(""); // what the owner said on the call → personal part of their analysis
   const [ownerActionItems,  setOwnerActionItems]   = useState("");
   const [rentLow,          setRentLow]            = useState("");
   const [rentMarket,       setRentMarket]         = useState("");
@@ -177,7 +178,7 @@ export default function OnboardListPage() {
     setPropertyAddress(""); setPropertyLat(null); setPropertyLng(null); setPropertyType(""); setPropertyCity("London");
     setBedrooms("2"); setBathrooms("1"); setParkingSpots("0"); setParkingType("none"); setPropertyCondition(""); setOwnerChecks([]); setAgentNotes(""); setOwnerActionItems("");
     setRentLow(""); setRentMarket(""); setRentPremium("");
-    setComps([]); setMarketResearch(""); setServiceType("placement"); setHasTenant(true); setFormError(""); setParseInsights(""); setMuseStatus(""); setMuseNote(""); if (musePoll.current) clearInterval(musePoll.current);
+    setComps([]); setMarketResearch(""); setServiceType("placement"); setHasTenant(true); setFormError(""); setParseInsights(""); setMuseStatus(""); setMuseNote(""); setCallNotes(""); setMuseRequestId(null); if (musePoll.current) clearInterval(musePoll.current);
   }
 
   async function handleDelete(token: string, e: React.MouseEvent) {
@@ -246,6 +247,7 @@ export default function OnboardListPage() {
             })),
             market_research: marketResearch || undefined,
             comp_request_id: museRequestId || undefined,
+            call_notes: callNotes.trim() || undefined,
           } : {}),
         }),
       });
@@ -549,6 +551,20 @@ export default function OnboardListPage() {
                         ))}
                       </div>
 
+                      {/* Call notes: becomes "What you told us" + "Our plan" at the top of their analysis */}
+                      <p style={{ margin: "0 0 6px", fontSize: 11, fontWeight: 600, color: MUTED, textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: "var(--font-poppins), sans-serif" }}>
+                        What did they tell you on the call?
+                      </p>
+                      <textarea
+                        value={callNotes}
+                        onChange={e => setCallNotes(e.target.value)}
+                        placeholder={"e.g. Moving to Toronto in March. Scared of bad tenants. Hoping for $2,400. Last tenant left damage. Wants it rented by Feb 1."}
+                        rows={3}
+                        style={{ width: "100%", background: CARD, border: `1px solid ${INPUT_BORDER}`, borderRadius: 8, padding: "10px 12px", fontSize: 13, color: NAVY, fontFamily: "var(--font-poppins), sans-serif", boxSizing: "border-box", resize: "vertical", marginBottom: 4 }}
+                      />
+                      <p style={{ margin: "0 0 14px", fontSize: 11, color: MUTED, fontFamily: "var(--font-poppins), sans-serif" }}>
+                        Short notes are fine. Their analysis opens with this, in plain words: what they told you and your plan.
+                      </p>
                       {/* Agent notes */}
                       <p style={{ margin: "0 0 6px", fontSize: 11, fontWeight: 600, color: MUTED, textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: "var(--font-poppins), sans-serif" }}>Your notes</p>
                       <textarea

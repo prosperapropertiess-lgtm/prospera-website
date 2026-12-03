@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const { owner_name, owner_email, owner_phone, property_address, property_lat, property_lng, property_type, service_type, has_tenant, property_city, bedrooms, bathrooms, parking_spots, parking_type, property_condition, owner_action_items, rent_low, rent_market, rent_premium, comparables, market_research, comp_request_id } = body;
+  const { owner_name, owner_email, owner_phone, property_address, property_lat, property_lng, property_type, service_type, has_tenant, property_city, bedrooms, bathrooms, parking_spots, parking_type, property_condition, owner_action_items, rent_low, rent_market, rent_premium, comparables, market_research, comp_request_id, call_notes } = body;
 
   if (!owner_name || !owner_email || !property_address) {
     return NextResponse.json({ error: "owner_name, owner_email, and property_address are required" }, { status: 400 });
@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
     step2_completed_at: new Date().toISOString(),
     ...(comparables?.length ? { comparables } : {}),
     ...(market_research ? { market_research } : {}),
+    ...(typeof call_notes === "string" && call_notes.trim() ? { call_notes: call_notes.trim() } : {}),
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
