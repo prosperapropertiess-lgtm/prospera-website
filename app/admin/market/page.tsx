@@ -126,10 +126,11 @@ export default function MarketPage() {
     setSyncing(true); setSyncMsg(null);
     const r = await fetch("/api/admin/market/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
-    setSyncMsg(r?.ok ? d.result.message : d?.error ?? "The refresh didn't finish. Showing the last good data.");
+    setSyncMsg(r?.ok ? d.result.message : r?.status === 429 ? "Checked a moment ago. Showing the newest data." : d?.error ?? "The refresh didn't finish. Showing the last good data.");
     setSyncing(false);
     loadStatus();
-    if (r?.ok && d.result.status !== "unchanged") load(null);
+    // Always reload: the newest scan may have landed after this tab was opened.
+    if (ui?.snap) update({ snap: null }); else load(null);
   }
 
   if (!ui || !data) return <Page><Loading /></Page>;
