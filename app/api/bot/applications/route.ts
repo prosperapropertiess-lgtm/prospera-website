@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   let q = supabaseAdmin
     .from("applications")
     .select("id, tenant_name, tenant_email, tenant_phone, status, stage, monthly_rent, monthly_income, income_source, move_in_date, ai_score, ai_summary, ai_completed_at, property_id, created_at, updated_at, properties(address, city, price)")
+    .is("merged_into", null)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (status) q = q.eq("status", status);

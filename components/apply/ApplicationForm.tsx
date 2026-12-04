@@ -290,7 +290,7 @@ export default function ApplicationForm({ property, agentId, inviteToken, invite
               </Question>
             )}
             {people > 1 && (
-              <Question id="co_applicants" title="Other adults on the lease" sub="Each adult who'll sign. They don't fill out a separate form." error={errors.co_applicants}>
+              <Question id="co_applicants" title="Other adults on the lease" sub="Each adult who'll sign. We'll email them a short link to send their own ID and proof of income. They don't need to apply separately." error={errors.co_applicants}>
                 <div className="grid gap-3">
                   {form.co_applicants.map((c, i) => (
                     <div key={i} className="rounded-xl border-2 bg-white p-4 grid gap-2" style={{ borderColor: BORDER }}>
@@ -364,7 +364,7 @@ export default function ApplicationForm({ property, agentId, inviteToken, invite
             {(form.income_source === "other" || form.income_source === "student") && (
               <Text id="income_notes" label={form.income_source === "student" ? "How will rent be paid?" : "Where does it come from?"} placeholder={form.income_source === "student" ? "OSAP, part-time job, family, a co-signer" : "e.g. ODSP, EI, child support"} value={form.income_notes} onChange={(v) => set("income_notes", v)} error={errors.income_notes} />
             )}
-            <Question id="monthly_income" title="Monthly income, before tax" sub={`Count every source.${form.co_applicants.length ? " Just yours." : ""} Rent here is $${property.price.toLocaleString()}.`} error={errors.monthly_income}>
+            <Question id="monthly_income" title="Monthly income, before tax" sub={`Count every source.${form.co_applicants.length ? " Just yours. The others send theirs, and we add it all up." : ""} Rent here is $${property.price.toLocaleString()}.`} error={errors.monthly_income}>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base" style={{ color: MUTED }}>$</span>
                 <Input type="number" inputMode="numeric" className="pl-8" value={form.monthly_income} onChange={(e) => set("monthly_income", e.target.value)} invalid={!!errors.monthly_income} />

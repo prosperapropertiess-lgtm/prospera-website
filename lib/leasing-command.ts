@@ -113,7 +113,7 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
     db.from("viewing_requests").select("id, property_id, status, full_name, email, created_at").in("property_id", ids),
     db.from("fo_appointments").select("id, property_id, status, starts_at, tenant_name, tenant_email, viewing_request_id, created_at").in("property_id", ids),
     db.from("viewings").select("id, property_id, status, viewing_date, tenant_name, tenant_email, cancelled_at, created_at").in("property_id", ids),
-    db.from("applications").select("id, property_id, status, tenant_email, tenant_name, created_at").in("property_id", ids),
+    db.from("applications").select("id, property_id, status, tenant_email, tenant_name, created_at").in("property_id", ids).is("merged_into", null),
     db.from("showing_reports").select("property_id, showing_at, viewer_name, viewer_email, showed_up, interest, objections, notes, fo_appointment_id, created_at").in("property_id", ids).order("showing_at", { ascending: false }),
     db.from("leasing_weekly_totals").select("property_id, week_start, views, inquiries, qualified_leads, showings_booked, showings_completed, applications, notes, source, updated_at").in("property_id", ids).order("week_start", { ascending: false }),
   ]);

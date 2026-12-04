@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
     db.from("applications")
       .select("id, tenant_name, status, ai_summary, created_at, properties(address, title)")
       .in("status", ["pending", "processing", "reviewed"])
+      .is("merged_into", null)
       .order("created_at", { ascending: false })
       .limit(5),
     db.from("leads")

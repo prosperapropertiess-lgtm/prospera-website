@@ -38,6 +38,7 @@ export async function GET(
       agents(name)
     `)
     .eq("property_id", id)
+    .is("merged_into", null)
     .order("ai_score", { ascending: false, nullsFirst: false });
 
   if (error) {

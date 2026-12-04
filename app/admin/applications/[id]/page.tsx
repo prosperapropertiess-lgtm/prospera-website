@@ -2,6 +2,7 @@
 import Pipeline, { type PipelineApp } from "./Pipeline";
 import Documents from "./Documents";
 import RequestInfo from "./RequestInfo";
+import Household from "./Household";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -346,6 +347,8 @@ export default function ApplicationDetailPage() {
           </button>
         </div>
       )}
+
+      <Household appId={id} onChanged={reload} />
 
       {/* Property + Agent */}
       <Section title="Ask for more">

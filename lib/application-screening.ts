@@ -61,6 +61,7 @@ Output:
 - owner_summary: 2 to 3 plain sentences for the property owner deciding on a conditional approval: income compared with rent, how long they've rented and whether references were given, and anything still to confirm. No ID numbers, birth dates, account numbers or contact details.
 
 Earlier viewing form: if "viewing_form" is present, the applicant answered those questions before their viewing (income range, self-reported credit range, job length, rental history, etc.). Compare it with the application and documents. Note anything that changed or doesn't line up; matching answers are a good sign. A self-reported credit range is only a claim; a SingleKey screening comes later.
+Groups: "everyone_on_the_lease" lists every adult who will sign, with what each said they earn and whether they have sent their documents. Documents are labelled with whose they are. Check each person's ID name and income documents against that person's own answers. Judge the group as one household: verified_monthly_income and rent_share_of_income_pct are for everyone combined, and owner_summary should say how many adults and their combined income. If someone hasn't sent their documents yet, add a "missing" check naming them.
 Follow-up: if "follow_up_answers" is present, we asked the applicant for more after they applied and these are their answers. Use them, and check them against the documents like any other claim.
 Write plainly, like a sharp property manager briefing a colleague. No jargon.`;
 
@@ -96,8 +97,14 @@ export async function screenApplication(applicationId: string): Promise<Screenin
 
     const { data: docRows } = await supabaseAdmin
       .from("application_documents")
-      .select("doc_type, storage_path")
+      .select("doc_type, storage_path, person_id")
       .eq("application_id", applicationId);
+    const { data: people } = await supabaseAdmin
+      .from("application_people")
+      .select("id, name, income_source, monthly_income, completed_at")
+      .eq("application_id", applicationId)
+      .order("created_at");
+    const personName = new Map((people ?? []).map((x) => [x.id as string, x.name as string]));
 
     const content: ContentBlock[] = [];
     const skipped: string[] = [];
@@ -112,7 +119,7 @@ export async function screenApplication(applicationId: string): Promise<Screenin
 
       const data = Buffer.from(await file.arrayBuffer()).toString("base64");
       const type = mediaType(doc.storage_path);
-      content.push({ type: "text", text: `Document: ${label}${doc.storage_path.includes("/admin-") ? " (sent in later; added by Prospera staff)" : doc.storage_path.includes("/more-") ? " (sent in later by the applicant, when we asked for more)" : ""}` });
+      content.push({ type: "text", text: `Document: ${label} (${doc.person_id ? personName.get(doc.person_id) ?? "another adult on the lease" : `${app.tenant_name}, lead applicant`})${doc.storage_path.includes("/admin-") ? " (sent in later; added by Prospera staff)" : doc.storage_path.includes("/more-") ? " (sent in later by the applicant, when we asked for more)" : ""}` });
       content.push(
         type === "application/pdf"
           ? { type: "document", source: { type: "base64", media_type: type, data } }
@@ -128,6 +135,13 @@ export async function screenApplication(applicationId: string): Promise<Screenin
       move_in_date: app.move_in_date,
       people_living_there: app.occupants,
       other_adults_on_lease: (app.co_applicants ?? []).map((c: { name: string }) => c.name),
+      ...(people?.length ? {
+        everyone_on_the_lease: [
+          { name: app.tenant_name, role: "lead applicant", income_source: app.income_source, stated_monthly_income: app.monthly_income != null ? Number(app.monthly_income) : null, sent_documents: true },
+          ...people.map((x) => ({ name: x.name, role: "also on the lease", income_source: x.income_source, stated_monthly_income: x.monthly_income != null ? Number(x.monthly_income) : null, sent_documents: !!x.completed_at })),
+        ],
+        group_stated_monthly_income_total: [app.monthly_income, ...people.map((x) => x.monthly_income)].reduce((t: number, v) => t + (v != null ? Number(v) : 0), 0),
+      } : {}),
       pets: app.pets ?? "none",
       smokes: app.smokes,
       vehicles: app.vehicles,

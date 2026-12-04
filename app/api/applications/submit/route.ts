@@ -6,6 +6,7 @@ import { createQuickActionToken } from "@/lib/application-quick-action-token";
 import { screenAndSave, VERDICTS } from "@/lib/application-screening";
 import { ALL_DOC_TYPES, missingDocs, missingOptionDocs, type IncomeSource, type DocOption } from "@/lib/application-requirements";
 import { inviteIdFromToken } from "@/lib/application-invite";
+import { inviteEveryone, ensurePeople } from "@/lib/application-people";
 
 // The AI review runs after the response is sent; give it room to read every document.
 export const maxDuration = 300;
@@ -87,6 +88,18 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
     if (existing) {
       return NextResponse.json({ error: "You have already applied for this property." }, { status: 409 });
+    }
+    // A roommate already listed them: they only send their own part, not a second application.
+    const { data: listedOn } = await supabaseAdmin
+      .from("application_people")
+      .select("id, applications!inner(tenant_name, property_id)")
+      .eq("email", tenant_email)
+      .eq("applications.property_id", property_id)
+      .limit(1)
+      .maybeSingle();
+    if (listedOn) {
+      const lead = (listedOn.applications as unknown as { tenant_name: string }).tenant_name;
+      return NextResponse.json({ error: `You're already on ${lead}'s application for this home, so you don't need your own. We emailed you a short link to send your ID and proof of income. Can't find it? Call or text (519) 697-1227.` }, { status: 409 });
     }
 
     const coApplicants = (Array.isArray(body.co_applicants) ? body.co_applicants : [])
@@ -181,6 +194,10 @@ export async function POST(req: NextRequest) {
 
     // AI review in the background, then always tell Ebin — with the summary if
     // it worked, or a "look at this by hand" note if it didn't.
+    // Everyone else on the lease gets their own short link for ID + proof of income.
+    if (coApplicants.length) await ensurePeople(application.id).catch(() => {});
+    if (coApplicants.length) waitUntil(inviteEveryone(application.id).catch((e) => console.error("[submit] co-applicant invites failed:", e)));
+
     waitUntil(
       (async () => {
         const { summary } = await screenAndSave(application.id);

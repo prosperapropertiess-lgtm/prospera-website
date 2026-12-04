@@ -29,7 +29,7 @@ export async function todayList(): Promise<{ items: TodayItem[]; showingsToday: 
   const [vr, apps, reviews, msgs, placements, updates, showings, repairs, infoDone] = await Promise.all([
     db.from("viewing_requests").select("id, full_name, created_at, properties(address)").eq("status", "new").order("created_at"),
     db.from("applications").select("id, tenant_name, status, stage, ai_summary, created_at, updated_at, owner_sent_at, rent_requested_at, rent_reference, rent_amount_due, rent_received_at, singlekey_done_at, properties(address)")
-      .not("status", "in", "(rejected)").not("stage", "in", "(declined,owner_declined,move_in)"),
+      .is("merged_into", null).not("status", "in", "(rejected)").not("stage", "in", "(declined,owner_declined,move_in)"),
     db.from("placement_reviews").select("id, placement_id, application_id, applicant_summary, status, released_at, updated_at, placements(address, is_demo)").in("status", ["released", "clarification"]),
     db.from("placement_messages").select("placement_id, review_id, sender, created_at").order("created_at", { ascending: false }).limit(200),
     db.from("placements").select("id, address, is_demo, status, completed_at, next_action, next_action_owner, next_action_due, agreement_signed_at").is("completed_at", null),

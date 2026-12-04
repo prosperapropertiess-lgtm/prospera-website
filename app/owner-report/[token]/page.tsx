@@ -26,14 +26,18 @@ export default async function OwnerReportPage({ params }: { params: Promise<{ to
     return <Shell><h1 className="text-3xl font-bold" style={heading}>This link isn&apos;t valid</h1></Shell>;
   }
   const s = a.ai_summary as null | { owner_summary?: string; headline: string; checks: { topic: string; status: string; detail: string }[]; verified_monthly_income: number | null; rent_share_of_income_pct: number | null };
-  const income = s?.verified_monthly_income ?? (a.monthly_income != null ? Number(a.monthly_income) : null);
+  // A group renting together: everyone's income counts.
+  const { data: people } = await getSupabaseAdmin().from("application_people").select("name, monthly_income, completed_at").eq("application_id", a.id);
+  const sent = (people ?? []).filter((x) => x.completed_at);
+  const stated = (a.monthly_income != null ? Number(a.monthly_income) : 0) + sent.reduce((t, x) => t + Number(x.monthly_income ?? 0), 0);
+  const income = s?.verified_monthly_income ?? (stated || null);
   const rent = Number(a.monthly_rent);
   const rows: [string, string][] = [
     ["Applicant", a.tenant_name],
     ["Others on the lease", (a.co_applicants ?? []).map((c: { name: string }) => c.name).join(", ") || "None"],
     ["People living there", a.occupants ? String(a.occupants) : "—"],
     ["Wants to move in", a.move_in_date ? new Date(`${a.move_in_date}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "—"],
-    ["Income (monthly, before tax)", income ? `$${Math.round(income).toLocaleString()}${s?.verified_monthly_income ? " (confirmed by documents)" : " (stated)"}` : "—"],
+    ["Income (monthly, before tax)", income ? `$${Math.round(income).toLocaleString()}${people?.length ? ` for all ${people.length + 1} adults together` : ""}${s?.verified_monthly_income ? " (confirmed by documents)" : " (stated)"}` : "—"],
     ["Rent", `$${rent.toLocaleString()} a month${income ? `, about ${Math.round((rent / income) * 100)}% of income` : ""}`],
     ["Work", [a.employer_position, a.employer_name].filter(Boolean).join(" at ") || a.income_source || "—"],
     ["Current landlord reference", a.landlord_ref_name ? "Given" : a.current_rent != null ? "Not given" : "Doesn't rent now"],

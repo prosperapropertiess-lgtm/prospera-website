@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
       properties(address, city),
       agents(name, email)
     `)
+    .is("merged_into", null)
     .order("created_at", { ascending: false });
 
   if (status && status !== "all") {

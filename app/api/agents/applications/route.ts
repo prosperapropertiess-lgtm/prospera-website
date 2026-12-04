@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
       properties(address, city)
     `)
     .eq("agent_id", agent.id)
+    .is("merged_into", null)
     .order("created_at", { ascending: false });
 
   if (error) {
