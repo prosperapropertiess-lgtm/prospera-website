@@ -134,7 +134,7 @@ export async function listEditions(): Promise<{ editions: Edition[]; snaps: Snap
   return { editions: [...weekly, ...monthly], snaps };
 }
 
-async function observations(snapshotId: string, overrides: Override[]): Promise<Obs[]> {
+export async function observations(snapshotId: string, overrides: Override[]): Promise<Obs[]> {
   const out: Obs[] = [];
   for (let from = 0; ; from += 1000) {
     const { data } = await getSupabaseAdmin().from("market_observations").select("listing_id, source_row, raw, norm, cohort, flags")
