@@ -55,7 +55,7 @@ export async function runAnalysis(id: string) {
   if (muse && "request" in muse && muse.request) {
     await db().from("comp_requests").update({ analysis_id: id }).eq("id", muse.request.id);
     await patch(id, { comp_request_id: muse.request.id });
-    await stage(id, stages, "muse", "running", muse.pinged ? "Muse is searching Facebook Marketplace." : "Waiting for Muse to pick it up.");
+    await stage(id, stages, "muse", "running", muse.pinged ? "Emailed Muse. It checks its inbox every 5 minutes." : "Waiting for Muse to pick it up.");
   } else await stage(id, stages, "muse", "error", "Couldn't create the Muse request.");
 
   // 3. The address online (runs alongside the data steps).

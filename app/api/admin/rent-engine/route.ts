@@ -5,7 +5,7 @@ import { runAnalysis, repriceAnalysis } from "@/lib/rent-engine/run";
 import type { Home, Stages, StageKey } from "@/lib/rent-engine/types";
 
 // Seconds each step takes before we have our own history to go on.
-const DEFAULT_SECS: Partial<Record<StageKey, number>> = { locate: 5, lookup: 30, scan: 60, web: 60, muse: 300, price: 20 };
+const DEFAULT_SECS: Partial<Record<StageKey, number>> = { locate: 5, lookup: 30, scan: 60, web: 60, muse: 600, price: 20 };
 
 /** How long each step usually takes: the median of the last 20 runs, else the defaults. */
 async function typicalSeconds() {

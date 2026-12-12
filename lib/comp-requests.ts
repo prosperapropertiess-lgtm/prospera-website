@@ -45,23 +45,91 @@ export interface CompRequestInput {
   home_summary?: string | null;
 }
 
-/** Optional instant ping. Set MUSE_WEBHOOK_URL (and MUSE_WEBHOOK_SECRET) if Muse can receive webhooks.
- *  Without it, Muse finds new requests by checking GET /api/bot/comps. */
+// Muse checks a Gmail inbox every 5 minutes, so the ping is an email with everything it needs.
+// Only the home and the search go in it: never the owner's name, email, phone or any dashboard link.
+const MUSE_INBOX = process.env.MUSE_INBOX ?? "ebinjaison02@gmail.com";
+const API = "https://api.prosperaproperties.co";
+
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+export function museEmail(row: Record<string, unknown>) {
+  const v = (x: unknown) => (x === null || x === undefined || x === "" ? "not given" : String(x));
+  const short = String(row.id).slice(0, 8);
+  const subject = `MUSE COMPS REQUEST ${short}: ${row.bedrooms ?? "?"} bed ${row.property_type ?? "rental"}, ${row.address}`;
+  const map = row.lat != null && row.lng != null ? `${row.lat}, ${row.lng}` : "not given (use the address)";
+  const text = `MUSE: NEW FACEBOOK MARKETPLACE COMPS REQUEST
+Ebin is on a call with this owner and calls back in about 5 minutes. Start now.
+
+REQUEST ID: ${row.id}
+
+THE HOME
+- Address: ${row.address}${row.city ? `, ${row.city}` : ""}
+- Map location: ${map}
+- Bedrooms: ${v(row.bedrooms)}
+- Bathrooms: ${v(row.bathrooms)}
+- Type: ${v(row.property_type)}
+- What it has: ${v(row.home_summary)}
+
+WHAT TO DO
+1. Claim it:  POST ${API}/api/bot/comps/${row.id}   body {"status":"working"}
+2. Search Facebook Marketplace > Property Rentals, centred on the address above.
+   - Same bedrooms (${v(row.bedrooms)}), same type, listed in the last 30 days.
+   - Start within 5 km. Fewer than 8 found? Widen to 10 km.
+   - Aim for 10+ ads (max 25). Open every ad and read all of it.
+3. Post the results:  POST ${API}/api/bot/comps/${row.id}
+   Header: Authorization: Bearer <your pk_live key>
+   {
+     "comps": [{
+       "address": "street address or cross-streets",   (required)
+       "rent": 2350,                                     (required, monthly)
+       "url": "https://www.facebook.com/marketplace/item/...",  (required)
+       "description": "the FULL ad text, word for word",
+       "title": "", "bedrooms": 0, "bathrooms": 0, "property_type": "", "sqft": 0,
+       "laundry": "in-unit | shared | none", "parking": "garage | driveway | street | none",
+       "utilities": "included | some | extra", "pets": "allowed | no pets | ask",
+       "furnished": false, "available": "", "listed_date": "YYYY-MM-DD", "days_listed": 0,
+       "photos": ["photo url"], "seller": "owner | company | agent", "lat": 0, "lng": 0
+     }],
+     "summary": "1-2 plain sentences: how many ads, the rent range, what stood out."
+   }
+
+RULES
+- Only real ads you opened. Never invent or guess an ad, a rent or a detail.
+- Leave out any field the ad doesn't show.
+- Address = most exact spot the ad shows (street or cross-streets), never just a neighbourhood.
+- Always include the url and the full ad text.
+- Only post to the API above. Never email, message or contact the owner or anyone else.
+- Can't finish? Still post what you found (at least 3 ads).
+`;
+  return { subject, text, html: `<pre style="font-family:Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;">${escHtml(text)}</pre>` };
+}
+
+/** The instant ping: email Muse's inbox (and a webhook too, if one is ever set). */
 async function pingMuse(row: Record<string, unknown>) {
+  let ok = false;
+  if (process.env.RESEND_API_KEY && MUSE_INBOX) {
+    try {
+      const { Resend } = await import("resend");
+      const m = museEmail(row);
+      const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+        from: "Prospera Comps <hello@prosperaproperties.co>", to: [MUSE_INBOX], subject: m.subject, text: m.text, html: m.html,
+      });
+      if (error) console.error("[comp-requests] Muse email failed:", error.message); else ok = true;
+    } catch (e) { console.error("[comp-requests] Muse email failed:", (e as Error).message); }
+  }
   const url = process.env.MUSE_WEBHOOK_URL;
-  if (!url) return false;
-  try {
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(process.env.MUSE_WEBHOOK_SECRET ? { Authorization: `Bearer ${process.env.MUSE_WEBHOOK_SECRET}` } : {}) },
-      body: JSON.stringify({
-        type: "comp_request", request: row,
-        message: `New comps request: search Facebook Marketplace for rentals like ${row.address}${row.city ? `, ${row.city}` : ""} (${row.bedrooms ?? "?"} bed, ${row.bathrooms ?? "?"} bath${row.property_type ? `, ${row.property_type}` : ""}). Post results to POST /api/bot/comps/${row.id}. See docs/AGENT_COMPS_API.md.`,
-      }),
-      signal: AbortSignal.timeout(5000),
-    });
-    return r.ok;
-  } catch { return false; }
+  if (url) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(process.env.MUSE_WEBHOOK_SECRET ? { Authorization: `Bearer ${process.env.MUSE_WEBHOOK_SECRET}` } : {}) },
+        body: JSON.stringify({ type: "comp_request", request: row, message: museEmail(row).text }),
+        signal: AbortSignal.timeout(5000),
+      });
+      ok = ok || r.ok;
+    } catch { /* email is the main path */ }
+  }
+  return ok;
 }
 
 export async function createCompRequest(input: CompRequestInput) {
