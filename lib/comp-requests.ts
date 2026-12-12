@@ -23,6 +23,18 @@ export interface Comp {
   km?: number | null;          // straight-line distance from the owner's home
   vs_home?: string | null;     // "Has: garage. Doesn't have: backyard."
   features?: Features | null;  // yes/no/unknown per feature, read from the ad
+  // Extra detail Muse can read off the ad (all optional).
+  title?: string | null;
+  sqft?: number | null;
+  laundry?: string | null;     // "in-unit" | "shared" | "none"
+  parking?: string | null;     // "garage" | "driveway" | "street" | "none"
+  utilities?: string | null;   // "included" | "some" | "extra"
+  pets?: string | null;
+  furnished?: boolean | null;
+  available?: string | null;   // move-in date as the ad says it
+  listed_date?: string | null; // YYYY-MM-DD
+  photos?: string[] | null;
+  seller?: string | null;      // "owner" | "company" | "agent"
 }
 
 export interface CompRequestInput {
@@ -120,6 +132,11 @@ export async function saveCompResults(id: string, input: CompResultInput) {
       url: str(c.url, 500), description: str(c.description), notes: str(c.notes, 500),
       source: str(c.source, 60) ?? "Facebook Marketplace",
       lat: n(c.lat), lng: n(c.lng),
+      title: str(c.title, 200), sqft: n(c.sqft),
+      laundry: str(c.laundry, 30), parking: str(c.parking, 30), utilities: str(c.utilities, 60), pets: str(c.pets, 60),
+      furnished: typeof c.furnished === "boolean" ? c.furnished : null,
+      available: str(c.available, 60), listed_date: str(c.listed_date, 20), seller: str(c.seller, 30),
+      photos: Array.isArray(c.photos) ? c.photos.filter((x): x is string => typeof x === "string" && /^https?:\/\//.test(x)).slice(0, 10) : null,
     });
   }
   if (!comps.length) return { error: "None of the comps had an address (or title) and a rent between $300 and $20,000", status: 400 };

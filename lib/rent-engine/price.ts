@@ -106,7 +106,7 @@ export function homeAreaOf(at: [number, number] | null, scan: EngineComp[]): str
   return top && top[1] >= 2 ? top[0] : null;
 }
 
-export function priceFrom(home: Home, comps: EngineComp[], p: Premiums, area: string | null): Omit<PriceResult, "summary" | "computedAt"> | null {
+export function priceFrom(home: Home, comps: EngineComp[], p: Premiums, area: string | null): Omit<PriceResult, "summary" | "computedAt" | "opportunity"> | null {
   const used = comps.filter((c) => c.used);
   if (used.length < 3) return null;
   const pairs = used.map((c) => ({ v: c.adjusted!, w: c.weight! }));
@@ -130,15 +130,18 @@ export function priceFrom(home: Home, comps: EngineComp[], p: Premiums, area: st
 }
 
 /** Plain-words summary from the numbers above. Says nothing the numbers don't. */
-export async function summarize(address: string, home: Home, r: Omit<PriceResult, "summary" | "computedAt">, top: EngineComp[], pastAds: { rent: number | null; date: string | null }[]) {
+export async function summarize(address: string, home: Home, r: Omit<PriceResult, "summary" | "computedAt" | "opportunity">, top: EngineComp[], pastAds: { rent: number | null; date: string | null }[], owner?: { expected: number | null; fit: Record<string, unknown> | null }) {
   const ai = claude();
   if (!ai) return null;
   const facts = {
     address, home, range: { low: r.low, market: r.market, premium: r.premium }, confidence: r.confidence,
     comps_used: r.usedComps, within_1km: r.nearby.within1, within_3km: r.nearby.within3, area: r.area,
     our_scan_group: r.scanGroup, adjustments_basis: r.premiums.basis,
-    closest_comps: top.slice(0, 8).map((c) => ({ rent: c.rent, adjusted: c.adjusted, km: c.km, beds: c.beds, baths: c.baths, type: c.type, source: c.site, adjustments: c.adjustments })),
+    closest_comps: top.slice(0, 8).map((c) => ({ rent: c.rent, adjusted: c.adjusted, km: c.km, beds: c.beds, baths: c.baths, type: c.type, source: c.site, adjustments: c.adjustments, vs_this_home: c.vsHome ?? undefined })),
+    facebook_marketplace_now: top.filter((c) => c.source === "muse").map((c) => ({ rent: c.rent, km: c.km, days_listed: c.daysListed, vs_this_home: c.vsHome })),
     past_ads_for_this_address: pastAds.filter((a) => a.rent),
+    owner_expected_rent: owner?.expected ?? null,
+    owner_fit_form: owner?.fit ?? null,
   };
   const msg = await ai.messages.create({
     model: MODEL, max_tokens: 900,

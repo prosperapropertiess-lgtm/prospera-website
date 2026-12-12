@@ -3,6 +3,10 @@ import { notifyFitSubmitted } from "@/lib/fit-notify";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { rateLimit } from "@/lib/rate-limit";
 import { FIT_WRITABLE_FIELDS, cleanFitValue } from "@/lib/fit-form";
+import { notifyEngineOfFit } from "@/lib/rent-engine/fit";
+import { after } from "next/server";
+
+export const maxDuration = 300;
 
 // Public, capability-URL access: the fit_token is the only credential. Exposes just what the form needs.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -48,6 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     .eq("id", call.id);
   if (error) return NextResponse.json({ error: "Couldn't save, try again" }, { status: 500 });
 
+  after(() => notifyEngineOfFit(call.id).catch((e) => console.error("[fit] engine ping failed:", e?.message)));
   await notifyFitSubmitted(call.id, (patch.landlord_name as string) || call.landlord_name || "A landlord");
 
   return NextResponse.json({ ok: true });

@@ -4,13 +4,14 @@ import { locateHome, placeMany } from "@/lib/rent-engine/geo";
 import { lookupAddress } from "@/lib/rent-engine/lookup";
 import { scanComps, savedAdComps, webComps, museComps } from "@/lib/rent-engine/sources";
 import { premiums, scoreComps, homeAreaOf, priceFrom, summarize } from "@/lib/rent-engine/price";
+import { fitToHome, loadFit, opportunity } from "@/lib/rent-engine/fit";
 import type { EngineComp, Home, Lookup, StageKey, StageStatus, Stages, PriceResult } from "@/lib/rent-engine/types";
 
 // Runs one rental analysis end to end, saving after every step so the admin page can show progress.
 // Muse is asked at the start; when it posts its comps later, repriceAnalysis() folds them in.
 
 const db = () => getSupabaseAdmin();
-type Row = { id: string; address: string; city: string; lat: number | null; lng: number | null; home: Home; stages: Stages; comps: EngineComp[]; result: { price?: PriceResult; lookup?: Lookup } | null; comp_request_id: string | null };
+type Row = { id: string; address: string; city: string; lat: number | null; lng: number | null; home: Home; stages: Stages; comps: EngineComp[]; result: { price?: PriceResult; lookup?: Lookup } | null; comp_request_id: string | null; discovery_call_id: string | null; expected_rent: number | null; occupancy: string | null };
 
 async function load(id: string) {
   const { data } = await db().from("rental_analyses").select("*").eq("id", id).single();
@@ -20,7 +21,9 @@ async function patch(id: string, p: Record<string, unknown>) {
   await db().from("rental_analyses").update({ ...p, updated_at: new Date().toISOString() }).eq("id", id);
 }
 async function stage(id: string, stages: Stages, key: StageKey, status: StageStatus, note?: string | null) {
-  stages[key] = { status, note: note ?? null, at: new Date().toISOString() };
+  const now = new Date().toISOString();
+  // `started` is kept so the page can show real time left (and learn how long each step takes).
+  stages[key] = { status, note: note ?? null, at: now, started: status === "running" ? now : stages[key]?.started ?? null };
   await patch(id, { stages });
 }
 
@@ -38,7 +41,8 @@ export function homeSummary(h: Home) {
 export async function runAnalysis(id: string) {
   const row = await load(id);
   const { address, city, home } = row;
-  const stages: Stages = { locate: { status: "running" }, lookup: { status: "waiting" }, scan: { status: "waiting" }, web: { status: "waiting" }, muse: { status: "waiting" }, price: { status: "waiting" } };
+  const t0 = new Date().toISOString();
+  const stages: Stages = { locate: { status: "running", started: t0 }, lookup: { status: "waiting" }, scan: { status: "waiting" }, web: { status: "waiting" }, muse: { status: "waiting" }, fit: { status: "waiting" }, price: { status: "waiting" } };
   await patch(id, { stages, status: "running" });
 
   // 1. Where is it?
@@ -47,11 +51,11 @@ export async function runAnalysis(id: string) {
   await stage(id, stages, "locate", at ? "done" : "error", at ? null : "Couldn't place this address on the map. Distances will be missing, so the price leans on neighbourhood names instead.");
 
   // 2. Ask Muse now: it's the slowest.
-  const muse = await createCompRequest({ address, city, bedrooms: home.beds, bathrooms: home.baths, property_type: home.type, lat: at?.[0], lng: at?.[1], home_summary: homeSummary(home), notes: `Rental analysis ${id}` }).catch(() => null);
+  const muse = await createCompRequest({ address, city, bedrooms: home.beds, bathrooms: home.baths, property_type: home.type, lat: at?.[0], lng: at?.[1], home_summary: homeSummary(home), notes: "Send every similar ad you can find (aim for 10+), with the link, the full ad text, and anything the ad says about size, laundry, parking, utilities and move-in date." }).catch(() => null);
   if (muse && "request" in muse && muse.request) {
     await db().from("comp_requests").update({ analysis_id: id }).eq("id", muse.request.id);
     await patch(id, { comp_request_id: muse.request.id });
-    await stage(id, stages, "muse", "running", muse.pinged ? "Asked Muse. Waiting for its Facebook Marketplace comps." : "Request is waiting for Muse to pick it up.");
+    await stage(id, stages, "muse", "running", muse.pinged ? "Muse is searching Facebook Marketplace." : "Waiting for Muse to pick it up.");
   } else await stage(id, stages, "muse", "error", "Couldn't create the Muse request.");
 
   // 3. The address online (runs alongside the data steps).
@@ -91,30 +95,43 @@ export async function repriceAnalysis(id: string) {
 async function reprice(id: string, stages: Stages) {
   const row = await load(id);
   const at: [number, number] | null = row.lat != null && row.lng != null ? [row.lat, row.lng] : null;
+  const now = () => new Date().toISOString();
   let comps = (row.comps ?? []).filter((c) => c.source !== "muse");
   if (row.comp_request_id) {
-    const { data: req } = await db().from("comp_requests").select("status, comps, completed_at").eq("id", row.comp_request_id).maybeSingle();
+    const { data: req } = await db().from("comp_requests").select("status, comps, completed_at, claimed_at").eq("id", row.comp_request_id).maybeSingle();
     if (req?.status === "done" && Array.isArray(req.comps)) {
-      comps = [...comps, ...museComps(req.comps, req.completed_at ?? new Date().toISOString())];
-      stages.muse = { status: "done", note: `${req.comps.length} Facebook Marketplace comps from Muse.`, at: req.completed_at };
-    }
+      comps = [...comps, ...museComps(req.comps, req.completed_at ?? now())];
+      stages.muse = { ...stages.muse, status: "done", note: `${req.comps.length} ads on Facebook Marketplace right now.`, at: req.completed_at };
+    } else if (req?.status === "working" && stages.muse?.status === "running") stages.muse = { ...stages.muse, note: "Muse is searching Facebook Marketplace." };
   }
-  stages.price = { status: "running", at: new Date().toISOString() };
+  // The owner's fit form, once it's in: fills what wasn't known on the call.
+  const fit = await loadFit(row.discovery_call_id);
+  if (fit) stages.fit = { ...stages.fit, status: "done", note: "Answers are in. The price uses them.", at: fit.fit_submitted_at };
+  else if (row.discovery_call_id) stages.fit = { status: "running", started: stages.fit?.started ?? now(), note: "Waiting for the owner to fill it in (it's in your Zoho welcome email).", at: now() };
+  else stages.fit = { status: "skipped", note: "No owner email on this one.", at: now() };
+
+  stages.price = { status: "running", started: now(), at: now() };
   await patch(id, { stages });
+  const home = fitToHome(row.home, fit);
   const scan = comps.filter((c) => c.source === "scan");
-  const p = premiums(row.home, scan);
+  const p = premiums(home, scan);
   const area = homeAreaOf(at, scan);
-  scoreComps(row.home, at, area, comps, p);
-  const base = priceFrom(row.home, comps, p, area);
+  scoreComps(home, at, area, comps, p);
+  const base = priceFrom(home, comps, p, area);
   if (!base) {
-    stages.price = { status: "error", note: "Fewer than 3 usable comps. Add details or try again once Muse is back.", at: new Date().toISOString() };
+    stages.price = { status: "error", note: "Fewer than 3 usable comps. Add details or try again once Muse is back.", at: now() };
     await patch(id, { stages, comps, status: "needs_data" });
     return;
   }
   const lookup = row.result?.lookup ?? null;
-  const summary = await summarize(row.address, row.home, base, comps.filter((c) => c.used), lookup?.pastAds ?? []).catch(() => null);
-  const price: PriceResult = { ...base, summary, computedAt: new Date().toISOString() };
+  const used = comps.filter((c) => c.used);
+  // Muse's ads go to the summary even if the weighting didn't pick them all.
+  const forSummary = [...used, ...comps.filter((c) => c.source === "muse" && !c.used)];
+  const summary = await summarize(row.address, home, base, forSummary, lookup?.pastAds ?? [], { expected: row.expected_rent, fit: fit as unknown as Record<string, unknown> | null }).catch(() => null);
+  const price: PriceResult = { ...base, summary, opportunity: opportunity(base.market, base.confidence, row.expected_rent, row.occupancy, fit), computedAt: now() };
   stages.price = { status: "done", note: `${base.usedComps} comps used.`, at: price.computedAt };
-  const museWaiting = stages.muse?.status === "running";
-  await patch(id, { stages, comps, result: { ...(row.result ?? {}), lookup, price }, status: museWaiting ? "waiting_muse" : "done" });
+  // Ready only when Muse and the fit form are both in (or Muse couldn't be asked).
+  const museOpen = stages.muse?.status === "running" || stages.muse?.status === "waiting";
+  const fitOpen = stages.fit?.status === "running";
+  await patch(id, { stages, comps, result: { ...(row.result ?? {}), lookup, price }, status: museOpen || fitOpen ? "waiting" : "done" });
 }

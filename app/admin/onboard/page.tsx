@@ -188,6 +188,10 @@ export default function OnboardListPage() {
       const h = a.home ?? {}, p = a.result?.price;
       setShowForm(true);
       setPropertyAddress(a.address); setPropertyCity(a.city ?? "London");
+      if (a.owner?.name) setOwnerName(a.owner.name);
+      if (a.owner?.email) setOwnerEmail(a.owner.email);
+      if (a.owner?.phone) setOwnerPhone(a.owner.phone);
+      if (a.occupancy) setHasTenant(a.occupancy === "occupied");
       if (a.lat != null && a.lng != null) { setPropertyLat(a.lat); setPropertyLng(a.lng); }
       if (h.beds != null) setBedrooms(String(h.beds));
       if (h.baths != null) setBathrooms(String(h.baths));
@@ -200,7 +204,10 @@ export default function OnboardListPage() {
       if (p?.summary) setMarketResearch([p.summary.headline, ...(p.summary.points ?? [])].join("\n"));
       if (a.comp_request_id) setMuseRequestId(a.comp_request_id);
       type C = { address: string | null; title: string | null; rent: number; url: string | null; lat: number | null; lng: number | null; km: number | null; site: string | null; beds: number | null; baths: number | null; description: string | null; seen: string | null; used?: boolean };
-      const comps = ((a.comps ?? []) as C[]).filter(c => c.used && (c.address || c.title)).slice(0, 8);
+      // Facebook Marketplace ads from Muse first (what's up right now), then the best of the rest.
+      const all = ((a.comps ?? []) as (C & { source?: string })[]).filter(c => c.address || c.title);
+      const fb = all.filter(c => c.source === "muse");
+      const comps = [...fb, ...all.filter(c => c.used && c.source !== "muse")].slice(0, Math.max(8, Math.min(fb.length, 12)));
       setComps(comps.map(c => ({
         address: c.address ?? c.title ?? "", rent: String(c.rent), days_on_market: "", ad_description: c.description ?? "",
         notes: c.seen ? `Seen ${c.seen}` : "", url: c.url, latitude: c.lat, longitude: c.lng, km: c.km,

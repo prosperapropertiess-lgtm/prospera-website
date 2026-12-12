@@ -1,69 +1,180 @@
 "use client";
 
+// One landlord call's rental analysis. While it runs: a checklist with time left.
+// When Muse and the fit form are in: is it worth it, the price, and what's on
+// Facebook Marketplace right now, each ad compared with this home.
+
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Page, PageHeader, Card, Button, Badge, ErrorNote, C, money, ago } from "@/components/admin/kit";
-import { STAGE_LABELS, SOURCE_LABELS, type EngineComp, type Home, type Lookup, type PriceResult, type StageKey, type Stages } from "@/lib/rent-engine/types";
+import { STAGE_LABELS, SOURCE_LABELS, type EngineComp, type Home, type Lookup, type Owner, type PriceResult, type StageKey, type Stages } from "@/lib/rent-engine/types";
 
-type Analysis = { id: string; created_at: string; status: string; address: string; city: string; lat: number | null; lng: number | null; home: Home; stages: Stages; comps: EngineComp[]; result: { price?: PriceResult; lookup?: Lookup } | null };
+type Analysis = { id: string; created_at: string; status: string; address: string; city: string; home: Home; stages: Stages; comps: EngineComp[]; result: { price?: PriceResult; lookup?: Lookup } | null; owner: Owner | null; expected_rent: number | null; occupancy: string | null };
+type Typical = Partial<Record<StageKey, number>>;
+type Muse = { status: string; claimed_at: string | null; created_at: string } | null;
 
-const ORDER: StageKey[] = ["locate", "lookup", "scan", "web", "muse", "price"];
-const MARK: Record<string, [string, string]> = { done: ["✓", C.green], running: ["…", C.blue], waiting: ["·", C.faint], error: ["!", C.red], skipped: ["–", C.faint] };
+const ORDER: StageKey[] = ["locate", "lookup", "scan", "web", "muse", "fit", "price"];
+const SERIAL: StageKey[] = ["locate", "scan", "web", "price"]; // lookup runs alongside; Muse alongside everything
+const MARK: Record<string, [string, string]> = { done: ["✓", C.green], running: ["…", C.blue], waiting: ["", C.faint], error: ["!", C.red], skipped: ["–", C.faint] };
 const CONF: Record<string, ["green" | "amber" | "red", string]> = { high: ["green", "Strong data"], medium: ["amber", "Fair data"], low: ["red", "Thin data. Check by hand"] };
+const TONE: Record<string, [string, string]> = { good: ["✓", C.green], watch: ["!", C.muted], bad: ["✕", C.red] };
+
+const secs = (s: number) => s < 60 ? `${Math.max(5, Math.round(s / 5) * 5)} sec` : `${Math.round(s / 60)} min`;
+
+/** Seconds left for one step: typical minus time already spent (never below 10 while it's still going). */
+function left(k: StageKey, st: Stages, typ: Typical, now: number) {
+  const s = st[k];
+  if (!s || s.status === "waiting") return typ[k] ?? 30;
+  if (s.status === "running") return Math.max(10, (typ[k] ?? 30) - (s.started ? (now - Date.parse(s.started)) / 1000 : 0));
+  return 0;
+}
 
 export default function AnalysisPage() {
   const { id } = useParams<{ id: string }>();
   const [a, setA] = useState<Analysis | null>(null);
+  const [typ, setTyp] = useState<Typical>({});
+  const [muse, setMuse] = useState<Muse>(null);
   const [err, setErr] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [early, setEarly] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [copied, setCopied] = useState(false);
 
-  const load = useCallback(() => fetch(`/api/admin/rent-engine?id=${id}`).then((r) => r.json()).then((d) => d.analysis ? setA(d.analysis) : setErr(d.error ?? "Not found")).catch(() => setErr("Couldn't load.")), [id]);
+  const load = useCallback(() => fetch(`/api/admin/rent-engine?id=${id}`).then((r) => r.json()).then((d) => {
+    if (!d.analysis) { setErr(d.error ?? "Not found"); return; }
+    setA(d.analysis); setTyp(d.typical ?? {}); setMuse(d.muse ?? null);
+  }).catch(() => setErr("Couldn't load.")), [id]);
   useEffect(() => { load(); }, [load]);
-  const live = a && (a.status === "running" || a.status === "waiting_muse");
-  useEffect(() => { if (!live) return; const t = setInterval(load, a?.status === "running" ? 3000 : 20000); return () => clearInterval(t); }, [live, a?.status, load]);
+  const live = !!a && ["running", "waiting", "waiting_muse"].includes(a.status);
+  useEffect(() => { if (!live) return; const t = setInterval(load, a?.status === "running" ? 3000 : 8000); return () => clearInterval(t); }, [live, a?.status, load]);
+  useEffect(() => { if (!live) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [live]);
 
   async function act(action: "reprice" | "rerun") {
     await fetch("/api/admin/rent-engine", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+    setEarly(false);
     setTimeout(load, 1500);
   }
 
   if (err) return <Page><ErrorNote>{err}</ErrorNote></Page>;
   if (!a) return <Page><p style={{ color: C.muted }}>Loading…</p></Page>;
-  const p = a.result?.price, lk = a.result?.lookup;
-  const h = a.home;
+  const st = a.stages ?? {};
+  const p = a.result?.price, lk = a.result?.lookup, h = a.home;
+  const ready = a.status === "done" || a.status === "needs_data" || (early && !!p);
+
+  // Time left: the serial steps, or Muse, whichever is longer. The fit form depends on the owner.
+  const serialLeft = SERIAL.reduce((t, k) => t + left(k, st, typ, now), 0);
+  const museOpen = st.muse?.status === "running" || st.muse?.status === "waiting";
+  const museLeft = museOpen ? Math.max(15, (typ.muse ?? 300) - (now - Date.parse(st.muse?.started ?? a.created_at)) / 1000) : 0;
+  const total = Math.max(serialLeft, museLeft);
+  const elapsed = (now - Date.parse(a.created_at)) / 1000;
+  const pct = Math.min(97, Math.round((elapsed / (elapsed + total)) * 100));
+  const onlyFit = !museOpen && st.fit?.status === "running" && st.price?.status === "done";
+  const museNote = muse?.status === "working" ? "Muse is searching Facebook Marketplace." : muse?.status === "pending" ? "Waiting for Muse to pick it up." : null;
+
+  const subtitle = `${a.owner?.name ? `${a.owner.name} · ` : ""}${a.city} · ${h.beds} bed${h.baths != null ? ` · ${h.baths} bath` : ""}${h.type ? ` · ${h.type}` : ""}${a.occupancy ? ` · ${a.occupancy}` : ""}${a.expected_rent ? ` · wants ${money(a.expected_rent)}` : ""} · started ${ago(a.created_at)}`;
+
+  const checklist = (
+    <div style={{ display: "grid", gap: 14 }}>
+      {ORDER.map((k) => {
+        const s = st[k] ?? { status: "waiting" as const };
+        const [m, col] = MARK[s.status] ?? MARK.waiting;
+        const note = k === "muse" && s.status === "running" ? museNote ?? s.note : s.note;
+        const t = k === "fit" ? (s.status === "running" ? "depends on the owner" : null)
+          : s.status === "running" ? `about ${secs(k === "muse" ? museLeft : left(k, st, typ, now))} left`
+          : s.status === "waiting" ? `about ${secs(typ[k] ?? 30)}` : null;
+        return (
+          <div key={k} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            <span style={{ width: 28, height: 28, borderRadius: 999, background: C.greyBg, color: col, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{m}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <span style={{ fontWeight: 600, color: s.status === "waiting" ? C.muted : C.navy, fontSize: 16 }}>{STAGE_LABELS[k]}</span>
+                {t && <span style={{ fontSize: 14, color: C.muted, whiteSpace: "nowrap" }}>{t}</span>}
+              </div>
+              {note && <div style={{ fontSize: 14, color: C.muted }}>{note}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  // ── Still working: the loading screen ──
+  if (!ready) {
+    const without = [st.muse?.status !== "done" && "Facebook Marketplace", st.fit?.status !== "done" && st.fit?.status !== "skipped" && "the fit form"].filter(Boolean).join(" or ");
+    return (
+      <Page width={760}>
+        <PageHeader title={a.address} subtitle={subtitle} />
+        <Card>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 20, fontWeight: 700, color: C.navy }}>{onlyFit ? "Waiting for the fit form" : "Working on it"}</span>
+            <span style={{ fontSize: 18, fontWeight: 600, color: C.navy }}>{onlyFit ? "Everything else is done" : `About ${secs(total)} left`}</span>
+          </div>
+          <div style={{ height: 8, background: C.greyBg, borderRadius: 4, margin: "14px 0 22px" }}>
+            <div style={{ height: 8, width: `${onlyFit ? 100 : pct}%`, background: C.navy, borderRadius: 4, transition: "width 0.4s" }} />
+          </div>
+          {checklist}
+        </Card>
+
+        {a.owner?.email && st.fit?.status === "running" && (
+          <div style={{ marginTop: 16 }}>
+            <Card padding={20}>
+              <div style={{ fontWeight: 600, color: C.navy }}>Send the Zoho welcome email now</div>
+              <div style={{ fontSize: 15, color: C.text, marginTop: 4 }}>
+                To <b>{a.owner.email}</b>. When they fill in the fit form, it lands here by itself. They need to use this same email on the form.
+                <button onClick={() => { navigator.clipboard?.writeText(a.owner!.email!); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+                  style={{ marginLeft: 10, background: "none", border: `1px solid ${C.border}`, borderRadius: 6, padding: "2px 10px", cursor: "pointer", fontSize: 13, color: C.navy }}>{copied ? "Copied" : "Copy email"}</button>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {p && (
+          <p style={{ fontSize: 14, color: C.muted, marginTop: 16 }}>
+            Can&apos;t wait? <button onClick={() => setEarly(true)} style={{ background: "none", border: "none", padding: 0, color: C.navy, fontWeight: 600, cursor: "pointer", textDecoration: "underline", fontSize: 14 }}>See the price now</button>{without ? ` (without ${without})` : ""}.
+          </p>
+        )}
+      </Page>
+    );
+  }
+
+  // ── Ready ──
   const used = (a.comps ?? []).filter((c) => c.used);
-  const shown = showAll ? used : used.slice(0, 15);
+  const fb = (a.comps ?? []).filter((c) => c.source === "muse").sort((x, y) => (x.km ?? 99) - (y.km ?? 99));
+  const others = used.filter((c) => c.source !== "muse");
+  const shown = showAll ? others : others.slice(0, 15);
   const maxW = Math.max(...used.map((c) => c.weight ?? 0), 0.001);
+  const g = p?.scanGroup;
+  const where = (rent: number) => !g ? null : rent < g.p25 ? "Low for our scan" : rent > g.p75 ? "High for our scan" : "Typical for our scan";
+  const missing = [st.muse?.status !== "done" && "Facebook Marketplace", st.fit?.status !== "done" && st.fit?.status !== "skipped" && "the fit form"].filter(Boolean);
 
   return (
     <Page width={1100}>
-      <PageHeader title={a.address} subtitle={`${a.city} · ${h.beds} bed${h.baths != null ? ` · ${h.baths} bath` : ""}${h.type ? ` · ${h.type}` : ""}${h.parking ? ` · parking: ${h.parking}` : ""}${h.laundry ? ` · laundry: ${h.laundry}` : ""} · started ${ago(a.created_at)}`}
+      <PageHeader title={a.address} subtitle={subtitle}
         actions={<div style={{ display: "flex", gap: 8 }}>
           <Button onClick={() => act("rerun")} size="sm">Run again</Button>
-          {p && <Button href={`/admin/onboard?new=1&analysis=${a.id}`} variant="primary" size="sm">Add as a landlord</Button>}
+          {p && <Button href={`/admin/onboard?new=1&analysis=${a.id}`} variant="primary" size="sm">Send report to owner</Button>}
         </div>} />
 
-      {/* Progress */}
-      <Card padding={20}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "10px 24px" }}>
-          {ORDER.map((k) => {
-            const s = a.stages?.[k] ?? { status: "waiting" };
-            const [m, col] = MARK[s.status] ?? MARK.waiting;
-            return (
-              <div key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                <span style={{ width: 24, height: 24, borderRadius: 999, background: C.greyBg, color: col, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{m}</span>
-                <div>
-                  <div style={{ fontWeight: 600, color: C.navy, fontSize: 15 }}>{STAGE_LABELS[k]}</div>
-                  {s.note && <div style={{ fontSize: 14, color: C.muted }}>{s.note}</div>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {a.status === "waiting_muse" && <p style={{ fontSize: 14, color: C.muted, margin: "14px 0 0" }}>The price below is ready to use. When Muse posts its Facebook comps, it updates by itself.</p>}
-      </Card>
+      {missing.length > 0 && a.status !== "needs_data" && (
+        <div style={{ marginBottom: 16 }}><Card padding={16}><span style={{ color: C.text }}>Still waiting on {missing.join(" and ")}. The price updates by itself when {missing.length > 1 ? "they come" : "it comes"} in. Hold off sending the report until then, so the owner gets one number.</span></Card></div>
+      )}
 
-      {/* The price */}
+      {a.status === "needs_data" && <div style={{ marginBottom: 16 }}><Card padding={20}>{checklist}</Card></div>}
+
+      {p?.opportunity && p.opportunity.signals.length > 0 && (
+        <Card>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: C.navy, margin: "0 0 12px" }}>Is it worth taking on?</h2>
+          <div style={{ display: "grid", gap: 8 }}>
+            {p.opportunity.signals.map((s) => {
+              const [m, col] = TONE[s.tone];
+              return <div key={s.text} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 15, color: C.text }}>
+                <span style={{ color: col, fontWeight: 700, width: 16, flexShrink: 0 }}>{m}</span><span>{s.text}</span>
+              </div>;
+            })}
+          </div>
+        </Card>
+      )}
+
       {p && (
         <div style={{ marginTop: 20 }}>
           <Card>
@@ -94,13 +205,41 @@ export default function AnalysisPage() {
               <span>{p.usedComps} comps used ({p.sources.map((s) => `${s.n} ${SOURCE_LABELS[s.source].split(" (")[0].toLowerCase()}`).join(", ")})</span>
               <span>{p.nearby.within1} within 1 km · {p.nearby.within3} within 3 km</span>
               {p.area && <span>Area: {p.area}</span>}
-              {p.scanGroup && <span>Our scan, {p.scanGroup.label}: {money(p.scanGroup.p25)}–{money(p.scanGroup.p75)}, typical {money(p.scanGroup.median)} ({p.scanGroup.n} ads)</span>}
+              {g && <span>Our scan, {g.label}: {money(g.p25)}–{money(g.p75)}, typical {money(g.median)} ({g.n} ads)</span>}
             </div>
           </Card>
         </div>
       )}
 
-      {/* Online about this address */}
+      <div style={{ marginTop: 20 }}>
+        <Card>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: C.navy, margin: "0 0 4px" }}>On Facebook Marketplace right now</h2>
+          <p style={{ fontSize: 14, color: C.muted, margin: "0 0 16px" }}>{fb.length ? `${fb.length} similar ads Muse found, closest first. Tap one to open the real ad.` : st.muse?.status === "error" ? "Muse couldn't be asked this time." : "Muse hasn't sent its ads yet. They show here when it does."}</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
+            {fb.map((c) => (
+              <a key={c.id} href={c.url ?? undefined} target="_blank" rel="noreferrer" style={{ display: "block", border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", textDecoration: "none", color: C.text, background: C.surface }}>
+                {c.photos?.[0] && <img src={c.photos[0]} alt="" style={{ width: "100%", height: 150, objectFit: "cover", display: "block" }} />}
+                <div style={{ padding: 14 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <span style={{ fontSize: 22, fontWeight: 700, color: C.navy }}>{money(c.rent)}</span>
+                    {c.km != null && <span style={{ fontSize: 14, color: C.muted }}>{c.km} km away</span>}
+                  </div>
+                  <div style={{ fontWeight: 600, color: C.navy, marginTop: 2 }}>{c.title ?? c.address}</div>
+                  <div style={{ fontSize: 14, color: C.muted }}>{c.beds ?? "?"} bed{c.baths != null ? ` · ${c.baths} bath` : ""}{c.type ? ` · ${c.type}` : ""}{c.sqft ? ` · ${c.sqft} sq ft` : ""}{c.daysListed != null ? ` · listed ${c.daysListed} day${c.daysListed === 1 ? "" : "s"} ago` : ""}</div>
+                  {c.vsHome && <div style={{ fontSize: 14, color: C.text, marginTop: 8 }}>{c.vsHome}</div>}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 13, color: C.muted, marginTop: 8 }}>
+                    {where(c.rent) && <span>{where(c.rent)}</span>}
+                    {c.adjusted != null && c.adjusted !== c.rent && <span>Like this home: {money(c.adjusted)}</span>}
+                    {c.utilities && <span>Utilities: {c.utilities}</span>}
+                    {c.available && <span>Available: {c.available}</span>}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </Card>
+      </div>
+
       {lk && (lk.facts.length > 0 || lk.pastAds.length > 0 || lk.links.length > 0) && (
         <div style={{ marginTop: 20 }}>
           <Card>
@@ -122,13 +261,12 @@ export default function AnalysisPage() {
         </div>
       )}
 
-      {/* The comps */}
-      {used.length > 0 && (
+      {others.length > 0 && (
         <div style={{ marginTop: 20 }}>
           <Card padding={0}>
             <div style={{ padding: "20px 24px 8px" }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: C.navy, margin: 0 }}>The comps, most similar first</h2>
-              <p style={{ fontSize: 14, color: C.muted, margin: "4px 0 0" }}>&quot;Adjusted&quot; is what each one would ask with this home&apos;s bedrooms, bathrooms, laundry and parking. The bar shows how much it counts.</p>
+              <h2 style={{ fontSize: 18, fontWeight: 700, color: C.navy, margin: 0 }}>Other comps, most similar first</h2>
+              <p style={{ fontSize: 14, color: C.muted, margin: "4px 0 0" }}>From our scans, saved ads and live rental sites. &quot;Adjusted&quot; is what each would ask with this home&apos;s bedrooms, bathrooms, laundry and parking. The bar shows how much it counts.</p>
             </div>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -155,12 +293,11 @@ export default function AnalysisPage() {
                 </tbody>
               </table>
             </div>
-            {used.length > 15 && <div style={{ padding: "12px 24px" }}><Button size="sm" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${used.length}`}</Button></div>}
+            {others.length > 15 && <div style={{ padding: "12px 24px" }}><Button size="sm" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${others.length}`}</Button></div>}
           </Card>
         </div>
       )}
 
-      {/* How adjustments were worked out */}
       {p && (
         <div style={{ marginTop: 20 }}>
           <Card>

@@ -61,7 +61,7 @@ export default function LandlordsPage() {
         }
       `}</style>
       <PageHeader title="Landlords" subtitle="One folder per owner. Each home's checklist ticks itself as things happen."
-        actions={<div style={{ display: "flex", gap: 8 }}><Button href="/admin/rent-engine">Rental analysis</Button><Button href="/admin/onboard/new" variant="primary">+ Add a landlord</Button></div>} />
+        actions={<div style={{ display: "flex", gap: 8 }}><Button href="/admin/onboard/new">+ Add a landlord</Button><Button href="/admin/rent-engine" variant="primary">New landlord call</Button></div>} />
       {error && <ErrorNote>{error}</ErrorNote>}
       {notice && <div style={{ marginBottom: 16 }}><SuccessNote>{notice}</SuccessNote></div>}
 

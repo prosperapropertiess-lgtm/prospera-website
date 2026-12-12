@@ -123,13 +123,22 @@ Skip rooms for rent, sublets of one room, commercial space, and anything outside
 }
 
 /** Muse's Facebook Marketplace comps, once it has posted them. */
-export function museComps(comps: { address: string; rent: number; bedrooms?: number | null; bathrooms?: number | null; property_type?: string | null; url?: string | null; description?: string | null; lat?: number | null; lng?: number | null; km?: number | null; days_listed?: number | null }[], at: string): EngineComp[] {
+type MuseComp = { address: string; rent: number; bedrooms?: number | null; bathrooms?: number | null; property_type?: string | null; url?: string | null; description?: string | null; lat?: number | null; lng?: number | null; km?: number | null; days_listed?: number | null; title?: string | null; sqft?: number | null; laundry?: string | null; parking?: string | null; utilities?: string | null; available?: string | null; listed_date?: string | null; photos?: string[] | null; vs_home?: string | null; features?: Record<string, boolean | null> | null };
+
+/** Muse's Facebook Marketplace ads, with whatever it read off each ad (and what the website read from the ad text). */
+export function museComps(comps: MuseComp[], at: string): EngineComp[] {
   return comps.map((c, i) => {
-    const seen = c.days_listed != null ? new Date(Date.parse(at) - c.days_listed * 86_400_000).toISOString().slice(0, 10) : at.slice(0, 10);
+    const seen = c.listed_date && /^\d{4}-\d{2}-\d{2}/.test(c.listed_date) ? c.listed_date.slice(0, 10)
+      : c.days_listed != null ? new Date(Date.parse(at) - c.days_listed * 86_400_000).toISOString().slice(0, 10) : at.slice(0, 10);
+    const f = c.features ?? null;
+    const laundry = c.laundry ?? (f?.laundry_in_unit === true ? "in-unit" : f?.laundry_in_unit === false ? "none" : null);
+    const parking = c.parking ?? (f?.parking === true ? "driveway" : f?.parking === false ? "none" : null);
     return {
-      id: `muse:${c.url ?? i}`, source: "muse" as const, site: "Facebook Marketplace", title: null, address: c.address, area: null,
+      id: `muse:${c.url ?? i}`, source: "muse" as const, site: "Facebook Marketplace", title: c.title ?? null, address: c.address, area: null,
       lat: c.lat ?? null, lng: c.lng ?? null, km: c.km ?? null, rent: c.rent, beds: c.bedrooms ?? null, baths: c.bathrooms ?? null,
-      type: c.property_type ?? null, laundry: null, parking: null, sqft: null, seen, url: c.url ?? null, description: c.description ?? null,
+      type: c.property_type ?? null, laundry, parking, sqft: c.sqft ?? null, seen, url: c.url ?? null, description: c.description ?? null,
+      vsHome: c.vs_home ?? null, features: f, utilities: c.utilities ?? (f?.utilities_included === true ? "included" : null),
+      photos: c.photos ?? null, available: c.available ?? null, daysListed: c.days_listed ?? null,
     };
   });
 }

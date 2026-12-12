@@ -1,5 +1,10 @@
 # Marketplace Comps API (for Muse)
 
+> **This is the main source for every landlord call.** Ebin takes a call, presses Start, and the
+> rental analysis waits for your Facebook Marketplace ads before it shows him a price. He calls
+> the owner back in about 5 minutes, so speed matters, and so does detail: send every similar ad
+> you can find (aim for 10+), with everything the ad says.
+
 When Ebin adds a landlord, he clicks **Ask Muse (Marketplace)** on the Add a
 Landlord form. That creates a comps request. Muse searches Facebook Marketplace
 for similar rentals and posts them back. They fill into the rental analysis
@@ -39,8 +44,17 @@ The owner's analysis shows comps grouped as **"Within 1 km"** and **"Within 5 km
   "summary": "8 similar 3-bed townhouses in East London listed $2,150 to $2,500. Most exclude utilities. Two have sat 3+ weeks at $2,500."
 }
 ```
+More detail you can send on each comp (all optional, send whatever the ad shows):
+```json
+{ "title": "Bright 3 bed townhouse near Fanshawe", "sqft": 1250,
+  "laundry": "in-unit | shared | none", "parking": "garage | driveway | street | none",
+  "utilities": "included | some | extra", "pets": "allowed | no pets | ask",
+  "furnished": false, "available": "January 1", "listed_date": "2026-12-08",
+  "photos": ["https://... first photo url"], "seller": "owner | company | agent" }
+```
+
 Rules:
-- Send 3–10 comps. Pick the closest matches: same bedrooms, same type, same part of the city, listed in the last 30 days.
+- Send 3–25 comps. More is better: aim for 10+. Pick the closest matches: same bedrooms, same type, same part of the city, listed in the last 30 days.
 - `address` and `rent` (monthly, $300–$20,000) are required. Use the most exact location the ad shows: street address, else cross-streets.
 - `lat`/`lng`: send them if you can read them (map pin). If not, the website looks up `address`, so make it specific
   ("Toulon Cres & Highbury Ave"), not "East London".

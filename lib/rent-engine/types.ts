@@ -1,8 +1,8 @@
 // Rental analysis engine: shared shapes.
 
-export type StageKey = "locate" | "lookup" | "scan" | "web" | "muse" | "price";
+export type StageKey = "locate" | "lookup" | "scan" | "web" | "muse" | "fit" | "price";
 export type StageStatus = "waiting" | "running" | "done" | "error" | "skipped";
-export interface Stage { status: StageStatus; note?: string | null; at?: string | null }
+export interface Stage { status: StageStatus; note?: string | null; at?: string | null; started?: string | null }
 export type Stages = Partial<Record<StageKey, Stage>>;
 
 export const STAGE_LABELS: Record<StageKey, string> = {
@@ -10,7 +10,8 @@ export const STAGE_LABELS: Record<StageKey, string> = {
   lookup: "Look up the address online",
   scan: "Our own listing data",
   web: "Live ads on rental sites",
-  muse: "Facebook Marketplace (Muse)",
+  muse: "Facebook Marketplace right now (Muse)",
+  fit: "Owner's fit form",
   price: "Work out the price",
 };
 
@@ -58,6 +59,14 @@ export interface EngineComp {
   seen: string | null;        // YYYY-MM-DD we first saw it (or the ad date)
   url: string | null;
   description: string | null;
+  // Extra detail Muse can read off a Marketplace ad.
+  vsHome?: string | null;           // "Has: garage. Doesn't have: in-unit laundry."
+  features?: Record<string, boolean | null> | null;
+  utilities?: string | null;
+  photos?: string[] | null;
+  available?: string | null;
+  daysListed?: number | null;
+  check?: string | null;            // "low" | "typical" | "high" vs our scan
   // Filled by the pricing step.
   weight?: number;
   adjusted?: number;
@@ -86,7 +95,27 @@ export interface PriceResult {
   premiums: Premiums;
   area: string | null;
   summary: { headline: string; points: string[]; advice: string[] } | null;
+  opportunity: Opportunity | null;
   computedAt: string;
+}
+
+/** Is this owner worth taking on? Plain signals, each from something we know. */
+export interface Opportunity {
+  expected: number | null;          // the rent the owner has in mind
+  gapPct: number | null;            // expected vs our market price, + means they want more
+  signals: { tone: "good" | "watch" | "bad"; text: string }[];
+}
+
+export interface Owner { name: string | null; phone: string | null; email: string | null }
+
+/** The fit form answers we use (discovery_calls row). */
+export interface FitAnswers {
+  property_condition: string | null; laundry: string | null; air_conditioning: string | null; parking_spots: string | null;
+  highlights: string[] | null; highlights_note: string | null; concerns: string[] | null; concerns_note: string | null;
+  rent_expectation: string | null; rent_basis: string | null; rent_last_rented: string | null; rent_flexibility: string | null;
+  occupancy_status: string | null; tenant_needed_by: string | null; rented_before: string | null; past_manager_note: string | null;
+  service_type: string | null; timeline: string | null; condition_notes: string | null; update_frequency: string | null;
+  fit_submitted_at: string | null;
 }
 
 export interface Lookup {
