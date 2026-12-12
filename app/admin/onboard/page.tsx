@@ -179,6 +179,36 @@ export default function OnboardListPage() {
   const [parseInsights, setParseInsights] = useState("");
   const [marketResearch, setMarketResearch] = useState("");
 
+  // ?analysis=<id>: coming from a finished rental analysis. Fill the home, the price and the closest comps in.
+  useEffect(() => {
+    const aid = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("analysis") : null;
+    if (!aid) return;
+    fetch(`/api/admin/rent-engine?id=${aid}`).then(r => r.json()).then(({ analysis: a }) => {
+      if (!a) return;
+      const h = a.home ?? {}, p = a.result?.price;
+      setShowForm(true);
+      setPropertyAddress(a.address); setPropertyCity(a.city ?? "London");
+      if (a.lat != null && a.lng != null) { setPropertyLat(a.lat); setPropertyLng(a.lng); }
+      if (h.beds != null) setBedrooms(String(h.beds));
+      if (h.baths != null) setBathrooms(String(h.baths));
+      const t: Record<string, string> = { house: "House", townhouse: "Townhouse", apartment: "Apartment", condo: "Condo", duplex: "Duplex", basement: "Other" };
+      if (h.type && t[h.type]) setPropertyType(t[h.type]);
+      if (h.parking) setParkingType(h.parking);
+      const cond: Record<string, string> = { updated: "great", average: "good", dated: "fair" };
+      if (h.condition && cond[h.condition]) setPropertyCondition(cond[h.condition]);
+      if (p) { setRentLow(String(p.low)); setRentMarket(String(p.market)); setRentPremium(String(p.premium)); }
+      if (p?.summary) setMarketResearch([p.summary.headline, ...(p.summary.points ?? [])].join("\n"));
+      if (a.comp_request_id) setMuseRequestId(a.comp_request_id);
+      type C = { address: string | null; title: string | null; rent: number; url: string | null; lat: number | null; lng: number | null; km: number | null; site: string | null; beds: number | null; baths: number | null; description: string | null; seen: string | null; used?: boolean };
+      const comps = ((a.comps ?? []) as C[]).filter(c => c.used && (c.address || c.title)).slice(0, 8);
+      setComps(comps.map(c => ({
+        address: c.address ?? c.title ?? "", rent: String(c.rent), days_on_market: "", ad_description: c.description ?? "",
+        notes: c.seen ? `Seen ${c.seen}` : "", url: c.url, latitude: c.lat, longitude: c.lng, km: c.km,
+        source: c.site === "Facebook Marketplace" ? "Facebook Marketplace" : c.site ?? "Web", bedrooms: c.beds, bathrooms: c.baths,
+      })));
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     fetch("/api/onboard/list", {
       headers: { "x-admin-secret": process.env.NEXT_PUBLIC_ADMIN_SECRET ?? "" },

@@ -144,6 +144,8 @@ export async function saveCompResults(id: string, input: CompResultInput) {
   if (error) return { error: error.message, status: 500 };
   // Landlord already added while Muse was searching: put the comps on their analysis.
   if (existing.session_token) await attachToSession(existing.session_token, comps, homeFeatures);
+  // Asked by the rental analysis engine: fold the comps into its price.
+  if (existing.analysis_id) await import("@/lib/rent-engine/run").then((m) => m.repriceAnalysis(existing.analysis_id)).catch((e) => console.error("[comp-requests] reprice failed:", e?.message));
   return { request: data, skipped: input.comps.length - comps.length };
 }
 
