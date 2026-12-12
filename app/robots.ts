@@ -1,4 +1,5 @@
 import { MetadataRoute } from "next";
+import { headers } from "next/headers";
 
 const AI_CRAWLERS = [
   "GPTBot",
@@ -11,7 +12,12 @@ const AI_CRAWLERS = [
   "Google-Extended",
 ];
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  // Each site points crawlers at its own sitemap (see app/sitemap.ts).
+  const host = (await headers()).get("host") ?? "";
+  const sitemap = host.startsWith("residents.")
+    ? "https://residents.prosperaproperties.co/sitemap.xml"
+    : "https://www.prosperaproperties.co/sitemap.xml";
   return {
     rules: [
       // AI crawlers: only block true admin/API paths — let them read all public content
@@ -27,6 +33,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/admin/", "/owners/", "/tenants/", "/onboard/", "/agents/", "/apply/", "/market-comp/", "/vendor/"],
       },
     ],
-    sitemap: "https://www.prosperaproperties.co/sitemap.xml",
+    sitemap,
   };
 }

@@ -48,6 +48,11 @@ export function getPostsByCategory(category: string): PostMeta[] {
   return getAllPosts().filter((p) => p.category === category);
 }
 
+/** Posts written for landlords, newest first. Shown on www.prosperaproperties.co/blog. */
+export function getLandlordPosts(): PostMeta[] {
+  return getAllPosts().filter((p) => isLandlordPost(p.category, p.slug, p.audience));
+}
+
 /** Posts written for renters, newest first. Shown on the renter site's blog. */
 export function getRenterPosts(): PostMeta[] {
   return getAllPosts().filter((p) => !isLandlordPost(p.category, p.slug, p.audience));

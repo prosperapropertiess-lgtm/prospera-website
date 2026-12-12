@@ -1,8 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { marked } from "marked";
-import { getAllPosts, getPost } from "@/lib/blog";
+import { getLandlordPosts, getPost } from "@/lib/blog";
 import type { Metadata } from "next";
 import JsonLd from "@/components/seo/JsonLd";
 import BlogSubscribeForm from "@/components/blog/BlogSubscribeForm";
@@ -18,16 +18,17 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  return getAllPosts().map((p) => ({ slug: p.slug }));
+  return getLandlordPosts().map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = getPost(slug);
-  if (!post) return {};
+  if (!post || !isLandlordPost(post.category, slug, post.audience)) return {};
   return {
     title: { absolute: post.title },
     description: post.excerpt,
+    alternates: { canonical: `https://www.prosperaproperties.co/blog/${slug}` },
     openGraph: {
       title: post.title,
       description: post.excerpt,
@@ -92,7 +93,12 @@ export default async function BlogPostPage({ params }: Props) {
   const post = getPost(slug);
   if (!post) notFound();
 
-  const landlordPost = isLandlordPost(post.category, slug);
+  // Renter posts live only on the renter site. 308 keeps existing links and rankings.
+  if (!isLandlordPost(post.category, slug, post.audience)) {
+    permanentRedirect(`https://residents.prosperaproperties.co/blog/${slug}`);
+  }
+
+  const landlordPost = isLandlordPost(post.category, slug, post.audience);
   const headings = extractHeadings(post.content);
   const rawHtml = await marked(post.content);
   const htmlContent = addHeadingIds(rawHtml);
@@ -301,7 +307,7 @@ export default async function BlogPostPage({ params }: Props) {
 }
 
 function RelatedPosts({ currentSlug }: { currentSlug: string }) {
-  const all = getAllPosts();
+  const all = getLandlordPosts();
   const related = all.filter((p) => p.slug !== currentSlug).slice(0, 3);
   if (related.length === 0) return null;
 

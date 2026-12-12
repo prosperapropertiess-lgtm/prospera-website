@@ -1,15 +1,40 @@
 import { MetadataRoute } from "next";
-import { getAllPosts } from "@/lib/blog";
+import { headers } from "next/headers";
+import { getLandlordPosts, getRenterPosts } from "@/lib/blog";
 import { neighbourhoods } from "@/lib/neighbourhoods";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 const BASE_URL = "https://www.prosperaproperties.co";
+const RESIDENTS_URL = "https://residents.prosperaproperties.co";
 
 // Rebuilt hourly so new or re-listed homes show up for search engines.
 export const revalidate = 3600;
 
+// One app serves two sites. Each host gets its own sitemap:
+// residents.prosperaproperties.co → renter pages + renter posts
+// www.prosperaproperties.co       → everything else + landlord posts
+function residentsSitemap(): MetadataRoute.Sitemap {
+  const pages = ["", "/blog", "/homes", "/tools", "/tools/rental-cost", "/tools/move-in-budget", "/tools/compare-homes", "/guide/9-mistakes", "/about", "/contact"];
+  const pageRoutes: MetadataRoute.Sitemap = pages.map((path) => ({
+    url: `${RESIDENTS_URL}${path}`,
+    lastModified: new Date(),
+    changeFrequency: path === "" || path === "/blog" || path === "/homes" ? "weekly" : "monthly",
+    priority: path === "" ? 1 : path === "/blog" ? 0.8 : 0.6,
+  }));
+  const postRoutes: MetadataRoute.Sitemap = getRenterPosts().map((post) => ({
+    url: `${RESIDENTS_URL}/blog/${post.slug}`,
+    lastModified: new Date(post.date),
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+  return [...pageRoutes, ...postRoutes];
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = getAllPosts();
+  const host = (await headers()).get("host") ?? "";
+  if (host.startsWith("residents.")) return residentsSitemap();
+
+  const posts = getLandlordPosts();
 
   // Fetch live property IDs from Supabase
   let propertyRoutes: MetadataRoute.Sitemap = [];

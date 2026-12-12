@@ -1,4 +1,4 @@
-import { getAllPosts } from "@/lib/blog";
+import { getLandlordPosts } from "@/lib/blog";
 import type { Metadata } from "next";
 import BlogGrid from "@/components/blog/BlogGrid";
 import Link from "next/link";
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function BlogPage() {
-  const posts = getAllPosts();
+  const posts = getLandlordPosts();
 
   return (
     <div style={{ backgroundColor: "#F7F5F2" }} className="min-h-screen">

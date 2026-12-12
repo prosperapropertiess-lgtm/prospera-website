@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: `${post.title} | Prospera for Renters` },
     description: post.excerpt,
-    // Posts also live on the main blog; one canonical keeps search engines from splitting them.
-    alternates: { canonical: `https://www.prosperaproperties.co/blog/${slug}` },
+    // Renter posts live only here; www/blog/<slug> redirects to this URL.
+    alternates: { canonical: `https://residents.prosperaproperties.co/blog/${slug}` },
     openGraph: { title: post.title, description: post.excerpt, images: post.featuredImage ? [post.featuredImage] : undefined, type: "article" },
   };
 }
