@@ -7,7 +7,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Button, C, money, inputStyle } from "@/components/admin/kit";
-import type { Pipeline, Health, WeeklyField } from "@/lib/leasing-command";
+import type { Pipeline, Health, WeeklyField, SnapshotTile } from "@/lib/leasing-command";
 
 const OBJECTIONS: [string, string][] = [
   ["price", "Price"], ["size", "Size"], ["layout", "Layout"], ["condition", "Condition"], ["location", "Location"], ["parking", "Parking"],
@@ -27,14 +27,28 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
   const [panel, setPanel] = useState<"none" | "showing">("none");
   const f = p.funnel;
   const h = HEALTH[p.health];
-  const tiles: { value: number | string; label: string }[] = [
-    { value: p.days_on_market ?? "–", label: "Days on market" },
-    { value: f.listing_views, label: "Views" },
-    { value: f.inquiries, label: "Inquiries" },
-    { value: f.showings_completed, label: "Showings" },
-    { value: f.applications, label: "Applications" },
-    { value: f.approved_applicants, label: "Approved" },
-  ];
+  const ov = p.snapshot?.overrides ?? {};
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Record<SnapshotTile, string>>(() => blankDraft(ov));
+  const [tips, setTips] = useState(p.snapshot?.suggestions ?? "");
+  const [snapState, setSnapState] = useState<"" | "saving" | "saved" | "error">("");
+  const computed: Record<SnapshotTile, number | null> = {
+    days: p.days_on_market, views: f.listing_views, inquiries: f.inquiries, showings: f.showings_completed,
+    applications: f.applications, approved: f.approved_applicants, saves: null,
+  };
+  const TILE_LABELS: [SnapshotTile, string][] = [["days", "Days on market"], ["views", "Views"], ["saves", "Saved the listing"], ["inquiries", "Inquiries"], ["showings", "Showings"], ["applications", "Applications"], ["approved", "Approved"]];
+  // "Saved the listing" only shows once there's a number for it (it has no automatic count).
+  const tiles = TILE_LABELS.filter(([k]) => k !== "saves" || ov.saves != null || editing)
+    .map(([k, label]) => ({ key: k, label, value: ov[k] ?? computed[k] ?? "–", edited: ov[k] != null }));
+
+  async function saveSnapshot(nextDraft = draft, nextTips = tips) {
+    setSnapState("saving");
+    const res = await fetch("/api/admin/leasing/snapshot", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ property_id: p.property_id, overrides: nextDraft, suggestions: nextTips }),
+    }).catch(() => null);
+    if (res?.ok) { setSnapState("saved"); onSaved(); } else setSnapState("error");
+  }
   const wk = p.last_7_days;
   const fb = p.feedback;
   const said = fb.reports > 0
@@ -45,12 +59,13 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <style>{`
         .ls-snap { container-type: inline-size; }
-        .ls-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+        .ls-tiles { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 10px; }
         .ls-work { container-type: inline-size; }
         .ls-week { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
         .ls-week label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
         .ls-week input { display: block; width: 100%; min-width: 0; margin: 0 !important; }
         @container (max-width: 620px) { .ls-tiles { grid-template-columns: repeat(3, 1fr); } }
+        .ls-snap input::-webkit-outer-spin-button, .ls-snap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         @container (max-width: 620px) { .ls-week { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       `}</style>
 
@@ -66,11 +81,20 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
           </div>
         </div>
 
-        <div className="ls-tiles">
+        <div className="ls-tiles" style={{ ["--n" as string]: tiles.length } as React.CSSProperties}>
           {tiles.map((t) => (
-            <div key={t.label} style={{ background: C.bg, borderRadius: 14, padding: "16px 14px", textAlign: "center" }}>
-              <p style={{ fontSize: 30, fontWeight: 700, color: C.navy, margin: 0, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{t.value}</p>
+            <div key={t.key} style={{ background: C.bg, borderRadius: 14, padding: "16px 14px", textAlign: "center", outline: editing ? `1px dashed ${C.borderStrong}` : "none" }}>
+              {editing ? (
+                <input value={draft[t.key]} inputMode="numeric" placeholder={computed[t.key] != null ? String(computed[t.key]) : "0"}
+                  onChange={(e) => setDraft({ ...draft, [t.key]: e.target.value.replace(/[^0-9]/g, "") })}
+                  onBlur={() => saveSnapshot()}
+                  style={{ width: "100%", boxSizing: "border-box", border: "none", background: "transparent", textAlign: "center", fontSize: 30, fontWeight: 700, color: C.navy, lineHeight: 1.1, padding: 0, fontFamily: "inherit", outline: "none" }} />
+              ) : (
+                <p style={{ fontSize: 30, fontWeight: 700, color: C.navy, margin: 0, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{t.value}</p>
+              )}
               <p style={{ fontSize: 13, color: C.muted, margin: "6px 0 0", lineHeight: 1.25 }}>{t.label}</p>
+              {editing && t.edited && <button type="button" onClick={() => { const d = { ...draft, [t.key]: "" }; setDraft(d); saveSnapshot(d); }}
+                style={{ marginTop: 4, background: "none", border: "none", padding: 0, fontSize: 12, color: C.muted, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>Use real number</button>}
             </div>
           ))}
         </div>
@@ -88,6 +112,29 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
               {fb.objections.length > 0 && <> · mostly {fb.objections.slice(0, 2).map((o) => o.label.toLowerCase()).join(" and ")}</>}
             </p>
           )}
+        </div>
+        {(editing || p.snapshot?.suggestions) && (
+          <div style={{ marginTop: 18, background: C.bg, borderRadius: 14, padding: "14px 16px" }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: C.muted, margin: "0 0 6px" }}>Our suggestions</p>
+            {editing ? (
+              <textarea value={tips} onChange={(e) => setTips(e.target.value)} onBlur={() => saveSnapshot()} rows={3}
+                placeholder="One idea per line, e.g. Drop to $2,195 to match the 3 closest homes."
+                style={{ ...inputStyle, width: "100%", boxSizing: "border-box", resize: "vertical", background: "#FFFFFF" }} />
+            ) : (
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 15, color: C.text, lineHeight: 1.55 }}>
+                {(p.snapshot?.suggestions ?? "").split("\n").map((x) => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean).map((x) => <li key={x}>{x}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginTop: 10 }}>
+          {editing && snapState && <span style={{ fontSize: 12, color: snapState === "error" ? C.red : C.muted }}>{snapState === "saving" ? "Saving…" : snapState === "saved" ? "Saved" : "Not saved"}</span>}
+          <button type="button" aria-label={editing ? "Done editing" : "Edit the numbers"} title={editing ? "Done editing" : "Edit the numbers"}
+            onClick={() => { if (editing) saveSnapshot(); else { setDraft(blankDraft(ov)); setTips(p.snapshot?.suggestions ?? ""); } setEditing(!editing); }}
+            style={{ width: 26, height: 15, borderRadius: 8, border: "none", padding: 2, cursor: "pointer", background: editing ? C.navy : "#ECE9E4", display: "flex", justifyContent: editing ? "flex-end" : "flex-start", transition: "background 0.2s" }}>
+            <span style={{ width: 11, height: 11, borderRadius: 6, background: "#FFFFFF", display: "block" }} />
+          </button>
         </div>
       </div>
 
@@ -113,6 +160,11 @@ export default function LeasingStats({ p, onSaved }: { p: Pipeline; onSaved: () 
       </div>
     </div>
   );
+}
+
+function blankDraft(ov: Partial<Record<SnapshotTile, number>>): Record<SnapshotTile, string> {
+  const keys: SnapshotTile[] = ["days", "views", "inquiries", "showings", "applications", "approved", "saves"];
+  return Object.fromEntries(keys.map((k) => [k, ov[k] != null ? String(ov[k]) : ""])) as Record<SnapshotTile, string>;
 }
 
 function titleCase(v: string | null) {

@@ -60,7 +60,12 @@ export interface Pipeline {
   };
   health: Health;
   investigate: string;                    // where to look, in one line
+  snapshot: Snapshot;                     // hand edits on the owner's leasing update card
 }
+
+export type SnapshotTile = "days" | "views" | "inquiries" | "showings" | "applications" | "approved" | "saves";
+/** The owner card shows these instead of the worked-out numbers when set. */
+export interface Snapshot { overrides: Partial<Record<SnapshotTile, number>>; suggestions: string | null }
 
 export interface CommandCentre {
   generated_at: string;
@@ -101,8 +106,8 @@ function diagnose(p: Omit<Pipeline, "health" | "investigate">): { health: Health
 
 export async function buildCommandCentre(opts: { propertyId?: string } = {}): Promise<CommandCentre> {
   const db = getSupabaseAdmin();
-  let pq = db.from("properties").select("id, title, address, city, slug, images, price, bedrooms, bathrooms, published_at, created_at, status").eq("status", "published").order("published_at", { ascending: true });
-  if (opts.propertyId) pq = db.from("properties").select("id, title, address, city, slug, images, price, bedrooms, bathrooms, published_at, created_at, status").eq("id", opts.propertyId);
+  let pq = db.from("properties").select("id, title, address, city, slug, images, price, bedrooms, bathrooms, published_at, created_at, status, leasing_snapshot").eq("status", "published").order("published_at", { ascending: true });
+  if (opts.propertyId) pq = db.from("properties").select("id, title, address, city, slug, images, price, bedrooms, bathrooms, published_at, created_at, status, leasing_snapshot").eq("id", opts.propertyId);
   const { data: props } = await pq;
   const homes = props ?? [];
   const ids = homes.map((h) => h.id);
@@ -156,7 +161,9 @@ export async function buildCommandCentre(opts: { propertyId?: string } = {}): Pr
     myReports.forEach((r) => (r.objections as string[] ?? []).forEach((o) => { if ((OBJECTIONS as readonly string[]).includes(o)) tally.set(o as Objection, (tally.get(o as Objection) ?? 0) + 1); }));
 
     const websiteViews = (views.data ?? []).find((v) => v.listing_id === h.id)?.views ?? 0;
+    const snap = (h.leasing_snapshot ?? {}) as Partial<Snapshot>;
     const base: Omit<Pipeline, "health" | "investigate"> = {
+      snapshot: { overrides: snap.overrides ?? {}, suggestions: snap.suggestions ?? null },
       property_id: h.id, title: h.title, address: h.address, city: h.city, slug: h.slug,
       image: (h.images as string[] | null)?.[0] ?? null,
       rent: h.price ?? null, bedrooms: h.bedrooms ?? null, bathrooms: h.bathrooms != null ? Number(h.bathrooms) : null,
