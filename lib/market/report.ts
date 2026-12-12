@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { applyOverrides, stats, type Obs, type Override, type Stats } from "@/lib/market/core";
-import { coverageWarnings, diffScans } from "@/lib/market/compare";
+import { coverageWarnings } from "@/lib/market/compare";
 import { listSnapshots, type SnapshotMeta } from "@/lib/market/server";
 
 // Public "London Rent Report": aggregates and anonymous dots only.
@@ -48,14 +48,31 @@ export interface HistoryPoint {
   cuts: { pairs: number; reduced: number; medianCutPct: number | null } | null;
 }
 
-type Lite = { id: string; p: number | null; c: string; b: string };
+type Lite = { id: string; p: number | null; c: string; b: string; fs: string | null };
+
+/**
+ * The Sheet only ever adds rows. It never re-checks old ads, so every snapshot holds every ad since
+ * the first scan. An edition is therefore the ads first found in its own window:
+ * from its scan date up to (not including) the next scan date. The first scan takes everything before it too.
+ */
+export function editionWindow(snaps: SnapshotMeta[], scanDate: string): { from: string | null; to: string | null } {
+  const dates = [...new Set(snaps.map((s) => s.scan_date!).filter(Boolean))].sort();
+  const i = dates.indexOf(scanDate);
+  return { from: i <= 0 ? null : scanDate, to: i >= 0 && i < dates.length - 1 ? dates[i + 1] : null };
+}
+const inWin = (fs: string | null, w: { from: string | null; to: string | null }) =>
+  (!w.from || (fs != null && fs >= w.from)) && (!w.to || (fs != null && fs < w.to));
+const monthWin = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return { from: `${ym}-01`, to: `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01` };
+};
 
 async function lite(snapshotId: string): Promise<Lite[]> {
   const out: Lite[] = [];
   for (let from = 0; ; from += 1000) {
     const { data } = await getSupabaseAdmin().from("market_observations")
-      .select("listing_id, cohort, price:norm->price, beds:norm->>beds_cat").eq("snapshot_id", snapshotId).range(from, from + 999);
-    for (const d of data ?? []) out.push({ id: d.listing_id, p: d.price as number | null, c: d.cohort, b: d.beds as string });
+      .select("listing_id, cohort, price:norm->price, beds:norm->>beds_cat, fs:norm->>first_seen").eq("snapshot_id", snapshotId).range(from, from + 999);
+    for (const d of data ?? []) out.push({ id: d.listing_id, p: d.price as number | null, c: d.cohort, b: d.beds as string, fs: (d.fs as string | null) ?? null });
     if (!data || data.length < 1000) break;
   }
   return out;
@@ -66,8 +83,7 @@ const med = (xs: number[]) => stats(xs).median;
 async function buildHistory(snaps: SnapshotMeta[], upTo: string): Promise<{ history: HistoryPoint[]; sitting: ReportData["sitting"] }> {
   const ordered = snaps.filter((s) => s.scan_date! <= upTo).sort((a, b) => (a.scan_date! < b.scan_date! ? -1 : 1));
   if (ordered.length < 2) return { history: [], sitting: null };
-  const rows = await Promise.all(ordered.map((s) => lite(s.id)));
-  const seenBefore = new Set<string>();
+  const rows = (await Promise.all(ordered.map((s) => lite(s.id)))).map((r, i) => r.filter((o) => inWin(o.fs, editionWindow(snaps, ordered[i].scan_date!))));
   const history: HistoryPoint[] = ordered.map((s, i) => {
     const cur = rows[i];
     const counted = cur.filter((o) => (o.c === "whole" || o.c === "room") && o.p != null);
@@ -77,38 +93,15 @@ async function buildHistory(snaps: SnapshotMeta[], upTo: string): Promise<{ hist
       const ps = whole.filter((o) => o.b === b).map((o) => o.p!);
       byBeds[b] = { median: med(ps), n: ps.length };
     }
-    const fresh = i === 0 ? null : cur.filter((o) => !seenBefore.has(o.id)).length;
-    let cuts: HistoryPoint["cuts"] = null;
-    if (i > 0) {
-      const prev = new Map(rows[i - 1].filter((o) => o.p != null).map((o) => [o.id, o.p!]));
-      const pairs = counted.filter((o) => prev.has(o.id));
-      const drops = pairs.filter((o) => o.p! < prev.get(o.id)!).map((o) => ((o.p! - prev.get(o.id)!) / prev.get(o.id)!) * 100);
-      cuts = { pairs: pairs.length, reduced: drops.length, medianCutPct: drops.length ? med(drops) : null };
-    }
-    cur.forEach((o) => seenBefore.add(o.id));
+    // Every ad in a window is new that week. Price cuts need old ads re-checked, which the scan doesn't do yet.
     return {
-      date: s.scan_date!, ads: cur.length, newAds: fresh, returning: fresh == null ? null : cur.length - fresh,
-      wholeMedian: med(whole.map((o) => o.p!)), roomMedian: med(counted.filter((o) => o.c === "room").map((o) => o.p!)), byBeds, cuts,
+      date: s.scan_date!, ads: cur.length, newAds: cur.length, returning: 0, cuts: null,
+      wholeMedian: med(whole.map((o) => o.p!)), roomMedian: med(counted.filter((o) => o.c === "room").map((o) => o.p!)), byBeds,
     };
   });
 
-  // Of the whole-home ads seen about two weeks before this edition, how many are still advertised now?
-  let sitting: ReportData["sitting"] = null;
-  const last = ordered[ordered.length - 1];
-  const cutoff = new Date(`${last.scan_date}T12:00:00Z`); cutoff.setUTCDate(cutoff.getUTCDate() - 13);
-  const fromIdx = ordered.map((s) => s.scan_date! <= cutoff.toISOString().slice(0, 10)).lastIndexOf(true);
-  if (fromIdx >= 0) {
-    const then = rows[fromIdx].filter((o) => o.c === "whole" && o.p != null);
-    const now = new Set(rows[rows.length - 1].map((o) => o.id));
-    const typicalByBeds = new Map(["1", "2", "3", "4", "5+"].map((b) => [b, med(then.filter((o) => o.b === b).map((o) => o.p!))]));
-    const above = then.filter((o) => typicalByBeds.get(o.b) != null && o.p! > typicalByBeds.get(o.b)!);
-    const below = then.filter((o) => typicalByBeds.get(o.b) != null && o.p! <= typicalByBeds.get(o.b)!);
-    sitting = {
-      from: ordered[fromIdx].scan_date!, to: last.scan_date!,
-      above: { n: above.length, still: above.filter((o) => now.has(o.id)).length },
-      below: { n: below.length, still: below.filter((o) => now.has(o.id)).length },
-    };
-  }
+  // "Still advertised two weeks later" needs old ads re-checked. Off until the scan records that.
+  const sitting: ReportData["sitting"] = null;
   return { history, sitting };
 }
 
@@ -164,8 +157,10 @@ export async function loadReport(key?: string | null): Promise<ReportData | null
 
   const { data: ov } = await getSupabaseAdmin().from("market_overrides").select("listing_id, field, reviewed_value, snapshot_id, scope");
   const overrides = (ov ?? []) as Override[];
-  const cur = await observations(snap.id, overrides);
-  const prevObs = prevSnap ? await observations(prevSnap.id, overrides) : null;
+  const curWin = edition.kind === "weekly" ? editionWindow(snaps, snap.scan_date!) : monthWin(edition.key);
+  const prevWin = prevSnap ? (edition.kind === "weekly" ? editionWindow(snaps, prevSnap.scan_date!) : monthWin(prevSnap.scan_date!.slice(0, 7))) : null;
+  const cur = (await observations(snap.id, overrides)).filter((o) => inWin(o.norm.first_seen, curWin));
+  const prevObs = prevSnap ? (await observations(prevSnap.id, overrides)).filter((o) => inWin(o.norm.first_seen, prevWin!)) : null;
 
   const counted = cur.filter((o) => o.cohort === "whole" || o.cohort === "room");
   const dots: PublicDot[] = counted.map((o) => ({ p: o.norm.price!, b: o.norm.beds_cat, t: o.norm.type, a: o.norm.area, c: o.cohort as "whole" | "room", h: o.norm.baths }));
@@ -173,7 +168,8 @@ export async function loadReport(key?: string | null): Promise<ReportData | null
   const room = stats(cur.filter((o) => o.cohort === "room").map((o) => o.norm.price!));
 
   let prev: ReportData["prev"] = null;
-  let changes: ReportData["changes"] = null;
+  // Price changes need the same ad checked twice. Windows don't overlap, so there is nothing to pair yet.
+  const changes: ReportData["changes"] = null;
   if (prevSnap && prevObs) {
     const warnings = coverageWarnings(snap, prevSnap);
     prev = {
@@ -181,12 +177,6 @@ export async function loadReport(key?: string | null): Promise<ReportData | null
       date: prevSnap.scan_date!, warnings, comparable: !warnings.length,
       whole: stats(prevObs.filter((o) => o.cohort === "whole").map((o) => o.norm.price!)),
       room: stats(prevObs.filter((o) => o.cohort === "room").map((o) => o.norm.price!)),
-    };
-    const d = diffScans(counted, prevObs.filter((o) => o.cohort === "whole" || o.cohort === "room"));
-    const cuts = d.reduced.map((x) => x.pct ?? 0).sort((a, b) => a - b);
-    changes = {
-      firstSeen: d.firstSeen.length, notSeen: d.notSeen.length, pairs: d.pairs.length, reduced: d.reduced.length, increased: d.increased.length,
-      medianCutPct: cuts.length ? cuts[Math.floor((cuts.length - 1) / 2)] : null,
     };
   }
 

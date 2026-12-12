@@ -28,7 +28,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ edition:
 
   const maxW = W - 120 - 260;
   const bar = (v: number) => Math.max(40, Math.round((v / f.a.value) * maxW));
-  const date = new Date(`${data.scanDate}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
+  const day = (d: string, year = false) => new Date(`${d}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) });
+  const date = data.fromDate && data.toDate && data.fromDate !== data.toDate ? `found ${day(data.fromDate)} to ${day(data.toDate, true)}` : `found ${day(data.toDate ?? data.scanDate, true)}`;
 
   const Row = ({ s, top }: { s: { label: string; value: number; n: number }; top: boolean }) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -60,7 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ edition:
         <div style={{ display: "flex", flex: 1 }} />
         <div style={{ display: "flex", borderTop: `2px solid ${BORDER}`, paddingTop: 22, justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ display: "flex", fontSize: 24, color: NAVY, fontWeight: 700 }}>{`From ${data.totalAds.toLocaleString()} London rental ads we checked · ${date}`}</span>
+            <span style={{ display: "flex", fontSize: 24, color: NAVY, fontWeight: 700 }}>{`From ${data.totalAds.toLocaleString()} London rental ads ${date}`}</span>
             <span style={{ display: "flex", fontSize: 20, color: MUTED }}>Asking rents in public ads. Compares ads, not causes.</span>
           </div>
           <span style={{ display: "flex", background: BURG, color: "#FAF8F5", fontSize: 22, fontWeight: 700, padding: "14px 24px", borderRadius: 10, letterSpacing: 1 }}>PROSPERA PROPERTIES</span>

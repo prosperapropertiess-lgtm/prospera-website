@@ -92,12 +92,10 @@ export default function ReportView({ data }: { data: ReportData }) {
 
         {/* Headline numbers */}
         <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-          <Tile label="Rentals advertised" value={<AnimatedNumber value={data.observed} format={(v) => String(v)} />} note={`Ads our scan found${weekly ? " this week" : ""}`} />
+          <Tile label="Rentals advertised" value={<AnimatedNumber value={data.observed} format={(v) => String(v)} />} note={weekly ? "New ads our scan found this week" : "New ads our scan found this month"} />
           <Tile label="Typical whole home" value={<AnimatedNumber value={data.whole.median} />} note={delta != null && delta !== 0 ? `${cap(signed(delta))} from last ${weekly ? "week" : "month"}` : data.isFirst ? "First edition" : "No change"} />
           <Tile label="Typical room" value={<AnimatedNumber value={data.room.median} />} note={`${data.room.n} room ads`} />
-          {data.changes && data.prev?.comparable
-            ? <Tile label="Price cuts" value={data.changes.reduced} note={`Of ${data.changes.pairs} ads seen both ${weekly ? "weeks" : "months"}`} />
-            : <Tile label="Price cuts" value="Next week" muted note="Needs two scans to compare" />}
+          <Tile label="Areas named" value={new Set(data.dots.map((d) => d.a).filter(Boolean)).size} note={`Neighbourhoods in ${weekly ? "this week's" : "this month's"} ads`} />
         </div>
 
         <Moving history={data.history} sitting={data.sitting} period={weekly ? "week" : "month"} />

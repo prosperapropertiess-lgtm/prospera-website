@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { cad, type Obs, type Override } from "@/lib/market/core";
-import { listEditions, observations } from "@/lib/market/report";
+import { editionWindow, listEditions, observations } from "@/lib/market/report";
 
 // Weekly newsletter findings: "homes with X ask $Y more than homes without it".
 // Worked out fresh from each scan. Medians of asking rents, compared side by side.
@@ -16,7 +16,12 @@ export interface Finding {
   scope: string;    // which ads were compared
   caption: string;  // one line to paste under the image in the email
 }
-export interface Findings { edition: string; label: string; scanDate: string; totalAds: number; findings: Finding[] }
+export interface Findings {
+  edition: string; label: string; scanDate: string; totalAds: number;
+  /** First and last day the compared ads were found. */
+  fromDate: string | null; toDate: string | null;
+  findings: Finding[];
+}
 
 const MIN_N = 15;
 const median = (xs: number[]) => {
@@ -47,7 +52,13 @@ export async function loadFindings(edition = "weekly"): Promise<Findings | null>
   const snap = snaps.find((s) => s.scan_date === ed.key);
   if (!snap) return null;
   const { data: ov } = await getSupabaseAdmin().from("market_overrides").select("listing_id, field, reviewed_value, snapshot_id, scope");
-  const all = await observations(snap.id, (ov ?? []) as Override[]);
+  // The last four weekly scans' new ads: enough to compare fairly, recent enough to matter.
+  // (Every snapshot holds every ad ever found, so we pick by the day each ad was first found.)
+  const start = new Date(`${ed.key}T12:00:00Z`); start.setUTCDate(start.getUTCDate() - 21);
+  const from = start.toISOString().slice(0, 10), { to } = editionWindow(snaps, ed.key);
+  const all = (await observations(snap.id, (ov ?? []) as Override[]))
+    .filter((o) => !o.norm.first_seen || (o.norm.first_seen >= from && (!to || o.norm.first_seen < to)));
+  const days = all.map((o) => o.norm.first_seen).filter((d): d is string => !!d).sort();
   const whole = all.filter((o) => o.cohort === "whole");
   const rooms = all.filter((o) => o.cohort === "room");
   const beds = (b: string) => whole.filter((o) => o.norm.beds_cat === b);
@@ -110,5 +121,5 @@ export async function loadFindings(edition = "weekly"): Promise<Findings | null>
   }
 
   const findings = out.filter((f): f is Finding => !!f).sort((x, y) => y.gap - x.gap);
-  return { edition: ed.key, label: ed.label, scanDate: ed.key, totalAds: whole.length + rooms.length, findings };
+  return { edition: ed.key, label: ed.label, scanDate: ed.key, totalAds: whole.length + rooms.length, fromDate: days[0] ?? null, toDate: days[days.length - 1] ?? null, findings };
 }

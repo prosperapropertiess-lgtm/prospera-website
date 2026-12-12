@@ -17,7 +17,7 @@ export default function Moving({ history, sitting, period }: { history: ReportDa
   if (history.length < 2) {
     const soon = [
       { t: "Is rent going up or down?", d: `One line per bedroom size, a point every ${period}, with the change in dollars.`, when: `Starts with the next ${period}'s scan` },
-      { t: "Are there more rentals or fewer?", d: "How many ads we found, split into new ads and ones still up.", when: `Starts with the next ${period}'s scan` },
+      { t: "Are there more rentals or fewer?", d: `How many new ads we found each ${period}.`, when: `Starts with the next ${period}'s scan` },
       { t: "Are landlords cutting prices?", d: "The share of ads that dropped their price, and by how much.", when: `Starts with the next ${period}'s scan` },
       { t: "Does pricing high make a home sit?", d: "Of homes priced above typical, how many are still advertised two weeks later, compared with homes priced at or below typical.", when: "Needs scans two weeks apart" },
     ];
@@ -43,7 +43,7 @@ export default function Moving({ history, sitting, period }: { history: ReportDa
   const first = history.find((h) => series(h) != null);
   const sinceStart = first && first !== last && series(last) != null ? series(last)! - series(first)! : null;
   const chart = history.map((h) => ({ d: short(h.date), all: h.wholeMedian, ...Object.fromEntries(BEDS.map((b) => [b, h.byBeds[b]?.median ?? null])) }));
-  const supply = history.map((h) => ({ d: short(h.date), returning: h.returning ?? h.ads, fresh: h.newAds ?? 0, total: h.ads }));
+  const supply = history.map((h) => ({ d: short(h.date), total: h.ads }));
   const cutRows = history.filter((h) => h.cuts && h.cuts.pairs > 0).map((h) => ({ d: short(h.date), pct: Math.round((100 * h.cuts!.reduced) / h.cuts!.pairs) }));
   const what = beds ? `${beds}-bed homes` : "a typical home";
 
@@ -91,24 +91,22 @@ export default function Moving({ history, sitting, period }: { history: ReportDa
           <Panel>
             <div className="text-xs font-semibold uppercase tracking-widest" style={{ color: MUTED }}>Are there more rentals or fewer?</div>
             <p className="text-2xl font-bold mt-2 leading-snug" style={heading}>
-              {last.ads} ads this {period}, {last.ads === prev.ads ? "the same as" : `${Math.abs(last.ads - prev.ads)} ${last.ads > prev.ads ? "more than" : "fewer than"}`} last {period}.
+              {last.ads} new ads this {period}, {last.ads === prev.ads ? "the same as" : `${Math.abs(last.ads - prev.ads)} ${last.ads > prev.ads ? "more than" : "fewer than"}`} last {period}.
             </p>
-            {last.newAds != null && <p className="text-base mt-1" style={{ color: MUTED }}>{last.newAds} of them are new.</p>}
+            <p className="text-base mt-1" style={{ color: MUTED }}>Ads our scan found for the first time.</p>
             <div style={{ height: 200 }} className="mt-4">
               <ResponsiveContainer>
                 <BarChart data={supply} margin={{ top: 22, right: 8, bottom: 0, left: -16 }}>
                   <CartesianGrid stroke="#EFEBE5" vertical={false} />
                   <XAxis dataKey="d" tick={{ fontSize: 12, fill: MUTED }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: MUTED }} />
-                  <Tooltip formatter={(v, n) => [v, n === "fresh" ? "New ads" : "Still up from before"]} />
-                  <Bar dataKey="returning" stackId="a" fill="#BCC7CF" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="fresh" stackId="a" fill={NAVY} radius={[6, 6, 0, 0]}>
+                  <Tooltip formatter={(v) => [v, "New ads"]} />
+                  <Bar dataKey="total" fill={NAVY} radius={[6, 6, 0, 0]}>
                     <LabelList dataKey="total" position="top" style={{ fontSize: 12, fontWeight: 700, fill: NAVY }} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <Legend items={[[NAVY, "New ads"], ["#BCC7CF", "Still up from before"]]} />
           </Panel>
 
           {/* 3. Price cuts */}
@@ -134,7 +132,7 @@ export default function Moving({ history, sitting, period }: { history: ReportDa
                   </ResponsiveContainer>
                 </div>
               </>
-            ) : <p className="text-lg mt-2" style={{ color: "#333" }}>No ads appeared in both scans with a price, so we can&apos;t tell yet.</p>}
+            ) : <p className="text-lg mt-2" style={{ color: "#333" }}>Coming soon. To see a price drop, we have to check the same ad again a week later. Our scan starts doing that soon.</p>}
           </Panel>
         </div>
 
@@ -162,7 +160,7 @@ export default function Moving({ history, sitting, period }: { history: ReportDa
                 <p className="text-sm mt-4" style={{ color: MUTED }}>Ads seen on {short(sitting.from)} and found again on {short(sitting.to)}. Not being found again usually means the ad came down, but it doesn&apos;t prove the home rented.</p>
               </>
             );
-          })() : <p className="text-lg mt-2" style={{ color: "#333" }}>This needs scans two weeks apart. It switches on by itself once we have them.</p>}
+          })() : <p className="text-lg mt-2" style={{ color: "#333" }}>Coming soon. To see which ads came down, we have to check old ads again. Our scan starts doing that soon.</p>}
         </Panel>
       </div>
     </Shell>
@@ -181,14 +179,6 @@ function Shell({ sub, children }: { sub: string; children: React.ReactNode }) {
 
 function Panel({ children }: { children: React.ReactNode }) {
   return <div className="rounded-2xl p-5 sm:p-6 min-w-0" style={{ background: "#F7F5F2" }}>{children}</div>;
-}
-
-function Legend({ items }: { items: [string, string][] }) {
-  return (
-    <div className="flex gap-4 mt-2 text-sm" style={{ color: MUTED }}>
-      {items.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: c }} />{l}</span>)}
-    </div>
-  );
 }
 
 function Ghost() {
