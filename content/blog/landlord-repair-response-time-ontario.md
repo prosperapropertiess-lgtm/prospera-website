@@ -5,7 +5,7 @@ date: "2026-12-04"
 slug: "landlord-repair-response-time-ontario"
 category: "Ontario Law"
 readTime: "9 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 ## How Long Does a Landlord Have to Fix Something in Ontario?

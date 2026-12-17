@@ -5,7 +5,7 @@ date: "2026-11-27"
 slug: "tenant-refuses-to-leave-ontario"
 category: "Ontario Law"
 readTime: "11 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 Your tenant has been given valid notice. The deadline passed. They haven't moved. They aren't returning calls. They are simply still there.

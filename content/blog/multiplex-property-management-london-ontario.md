@@ -5,7 +5,7 @@ date: "2026-11-20"
 slug: "multiplex-property-management-london-ontario"
 category: "Property Management"
 readTime: "14 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1531973576160-7125cd663d86?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 If you own a single rental unit in London, Ontario, you manage one tenant relationship, one lease renewal cycle, one maintenance call at a time. That's manageable for most people — time-consuming, but manageable.

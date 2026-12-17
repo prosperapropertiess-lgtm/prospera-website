@@ -5,7 +5,7 @@ date: "2026-11-25"
 slug: "best-neighbourhoods-rental-investment-london-ontario"
 category: "Landlord Guide"
 readTime: "14 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 The property you buy matters. But the neighbourhood you buy in shapes every other decision — the rent you can charge, how long tenants stay, how fast you fill a vacancy, and what compliance obligations follow.

@@ -5,7 +5,7 @@ date: "2026-11-18"
 slug: "t1-application-tenant-dispute-rent-increase-ontario"
 category: "Ontario Law"
 readTime: "11 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 You serve a Form N1. You give 90 days' notice. The rent increase looks correct. Then a letter arrives: your tenant has filed a T1 application at the Landlord and Tenant Board.

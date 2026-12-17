@@ -5,7 +5,7 @@ date: "2026-12-02"
 slug: "year-end-tax-checklist-ontario-landlords"
 category: "Landlord Guide"
 readTime: "12 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1554469384-e58fac16e23a?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 ## Year-End Tax Checklist for Ontario Landlords (2026)

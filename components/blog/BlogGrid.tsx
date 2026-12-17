@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import ViewCounter from "@/components/blog/ViewCounter";
 
 const CATEGORIES = ["All", "Landlord Tips", "Tenant Resources", "Market Updates", "Ontario Law"];
 
@@ -23,6 +22,19 @@ type Post = {
   readTime: string;
   featuredImage?: string;
 };
+
+/** A post's photo. If it ever fails to load, a plain branded panel shows instead of a broken image. */
+function PostImage({ src, alt, sizes, priority, className }: { src?: string; alt: string; sizes: string; priority?: boolean; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center" style={{ backgroundColor: "#1F2F3A" }}>
+        <span className="text-3xl font-light" style={{ color: "rgba(250,248,245,0.6)", fontFamily: "var(--font-cormorant)" }}>P</span>
+      </div>
+    );
+  }
+  return <Image src={src} alt={alt} fill className={className} sizes={sizes} priority={priority} onError={() => setFailed(true)} />;
+}
 
 function CategoryPill({ category }: { category: string }) {
   const color = CAT_COLOR[category] ?? "#8B2030";
@@ -49,20 +61,7 @@ function FeaturedCard({ post }: { post: Post }) {
         className="relative md:col-span-3 h-56 md:h-80 overflow-hidden"
         style={{ backgroundColor: "#F0EDE8" }}
       >
-        {post.featuredImage ? (
-          <Image
-            src={post.featuredImage}
-            alt={post.title}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-700"
-            sizes="(max-width: 768px) 100vw, 60vw"
-            priority
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center absolute inset-0">
-            <span className="text-6xl font-light" style={{ color: "#8B2030", fontFamily: "var(--font-cormorant)" }}>P</span>
-          </div>
-        )}
+        <PostImage src={post.featuredImage} alt={post.title} className="object-cover group-hover:scale-105 transition-transform duration-700" sizes="(max-width: 768px) 100vw, 60vw" priority />
         {/* Featured badge */}
         <div className="absolute top-4 left-4">
           <span
@@ -136,19 +135,7 @@ function TrendingCard({ post, index }: { post: Post; index: number }) {
         className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden"
         style={{ backgroundColor: "#F0EDE8" }}
       >
-        {post.featuredImage ? (
-          <Image
-            src={post.featuredImage}
-            alt={post.title}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
-            sizes="80px"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-xl font-light" style={{ color: "#8B2030", fontFamily: "var(--font-cormorant)" }}>P</span>
-          </div>
-        )}
+        <PostImage src={post.featuredImage} alt={post.title} className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="80px" />
       </div>
     </Link>
   );
@@ -163,19 +150,7 @@ function ArticleCard({ post }: { post: Post }) {
     >
       {/* Image */}
       <div className="relative h-48 w-full overflow-hidden" style={{ backgroundColor: "#F0EDE8" }}>
-        {post.featuredImage ? (
-          <Image
-            src={post.featuredImage}
-            alt={post.title}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-3xl font-light" style={{ color: "#8B2030", fontFamily: "var(--font-cormorant)" }}>P</span>
-          </div>
-        )}
+        <PostImage src={post.featuredImage} alt={post.title} className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" />
       </div>
 
       {/* Content */}
@@ -199,7 +174,6 @@ function ArticleCard({ post }: { post: Post }) {
           <span className="text-xs" style={{ color: "#666666", fontFamily: "var(--font-dm-sans)" }}>
             {new Date(post.date).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}
           </span>
-          <ViewCounter slug={post.slug} />
         </div>
       </div>
     </Link>
@@ -208,6 +182,9 @@ function ArticleCard({ post }: { post: Post }) {
 
 export default function BlogGrid({ posts }: { posts: Post[] }) {
   const [active, setActive] = useState("All");
+  // Show a page of posts at a time instead of all 150 at once.
+  const PAGE = 12;
+  const [shown, setShown] = useState(PAGE);
 
   const filtered = active === "All" ? posts : posts.filter((p) => p.category === active);
   const featured = filtered[0] ?? null;
@@ -229,7 +206,7 @@ export default function BlogGrid({ posts }: { posts: Post[] }) {
               return (
                 <button
                   key={cat}
-                  onClick={() => setActive(cat)}
+                  onClick={() => { setActive(cat); setShown(PAGE); }}
                   className="shrink-0 px-5 py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-colors"
                   style={{
                     borderColor: isActive ? "#8B2030" : "transparent",
@@ -317,10 +294,21 @@ export default function BlogGrid({ posts }: { posts: Post[] }) {
                 <div className="flex-1 h-px" style={{ backgroundColor: "#E8E4DF" }} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {rest.slice(6).map((post) => (
+                {rest.slice(6, 6 + shown).map((post) => (
                   <ArticleCard key={post.slug} post={post} />
                 ))}
               </div>
+              {rest.length > 6 + shown && (
+                <div className="text-center mt-10">
+                  <button
+                    onClick={() => setShown((n) => n + PAGE)}
+                    className="px-8 py-3 text-xs font-semibold uppercase tracking-widest rounded border transition-opacity hover:opacity-70"
+                    style={{ borderColor: "#D8D2C8", color: "#1F2F3A", backgroundColor: "#FFFFFF", fontFamily: "var(--font-dm-sans)", cursor: "pointer" }}
+                  >
+                    Show more articles ({rest.length - 6 - shown} left)
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

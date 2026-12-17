@@ -5,7 +5,7 @@ date: "2026-11-30"
 slug: "mold-rental-property-ontario-landlord"
 category: "Landlord Guide"
 readTime: "11 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 ## Mold in a Rental Unit: Your Legal Obligations in Ontario

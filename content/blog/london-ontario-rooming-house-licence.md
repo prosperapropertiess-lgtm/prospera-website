@@ -5,7 +5,7 @@ date: "2026-11-23"
 slug: "london-ontario-rooming-house-licence"
 category: "Landlord Guide"
 readTime: "10 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 If you rent out individual rooms in a house—where tenants share a kitchen, bathroom, or common areas—you are operating a rooming house. The City of London treats that differently from a self-contained apartment.

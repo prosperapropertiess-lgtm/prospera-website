@@ -5,7 +5,7 @@ date: "2026-12-11"
 slug: "early-lease-termination-ontario-landlord"
 category: "Ontario Law"
 readTime: "9 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 ## Early Lease Termination in Ontario: What Every Landlord Needs to Know

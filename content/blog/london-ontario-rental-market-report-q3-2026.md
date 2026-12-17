@@ -5,7 +5,7 @@ date: "2026-12-09"
 slug: "london-ontario-rental-market-report-q3-2026"
 category: "Market Report"
 readTime: "9 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1484154218962-a197022b5858?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 ## London Ontario Rental Market Report: Q3 2026

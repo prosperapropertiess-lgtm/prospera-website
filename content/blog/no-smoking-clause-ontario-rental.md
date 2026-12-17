@@ -5,7 +5,7 @@ date: "2026-12-07"
 slug: "no-smoking-clause-ontario-rental"
 category: "Ontario Law"
 readTime: "9 min read"
-featuredImage: "/blog-images/default.jpg"
+featuredImage: "https://images.unsplash.com/photo-1486325212027-8081e485255e?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
 ## No-Smoking Clause in Ontario Rentals: What Landlords Can and Cannot Do
