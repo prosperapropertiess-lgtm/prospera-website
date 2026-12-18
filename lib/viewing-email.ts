@@ -47,8 +47,14 @@ function cell(label: string, value: string, opts: { right?: boolean; bottom?: bo
 export function viewingRequestEmail(input: {
   id: string; name: string; phone: string; email: string | null; moveIn: string; occupants: number;
   answers: Answers; home: PublicHome; seconds: number | null;
+  verdict?: { priority: "call_today" | "maybe" | "not_now"; reason: string } | null;
 }) {
-  const { id, name, phone, email, moveIn, occupants, answers, home, seconds } = input;
+  const { id, name, phone, email, moveIn, occupants, answers, home, seconds, verdict } = input;
+  const V = verdict ? ({
+    call_today: { label: "WORTH YOUR TIME", bg: "rgb(234, 243, 238)", fg: "rgb(49, 91, 76)" },
+    maybe: { label: "MAYBE", bg: "rgb(250, 244, 230)", fg: "rgb(122, 90, 24)" },
+    not_now: { label: "PROBABLY NOT", bg: "rgb(246, 236, 236)", fg: "rgb(130, 40, 40)" },
+  } as const)[verdict.priority] : null;
   const first = name.split(/\s+/)[0] || name;
   const rows = describeAnswers(answers);
   const sectionOf = (id: string) => QUESTIONS.find((q) => q.id === id)?.section;
@@ -75,7 +81,7 @@ export function viewingRequestEmail(input: {
   }).join("");
 
   const html = `<div style="background: rgb(245, 245, 243); margin: 0; padding: 0">
-  <div style="display: none; max-height: 0px; opacity: 0; color: transparent">${esc(name)} wants to see ${esc(home.address)}. Move in ${esc(niceDate(moveIn))}, ${occupants} ${occupants === 1 ? "person" : "people"}, income ${esc(incomeLabel(answers.income))}.</div>
+  <div style="display: none; max-height: 0px; opacity: 0; color: transparent">${V && verdict ? `${esc(V.label)}: ${esc(verdict.reason)} · ` : ""}${esc(name)} wants to see ${esc(home.address)}. Move in ${esc(niceDate(moveIn))}, ${occupants} ${occupants === 1 ? "person" : "people"}, income ${esc(incomeLabel(answers.income))}.</div>
   <table width="100%" cellspacing="0" cellpadding="0" border="0" style="width: 100%; background: rgb(245, 245, 243)">
     <tbody><tr><td align="center" style="padding: 30px 12px">
       <table width="620" cellspacing="0" cellpadding="0" border="0" style="width: 620px; max-width: 620px; background: rgb(255, 255, 255); border-radius: 14px; overflow: hidden; font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
@@ -88,6 +94,12 @@ export function viewingRequestEmail(input: {
             <div style="height: 1px; line-height: 1px; background: rgb(238, 238, 238); margin-top: 20px">&nbsp;</div>
           </td></tr>
 
+          ${V && verdict ? `<tr><td style="padding: 0 40px 18px">
+            <div style="background: ${V.bg}; border-radius: 12px; padding: 14px 16px">
+              <div style="font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: 0.6px; color: ${V.fg}">${V.label}</div>
+              <div style="margin-top: 6px; font-size: 15px; line-height: 1.45; font-weight: 600; color: rgb(34, 34, 34)">${esc(verdict.reason)}</div>
+            </div>
+          </td></tr>` : ""}
           <tr><td style="padding: 4px 40px 20px">
             <div style="display: inline-block; background: rgb(234, 243, 238); color: rgb(49, 91, 76); border-radius: 999px; padding: 7px 12px; font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: 0.5px">NEW · PREQUALIFIED</div>
             <h1 style="margin: 15px 0 6px; font-size: 32px; line-height: 1.15; font-weight: 700; color: rgb(34, 34, 34); letter-spacing: -0.5px">${esc(name)}</h1>
@@ -131,7 +143,7 @@ export function viewingRequestEmail(input: {
 </div>`;
 
   return {
-    subject: `${name} · ${home.address} · ${incomeLabel(answers.income)}`,
+    subject: `${V && verdict ? `${verdict.priority === "call_today" ? "Worth it" : verdict.priority === "maybe" ? "Maybe" : "Probably not"} · ` : ""}${name} · ${home.address} · ${incomeLabel(answers.income)}`,
     html,
   };
 }

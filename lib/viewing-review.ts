@@ -79,6 +79,22 @@ async function askClaude(rows: ReqRow[]): Promise<Map<number, { priority: Priori
   return out;
 }
 
+export type Verdict = { priority: Priority; reason: string };
+
+/** One request, checked the moment it comes in, for the line at the top of Ebin's email.
+ *  Same rules as the daily call list. Never throws: no verdict means the email goes without it. */
+export async function quickVerdict(r: Omit<ReqRow, "id" | "full_name" | "phone" | "email" | "created_at">): Promise<Verdict | null> {
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  try {
+    const row = { ...r, id: "", full_name: "", phone: "", email: null, created_at: "" } as ReqRow;
+    const out = await Promise.race([askClaude([row]), new Promise<null>((res) => setTimeout(() => res(null), 25_000))]);
+    return out?.get(1) ?? null;
+  } catch (e) {
+    console.error("[viewing-review] quick verdict failed:", (e as Error).message);
+    return null;
+  }
+}
+
 /**
  * Sorts every request that hasn't been reviewed yet, saves the result, and emails Ebin the call list.
  * Returns how many were reviewed.

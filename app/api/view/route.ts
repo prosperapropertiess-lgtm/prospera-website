@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { Resend } from "resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import {
   CONSENT_TEXT, FORM_VERSION, PUBLIC_HOME_FIELDS, toPublicHome, torontoToday, cleanAnswers,
 } from "@/lib/viewing-requests";
 import { viewingRequestEmail } from "@/lib/viewing-email";
+import { quickVerdict } from "@/lib/viewing-review";
+
+export const maxDuration = 60;
 
 export const dynamic = "force-dynamic";
 
@@ -89,19 +92,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "We couldn't save your request. Try again." }, { status: 500 });
   }
 
-  // Card-style summary to Ebin. The daily review does the sorting. A failed email doesn't undo the save.
-  try {
-    const seconds = Number.isFinite(Number(body.seconds)) && Number(body.seconds) > 0 && Number(body.seconds) < 86_400 ? Math.round(Number(body.seconds)) : null;
-    const mail = viewingRequestEmail({ id: saved.id, name, phone, email: email || null, moveIn, occupants, answers, home: snapshot, seconds });
-    await new Resend(process.env.RESEND_API_KEY).emails.send({
-      from: "Prospera Admin <hello@prosperaproperties.co>",
-      to: ["prosperapropertiess@gmail.com"],
-      subject: mail.subject,
-      html: mail.html,
-    });
-  } catch (err) {
-    console.error("[view] notify failed", err);
-  }
+  // Card-style summary to Ebin, sent after the applicant gets their answer so they never wait on it.
+  // A failed email doesn't undo the save; the daily review still sorts it.
+  after(async () => {
+    try {
+      const seconds = Number.isFinite(Number(body.seconds)) && Number(body.seconds) > 0 && Number(body.seconds) < 86_400 ? Math.round(Number(body.seconds)) : null;
+      // One line on whether it's worth a call, from the same check the daily call list uses.
+      // It only sees the home and the answers, never the person's name or contact details.
+      const verdict = await quickVerdict({ move_in_date: moveIn, occupants, income_range: answers.income, credit_range: answers.credit, property_snapshot: snapshot, answers });
+      if (verdict) await sb.from("viewing_requests").update({ priority: verdict.priority, review_reason: verdict.reason }).eq("id", saved.id);
+      const mail = viewingRequestEmail({ id: saved.id, name, phone, email: email || null, moveIn, occupants, answers, home: snapshot, seconds, verdict });
+      await new Resend(process.env.RESEND_API_KEY).emails.send({
+        from: "Prospera Admin <hello@prosperaproperties.co>",
+        to: ["prosperapropertiess@gmail.com"],
+        subject: mail.subject,
+        html: mail.html,
+      });
+    } catch (err) {
+      console.error("[view] notify failed", err);
+    }
+  });
 
   return NextResponse.json({ ok: true, ref: saved.id.slice(0, 8).toUpperCase(), token: saved.id }, { status: 201 });
 }
