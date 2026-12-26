@@ -78,6 +78,7 @@ function Inner() {
       {params.get("sent") === "1" && d.agreement && !d.locked && (
         <div style={{ background: C.greenBg, color: C.green, borderRadius: 12, padding: "12px 16px", marginBottom: 16, fontSize: 15 }}>Sent to {e.owner_email}. You&apos;ll get an email when they sign.</div>
       )}
+      {d.locked && <Journey d={d} act={act} reload={load} goto={switchTab} />}
       {!d.locked ? (
         <Tabs value={tab === "agreement" || tab === "history" ? tab : "overview"} onChange={switchTab} options={[
           { value: "overview", label: "Status" },
@@ -191,6 +192,82 @@ function Overview({ d, act, reload, goto }: { d: Detail; act: Act; reload: () =>
         right={d.drive.connected ? (d.drive.folder ? <Button size="sm" href={d.drive.folder} target="_blank">Open folder</Button> : null) : <Button size="sm" href="/api/admin/drive/connect">Connect Drive</Button>}>
         <span style={{ fontSize: 14, color: d.drive.status === "failed" ? C.red : C.muted }}>{d.drive.status === "failed" ? "Some files failed to file. Retry from the Files tab." : d.drive.status === "ok" ? "Filing is working." : "No files filed yet."}</span>
       </Section>
+    </div>
+  );
+}
+
+const ACTION_LABEL: Record<string, string> = {
+  email_verified: "opened their page", agreement_viewed: "read the agreement", signed: "signed", owner_answered: "answered a question",
+  batch_closed: "added files", owner_has_no_files: "said they have no files", payout_details_submitted: "added payout details",
+  access_codes_submitted: "added access codes", help_requested: "asked for help", change_requested: "asked for a change", signed_copy_downloaded: "downloaded their copy",
+};
+
+/** Where the owner is, what they need to do next, and how quiet they've gone. Always at the top once signed. */
+function Journey({ d, act, reload, goto }: { d: Detail; act: Act; reload: () => void; goto: (t: Tab) => void }) {
+  const e = d.engagement;
+  const j = d.journey;
+  const p = d.progress;
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now] = useState(() => Date.now());
+  const active = e.stage === "active";
+  const quietDays = j.lastOwnerAt ? Math.floor((now - new Date(j.lastOwnerAt).getTime()) / 86_400_000) : null;
+  const ownersTurn = e.waiting_on === "owner" || e.stage === "collecting_files" || e.stage === "waiting_on_owner";
+  const gone = ownersTurn && quietDays != null && quietDays >= 2;
+
+  const next: Record<number, { who: "Owner" | "You" | "Done"; text: string; tab?: Tab }> = {
+    1: { who: "Owner", text: "Read and sign the agreement." },
+    2: { who: "Owner", text: p.files.received ? `Add their property files. ${p.files.received} added so far.` : "Add their property files. None yet." },
+    3: { who: "You", text: p.files.pending ? `Nothing for them. We’re reading ${p.files.pending} file${p.files.pending === 1 ? "" : "s"}.` : "Nothing for them. Their files are being read.", tab: "files" },
+    4: { who: "Owner", text: `Answer ${p.owner.open} question${p.owner.open === 1 ? "" : "s"} on their checklist.`, tab: "checklist" },
+    5: { who: "You", text: "Check what we found and settle anything that doesn’t match.", tab: "review" },
+    6: { who: "You", text: "Work through the handover checks, then start managing.", tab: "handover" },
+    7: { who: "Done", text: "Managing. Nothing left in onboarding." },
+  };
+  const n = next[j.step] ?? next[1];
+
+  return (
+    <div style={{ background: C.surface, border: `1px solid ${gone ? "#F0CFCF" : C.border}`, borderRadius: 16, padding: 22, marginBottom: 18 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: C.muted }}>Step {j.step} of {j.steps.length}{e.stage === "paused" ? " · paused" : ""}</div>
+        <div style={{ fontSize: 13.5, color: gone ? C.red : C.muted }}>
+          {j.lastOwnerAt ? `Owner last on their page ${quietDays === 0 ? "today" : `${quietDays} day${quietDays === 1 ? "" : "s"} ago`}${j.lastOwnerAction ? ` (${ACTION_LABEL[j.lastOwnerAction] ?? j.lastOwnerAction.replace(/_/g, " ")})` : ""}` : "Owner hasn’t opened their page yet"}
+        </div>
+      </div>
+
+      {/* Milestones */}
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${j.steps.length}, 1fr)`, gap: 6, margin: "14px 0 6px" }}>
+        {j.steps.map((s) => (
+          <div key={s.n} style={{ height: 6, borderRadius: 6, background: active || s.n < j.step ? C.navy : s.n === j.step ? C.burgundy : "#EAE6DF" }} />
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${j.steps.length}, 1fr)`, gap: 6 }}>
+        {j.steps.map((s) => <div key={s.n} style={{ fontSize: 12, lineHeight: 1.3, color: s.n === j.step ? C.navy : C.faint, fontWeight: s.n === j.step ? 600 : 400 }}>{s.title}</div>)}
+      </div>
+
+      <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ fontSize: 16, color: C.text }}>
+          <strong style={{ color: n.who === "Owner" ? C.amber : n.who === "You" ? C.navy : C.green }}>{n.who === "Done" ? "Done" : n.who === "Owner" ? "Owner’s turn:" : "Your turn:"}</strong> {n.text}
+          <div style={{ fontSize: 13.5, color: C.muted, marginTop: 4 }}>
+            Files {p.files.received ? `✓ ${p.files.received}` : e.no_files_yet ? "✓ none to send" : "– not yet"} · Questions {p.owner.total ? `${p.owner.done} of ${p.owner.total}` : "–"} · Payout details {j.payoutAdded ? "✓" : "– not yet"}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {n.tab && n.who === "You" && <Button size="sm" variant="primary" onClick={() => goto(n.tab!)}>Go there</Button>}
+          {!active && (
+            <Button size="sm" variant={gone ? "primary" : "secondary"} disabled={busy} onClick={async () => {
+              setBusy(true); setMsg(null);
+              const r = await act("nudge_owner");
+              setBusy(false);
+              setMsg(r.ok ? "Sent. Their link opens right where they left off." : r.error ?? "Didn’t send.");
+              reload();
+            }}>{busy ? "Sending…" : "Send their link again"}</Button>
+          )}
+        </div>
+      </div>
+      {gone && <p style={{ margin: "10px 0 0", fontSize: 14, color: C.red }}>They’ve gone quiet. Send their link again, or give them a call{e.owner_phone ? ` at ${e.owner_phone}` : ""}.</p>}
+      {j.lastNudge && !msg && <p style={{ margin: "8px 0 0", fontSize: 13, color: C.muted }}>Last reminder sent {fmt(j.lastNudge)}. Automatic reminders go out after 2 and 5 business days.</p>}
+      {msg && <p style={{ margin: "8px 0 0", fontSize: 14, color: C.green }}>{msg}</p>}
     </div>
   );
 }

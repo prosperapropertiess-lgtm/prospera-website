@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Badge, Button, C, EmptyState, Loading, Page, PageHeader, Tabs, ago, shortDate } from "@/components/admin/kit";
-import { STAGE_LABEL } from "@/components/management/admin-labels";
+import { STAGE_LABEL, OWNER_STEP_TITLES, stepFor } from "@/components/management/admin-labels";
 
 interface Row {
   id: string; created_at: string; updated_at: string; stage: string; stage_since: string; owner_label: string; owner_email: string; assigned_to: string;
@@ -97,7 +97,7 @@ function List() {
                   <div style={{ fontSize: 14, color: C.muted, marginTop: 4 }}>
                     {r.properties.map((p) => `${p.address}${p.unit ? ` ${p.unit}` : ""}, ${p.city}`).join(" · ")}
                   </div>
-                  <div style={{ fontSize: 14, color: C.text, marginTop: 6 }}>{r.next_action ?? "—"}{flags.length ? <span style={{ color: C.muted }}> · {flags.join(" · ")}</span> : null}</div>
+                  <div style={{ fontSize: 14, color: C.text, marginTop: 6 }}><span style={{ color: C.muted }}>Step {stepFor(r.stage)} of 7 · {OWNER_STEP_TITLES[stepFor(r.stage) - 1]} · </span>{r.next_action ?? "—"}{flags.length ? <span style={{ color: C.muted }}> · {flags.join(" · ")}</span> : null}</div>
                 </div>
                 <div style={{ textAlign: "right", fontSize: 13, color: C.muted, whiteSpace: "nowrap" }}>
                   <div>{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`} in this step</div>

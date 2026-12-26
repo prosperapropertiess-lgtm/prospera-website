@@ -46,6 +46,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ ok: true, sent: owners.length });
     }
 
+    case "nudge_owner": {
+      // Pick-up link for an owner who stopped halfway: one short email with their private link.
+      const a = await liveAgreement(e.id);
+      if (!a) return bad("Nothing sent yet.");
+      const owners = (await signersFor(a.id)).filter((x) => x.kind === "owner");
+      const line = a.status !== "executed"
+        ? "Your management agreement is still waiting for you. It only takes a few minutes to read and sign."
+        : String(b.line || "You're partway through setting up your property with us. Pick up right where you left off. Your files and answers are saved.");
+      for (const s of owners) await enqueue({ engagementId: e.id, template: "reminder", to: s.email, dedupeKey: `nudge:${e.id}:${s.id}:${Date.now()}`, payload: { signer_id: s.id, heading: "Pick up where you left off", subject: "Your property setup is saved. Pick up where you left off.", line, button: a.status !== "executed" ? "Review my agreement" : "Continue my setup" } });
+      await logEvent(e.id, ACTOR, "owner_nudged", { count: owners.length });
+      const r = await processOutbox(5);
+      return r.failed ? bad("The email didn't send. Check the Emails tab.") : NextResponse.json({ ok: true });
+    }
+
     case "manager_sign": {
       const a = await liveAgreement(e.id);
       if (!a) return bad("No agreement to sign.");

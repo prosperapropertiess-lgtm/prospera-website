@@ -19,7 +19,7 @@ export interface Detail {
   engagement: {
     id: string; stage: string; stage_since: string; paused_from: string | null; owner_label: string; owner_email: string; owner_phone?: string | null; owner_first_name: string | null; owner_type: string;
     assigned_to: string; next_action: string | null; next_update_at: string | null; waiting_on: string; terms: Record<string, string>; properties: Prop[]; draft_signers: SignerLine[];
-    has_current_manager: boolean | null; notes: string | null; drive_status: string;
+    has_current_manager: boolean | null; notes: string | null; drive_status: string; no_files_yet?: boolean;
   };
   fields: Field[];
   ownerFields: string[];
@@ -38,6 +38,7 @@ export interface Detail {
   outbox: Outbox[];
   events: Event[];
   progress: { agreement: { label: string; done: boolean; waitingFor: string[] }; files: { received: number; read: number; needsAttention: number; pending: number }; owner: { done: number; total: number; open: number }; us: { done: number; total: number; blockers: string[] }; blocker: string | null };
+  journey: { step: number; steps: { n: number; title: string }[]; lastOwnerAt: string | null; lastOwnerAction: string | null; payoutAdded: boolean; lastNudge: string | null };
   drive: { connected: boolean; folder: string | null; status: string };
   secureReady: boolean;
   locked: boolean;

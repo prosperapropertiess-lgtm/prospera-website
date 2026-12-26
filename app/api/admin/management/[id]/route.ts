@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { renderContract } from "@/lib/management/contract";
-import { db, liveAgreement, loadEngagement, logEvent, signersFor, type MgmtProperty } from "@/lib/management/core";
+import { OWNER_STEPS, db, liveAgreement, loadEngagement, logEvent, ownerStep, signersFor, type MgmtProperty } from "@/lib/management/core";
 import { driveConnected, driveFolderUrl } from "@/lib/management/drive";
 import { REQ_BY_KEY } from "@/lib/management/intake";
 import { progressFor } from "@/lib/management/progress";
@@ -59,6 +59,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     outbox: outbox ?? [],
     events: events ?? [],
     progress,
+    journey: {
+      step: ownerStep(e.stage, e.paused_from),
+      steps: OWNER_STEPS.map((s) => ({ n: s.n, title: s.title })),
+      lastOwnerAt: (events ?? []).find((x) => String(x.actor).startsWith("owner:"))?.at ?? null,
+      lastOwnerAction: (events ?? []).find((x) => String(x.actor).startsWith("owner:"))?.action ?? null,
+      payoutAdded: (secure ?? []).some((x) => x.kind === "payout" && !x.superseded_at),
+      lastNudge: (outbox ?? []).find((o) => o.template === "reminder")?.created_at ?? null,
+    },
     drive: { connected: drive, folder: driveFolderUrl(e.drive_root_id), status: e.drive_status },
     secureReady: secureReady(),
     locked: live?.status === "executed",
