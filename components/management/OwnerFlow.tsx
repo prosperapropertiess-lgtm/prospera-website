@@ -710,13 +710,14 @@ function Checklist({ view, post, reload }: { view: View; post: Post; reload: () 
 
 function Ask({ r, post, reload }: { r: Req; post: Post; reload: () => Promise<View | Gate | null> }) {
   const [text, setText] = useState("");
+  const [picked, setPicked] = useState<string | null>(r.status === "answered" ? r.answer : null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const send = async (status: string, answer = text) => {
     setBusy(true); setErr(null);
     const res = await post({ action: "answer", requestId: r.id, status, answer });
     setBusy(false);
-    if (!res.ok) { setErr(String(res.error ?? "Didn't save.")); return; }
+    if (!res.ok) { setErr(String(res.error ?? "Didn't save.")); setPicked(null); return; }
     reload();
   };
   const opt = (label: string, status: string) => (
@@ -741,11 +742,19 @@ function Ask({ r, post, reload }: { r: Req; post: Post; reload: () => Promise<Vi
       )}
       {r.choices ? (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {r.choices.map((c) => (
-            <button key={c} type="button" disabled={busy} onClick={() => send("answered", c)} className="pm-press pm-focus" style={{ minHeight: 46, padding: "0 20px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
-              {({ occupied: "Yes, someone lives there", vacant: "No, it's empty", yes: "Yes", no: "No" } as Record<string, string>)[c] ?? c}
-            </button>
-          ))}
+          {r.choices.map((c) => {
+            // Nothing is selected until they tap. The tapped one fills in; the other stays plain.
+            const on = picked === c;
+            return (
+              <button key={c} type="button" disabled={busy} aria-pressed={on} onClick={() => { setPicked(c); send("answered", c); }} className="pm-press pm-focus"
+                style={{ minHeight: 48, padding: "0 20px", borderRadius: 999, border: "none", fontSize: 15, fontWeight: 600, cursor: busy ? "default" : "pointer", display: "inline-flex", alignItems: "center", gap: 8,
+                  background: on ? T.navy : "#fff", color: on ? T.cream : T.navy, boxShadow: on ? "none" : `inset 0 0 0 1.5px ${T.lineStrong}`, opacity: busy && !on ? 0.5 : 1,
+                  transition: `background-color 160ms ${T.ease}, color 160ms ${T.ease}, box-shadow 160ms ${T.ease}, opacity 160ms ${T.ease}` }}>
+                {on && (busy ? <Spinner size={14} /> : <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.3l2.7 2.7 5.3-5.8" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>)}
+                {({ occupied: "Yes, someone lives there", vacant: "No, it’s empty", yes: "Yes", no: "No" } as Record<string, string>)[c] ?? c}
+              </button>
+            );
+          })}
         </div>
       ) : (
         <>
