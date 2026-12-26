@@ -103,6 +103,16 @@ function List() {
                   <div>{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`} in this step</div>
                   <div>{r.assigned_to}{r.next_update_at ? ` · update by ${shortDate(r.next_update_at)}` : ""}</div>
                   <div>Changed {ago(r.updated_at)}</div>
+                  {r.stage === "draft" && (
+                    <button type="button" onClick={async (ev) => {
+                      ev.preventDefault(); ev.stopPropagation();
+                      if (!confirm(`Delete the draft for ${r.owner_label}? This can't be undone.`)) return;
+                      const res = await fetch(`/api/admin/management/${r.id}`, { method: "DELETE" });
+                      const j = await res.json().catch(() => ({}));
+                      if (!res.ok) { alert(j.error ?? "Couldn't delete."); return; }
+                      setRows((rs) => (rs ?? []).filter((x) => x.id !== r.id));
+                    }} style={{ marginTop: 6, background: "none", border: "none", padding: 0, color: C.red, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Delete draft</button>
+                  )}
                 </div>
               </a>
             );

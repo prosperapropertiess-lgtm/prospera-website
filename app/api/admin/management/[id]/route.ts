@@ -125,3 +125,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 const k = (key: string, b: Record<string, unknown>) => key in b;
 const assigned = (v: unknown) => (v === undefined ? undefined : v === null || v === "" ? null : v);
+
+/** Delete a draft that was never sent. Anything an owner has received is cancelled instead, so its history stays. */
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await isAdminAuthenticated(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await params;
+  const e = await loadEngagement(id);
+  if (!e) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const { count } = await db().from("mgmt_agreements").select("id", { count: "exact", head: true }).eq("engagement_id", id);
+  if (e.stage !== "draft" || count) return NextResponse.json({ error: "This one was already sent to the owner, so it can't be deleted. Use Cancel instead; the history stays." }, { status: 409 });
+  const { data: files } = await db().from("mgmt_documents").select("storage_path").eq("engagement_id", id);
+  if (files?.length) await db().storage.from("management-files").remove(files.map((f) => f.storage_path));
+  await db().from("mgmt_engagements").delete().eq("id", id).eq("stage", "draft");
+  return NextResponse.json({ ok: true });
+}

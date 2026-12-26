@@ -59,10 +59,19 @@ function Inner() {
           <p style={{ fontSize: 15, color: C.muted, margin: "6px 0 0" }}>{e.properties.map((p) => `${p.address}${p.unit ? ` ${p.unit}` : ""}, ${p.city}`).join(" · ")} · {e.owner_email}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {e.stage === "draft" && !d.versions.length && (
+            <Button size="sm" variant="danger" onClick={async () => {
+              if (!confirm(`Delete the draft for ${e.owner_label}? This can't be undone.`)) return;
+              const r = await fetch(`/api/admin/management/${e.id}`, { method: "DELETE" });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok) { alert(j.error ?? "Couldn't delete."); return; }
+              router.push("/admin/management");
+            }}>Delete draft</Button>
+          )}
           {e.stage === "paused" ? <Button size="sm" onClick={async () => { await act("resume"); load(); }}>Resume</Button> : !["cancelled", "declined", "active"].includes(e.stage) && (
             <ReasonButton label="Pause" placeholder="Why (owner will see a plain version)" onSubmit={async (reason) => { const r = await act("stage", { to: "paused", reason, notifyOwner: e.stage !== "draft" }); if (!r.ok) alert(r.error); load(); }} />
           )}
-          {!["cancelled", "declined", "active"].includes(e.stage) && <ReasonButton label="Cancel" variant="danger" placeholder="Why" onSubmit={async (reason) => { if (!confirm("Cancel this onboarding? A signed agreement stays as it is.")) return; const r = await act("stage", { to: "cancelled", reason, notifyOwner: e.stage !== "draft" }); if (!r.ok) alert(r.error); load(); }} />}
+          {!["cancelled", "declined", "active", "draft"].includes(e.stage) && <ReasonButton label="Cancel" variant="danger" placeholder="Why" onSubmit={async (reason) => { if (!confirm("Cancel this onboarding? A signed agreement stays as it is.")) return; const r = await act("stage", { to: "cancelled", reason, notifyOwner: e.stage !== "draft" }); if (!r.ok) alert(r.error); load(); }} />}
         </div>
       </div>
 
