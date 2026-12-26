@@ -9,6 +9,7 @@ import { rank, WANT_LABEL, WEIGHTS, type Prefs, type Want } from "@/lib/nx/match
 import { money, shown, statFor, track } from "@/lib/nx/format";
 import { BEDS, BEDS_LABEL, HOME_TYPES, HOME_TYPE_LABEL, MODE_LABEL, type Aggregates, type Beds, type Commutes, type Destination, type DistrictLite, type HomeType, type Mode } from "@/lib/nx/types";
 import { MiniMap } from "./MapDefs";
+import NewsletterForm from "../../_components/NewsletterForm";
 
 const C = { navy: "#1F2F3A", burgundy: "#8B2030", border: "#D8D2C8", text: "#222222", sec: "#333333", muted: "#666666", bg: "#F7F5F2" };
 const STEPS = ["Budget", "Where you go", "What matters", "Your matches"];
@@ -161,6 +162,11 @@ export default function Finder(props: { districts: DistrictLite[]; rent: Aggrega
               </Link>
             )}
             {visible.length === 0 && <p className="text-[15px]" style={{ color: C.sec }}>Nothing fits everything. Try a higher budget, a longer trip, or include areas we can&apos;t fully check.</p>}
+            <div className="mt-10 rounded-2xl p-6 sm:p-7" style={{ backgroundColor: "#FFFFFF", boxShadow: "0 0 0 1px #D8D2C8" }}>
+              <p className="text-lg font-bold" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>Want an email when a Prospera home fits?</p>
+              <p className="text-[15px] mt-1 mb-4" style={{ color: C.sec }}>Optional. Your finder answers aren&apos;t sent with it. Stop any time.</p>
+              <div className="max-w-lg"><NewsletterForm source="nx-finder" cta="Email me" /></div>
+            </div>
             {hidden.length > 0 && <p className="text-sm mt-6" style={{ color: C.muted }}>{hidden.length} other areas are hidden ({[...new Set(hidden.map((h) => h.hiddenWhy))].join("; ").toLowerCase()}). <Link href="/neighbourhoods" className="underline underline-offset-4">See every area on the map</Link>.</p>}
           </div>
         )}

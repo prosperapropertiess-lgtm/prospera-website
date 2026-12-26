@@ -154,13 +154,13 @@ export default function CityMap(props: {
           <g pointerEvents="none" fontFamily="var(--font-dm-sans)" textAnchor="middle">
             {districts.map((d) => {
               const v = values[d.id];
-              const small = d.areaKm2 < 4 && z.s < 1.6;
+              const small = d.areaKm2 < 5 && z.s < 1.6;
               if (small && d.id !== selected && d.id !== hover) return null;
               return (
                 <g key={d.id}>
-                  <text x={d.labelXY[0]} y={d.labelXY[1]} fontSize={13 * k} fontWeight={600} fill={textFor(d)}>{d.name}</text>
+                  <text x={d.labelXY[0]} y={d.labelXY[1]} fontSize={16 * k} fontWeight={600} fill={textFor(d)}>{d.name}</text>
                   {layers.has("rent") && v != null && (z.s >= 1.5 || d.areaKm2 > 9) && (
-                    <text x={d.labelXY[0]} y={d.labelXY[1] + 15 * k} fontSize={11.5 * k} fill={textFor(d)} style={{ fontVariantNumeric: "tabular-nums" }}>{money(v)}</text>
+                    <text x={d.labelXY[0]} y={d.labelXY[1] + 18 * k} fontSize={14 * k} fill={textFor(d)} style={{ fontVariantNumeric: "tabular-nums" }}>{money(v)}</text>
                   )}
                 </g>
               );

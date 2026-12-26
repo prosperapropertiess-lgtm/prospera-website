@@ -35,6 +35,7 @@ export default function Explorer({ data }: { data: ExplorerData }) {
   const sel = data.districts.find((d) => d.slug === selSlug) ?? null;
   const [layers, setLayers] = useState<Set<Layer>>(new Set(["rent", "homes"]));
   const [layersOpen, setLayersOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [q, setQ] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [homeId, setHomeId] = useState<string | null>(null);
@@ -110,9 +111,9 @@ export default function Explorer({ data }: { data: ExplorerData }) {
   return (
     <div>
       {/* toolbar */}
-      <div className="px-5 sm:px-8 py-4 border-b bg-white sticky top-0 z-20" style={{ borderColor: C.border }}>
+      <div className="px-5 sm:px-8 py-4 border-b bg-white md:sticky md:top-20 z-20" style={{ borderColor: C.border }}>
         <div className="max-w-7xl mx-auto flex flex-wrap items-end gap-3">
-          <form onSubmit={search} className="flex-1 min-w-[220px]" role="search">
+          <form onSubmit={search} className="w-full md:w-auto md:flex-1 md:min-w-[220px]" role="search">
             <label className="block text-sm font-semibold mb-1" style={{ color: C.sec }} htmlFor="nx-q">Find an area</label>
             <div className="flex gap-2">
               <input id="nx-q" list="nx-names" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Byron, Wortley Village…" className={`${field} flex-1`} style={{ borderColor: C.border, color: C.text }} autoComplete="off" />
@@ -132,6 +133,8 @@ export default function Explorer({ data }: { data: ExplorerData }) {
               {HOME_TYPES.map((t) => <option key={t} value={t}>{HOME_TYPE_LABEL[t]}</option>)}
             </select>
           </label>
+          <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} className="md:hidden text-[15px] font-semibold underline underline-offset-4 min-h-[44px]" style={{ color: C.navy }}>{moreOpen ? "Fewer options" : "Sort and map layers"}</button>
+          <div className={`${moreOpen ? "flex" : "hidden"} md:contents flex-wrap items-end gap-3 w-full md:w-auto`}>
           <label className="block">
             <span className="block text-sm font-semibold mb-1" style={{ color: C.sec }}>Sort</span>
             <select value={sort} onChange={(e) => set({ sort: e.target.value === "name" ? null : e.target.value, ...(e.target.value === "commute" && !destKey ? { to: "downtown" } : {}) })} className={field} style={{ borderColor: C.border, color: C.text }}>
@@ -167,6 +170,7 @@ export default function Explorer({ data }: { data: ExplorerData }) {
                 ))}
               </div>
             )}
+          </div>
           </div>
         </div>
         {note && <p className="max-w-7xl mx-auto mt-3 text-[15px]" style={{ color: C.sec }} role="status">{note}</p>}
@@ -311,13 +315,15 @@ function RentLine({ s, unit, big }: { s: ReturnType<typeof statFor>; unit?: stri
   );
 }
 
+const plural = (n: number, w: string) => (n === 1 ? w : `${w}s`);
+
 function facts(d: DistrictLite) {
   const f = d.facts; const out: string[] = [];
   if (f.majorGreen[0]) out.push(f.majorGreen[0]);
   if (f.trails[0]) out.push(f.trails[0].name);
   if (f.grocery) out.push(`${f.grocery} grocery ${f.grocery === 1 ? "store" : "stores"}`);
   else if (f.nearest.grocery) out.push(`Grocery ${fmtM(f.nearest.grocery.m)} away`);
-  if (f.transitStops) out.push(`${f.transitStops} bus stops`);
+  if (f.transitStops) out.push(`${f.transitStops} ${plural(f.transitStops, "bus stop")}`);
   return out.slice(0, 3);
 }
 
@@ -350,6 +356,19 @@ function Card(p: { d: DistrictLite; data: ExplorerData; active: boolean; rent: R
 function Detail(p: { d: DistrictLite; data: ExplorerData; beds: Beds; type: HomeType; unitLabel: string; homes: number; onClose: () => void; compact?: boolean; inCompare: boolean; onCompare: () => void; commuteMin: number | null; dest: string | null; mode: Mode }) {
   const { d } = p; const f = d.facts;
   const city = shown(statFor(p.data.rent?.aggregates, "city", p.type, p.beds));
+  if (p.compact) {
+    const v = shown(statFor(p.data.rent?.aggregates, d.id, p.type, p.beds));
+    return (
+      <div className="flex items-center gap-3 pb-1">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xl font-bold leading-tight truncate" style={{ color: C.navy, fontFamily: "var(--font-cormorant)" }}>{d.name}</h2>
+          <p className="text-sm" style={{ color: C.sec }}>{v.ok ? `${money(v.median)} typical · ${v.n} listings` : "Not enough recent listings"}</p>
+        </div>
+        <Link href={`/neighbourhoods/${d.slug}`} className="px-4 py-3 rounded text-xs font-semibold uppercase tracking-widest shrink-0" style={{ backgroundColor: C.burgundy, color: "#FAF8F5" }}>Explore</Link>
+        <button onClick={p.onClose} aria-label="Close" className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-2xl shrink-0" style={{ color: C.muted }}>×</button>
+      </div>
+    );
+  }
   return (
     <section className="md:rounded-2xl md:bg-white md:p-6 md:ring-1 md:ring-[#D8D2C8] mb-4" aria-labelledby="nx-detail-title">
       <div className="flex items-start gap-4">
@@ -365,12 +384,12 @@ function Detail(p: { d: DistrictLite; data: ExplorerData; beds: Beds; type: Home
       {p.commuteMin != null && p.dest && <p className="text-[15px] mt-2" style={{ color: C.sec }}>About {p.commuteMin} min to {p.dest} ({MODE_LABEL[p.mode].toLowerCase()}, typical, no traffic)</p>}
       {!p.compact && (
         <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-[15px]" style={{ color: C.sec }}>
-          <li><b style={{ color: C.text }}>{f.grocery}</b> grocery stores</li>
-          <li><b style={{ color: C.text }}>{f.transitStops}</b> bus stops</li>
-          <li><b style={{ color: C.text }}>{f.parks}</b> named parks</li>
-          <li><b style={{ color: C.text }}>{f.cafe}</b> cafés</li>
-          <li><b style={{ color: C.text }}>{f.gym}</b> gyms</li>
-          <li><b style={{ color: C.text }}>{f.trails.length}</b> named trails</li>
+          <li><b style={{ color: C.text }}>{f.grocery}</b> {plural(f.grocery, "grocery store")}</li>
+          <li><b style={{ color: C.text }}>{f.transitStops}</b> {plural(f.transitStops, "bus stop")}</li>
+          <li><b style={{ color: C.text }}>{f.parks}</b> {plural(f.parks, "named park")}</li>
+          <li><b style={{ color: C.text }}>{f.cafe}</b> {plural(f.cafe, "café")}</li>
+          <li><b style={{ color: C.text }}>{f.gym}</b> {plural(f.gym, "gym")}</li>
+          <li><b style={{ color: C.text }}>{f.trails.length}</b> {plural(f.trails.length, "named trail")}</li>
           {f.majorGreen.length > 0 && <li className="col-span-2">Large green spaces: {f.majorGreen.slice(0, 3).join(", ")}</li>}
         </ul>
       )}
