@@ -27,6 +27,10 @@
     {
       "path": "/api/cron/weekly-owner-drafts",
       "schedule": "0 21 * * 4"
+    },
+    {
+      "path": "/api/cron/management",
+      "schedule": "0 14 * * 1-5"
     }
   ]
 }
