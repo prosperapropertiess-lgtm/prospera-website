@@ -122,6 +122,8 @@ async function main() {
     const { data: mail } = await db().from("mgmt_outbox").select("template, status, error").eq("engagement_id", id);
     log(mail);
   } finally {
+    const { data: fails } = await db().from("mgmt_events").select("detail").eq("engagement_id", id).eq("action", "document_read_failed");
+    for (const f of fails ?? []) log("READ ERROR", f.detail);
     const { data: files } = await db().from("mgmt_documents").select("storage_path").eq("engagement_id", id);
     const { data: ags } = await db().from("mgmt_agreements").select("pdf_path").eq("engagement_id", id);
     const paths = [...(files ?? []).map((f) => f.storage_path), ...(ags ?? []).map((x) => x.pdf_path).filter(Boolean)] as string[];

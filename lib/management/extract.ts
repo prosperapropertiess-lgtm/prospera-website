@@ -314,9 +314,10 @@ export async function processDocument(docId: string): Promise<void> {
     return afterDoc(e);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    console.error("[mgmt] read failed", d.original_name, msg);
     const giveUp = (d.attempts ?? 0) + 1 >= 3;
     await setDoc(docId, { read_status: giveUp ? "unreadable" : "waiting", read_note: giveUp ? "We couldn't read this automatically. A person will look at it." : null });
-    await logEvent(e.id, "system", "document_read_failed", { document: d.original_name, error: msg.slice(0, 200), final: giveUp });
+    await logEvent(e.id, "system", "document_read_failed", { document: d.original_name, error: msg.slice(0, 600), final: giveUp });
     if (giveUp) { await fileDocument(docId); return afterDoc(e); }
   }
 }
