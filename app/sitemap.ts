@@ -3,8 +3,10 @@ import { headers } from "next/headers";
 import { getLandlordPosts, getRenterPosts } from "@/lib/blog";
 import { neighbourhoods } from "@/lib/neighbourhoods";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { districts } from "@/lib/nx/data";
 
 const BASE_URL = "https://www.prosperaproperties.co";
+
 const RESIDENTS_URL = "https://residents.prosperaproperties.co";
 
 // Rebuilt hourly so new or re-listed homes show up for search engines.
@@ -14,7 +16,7 @@ export const revalidate = 3600;
 // residents.prosperaproperties.co → renter pages + renter posts
 // www.prosperaproperties.co       → everything else + landlord posts
 function residentsSitemap(): MetadataRoute.Sitemap {
-  const pages = ["", "/blog", "/homes", "/tools", "/tools/rental-cost", "/tools/move-in-budget", "/tools/compare-homes", "/guide/9-mistakes", "/about", "/contact"];
+  const pages = ["", "/blog", "/homes", "/tools", "/tools/rental-cost", "/tools/move-in-budget", "/tools/compare-homes", "/guide/9-mistakes", "/about", "/contact", "/neighbourhoods", "/neighbourhoods/finder", "/neighbourhoods/about-the-data", ...districts().map((d) => `/neighbourhoods/${d.slug}`)];
   const pageRoutes: MetadataRoute.Sitemap = pages.map((path) => ({
     url: `${RESIDENTS_URL}${path}`,
     lastModified: new Date(),

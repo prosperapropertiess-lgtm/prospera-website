@@ -5,6 +5,7 @@ import { Calculator, Scale, Wallet, Clock, Wrench, TrendingUp, BadgeCheck, Folde
 import { getRenterPosts } from "@/lib/blog";
 import { C, SectionHead, SMS_HREF, PHONE, getHomes } from "./_components/shared";
 import NewsletterForm from "./_components/NewsletterForm";
+import NeighbourhoodPreview from "./neighbourhoods/_c/Preview";
 import { PROMISES } from "./_components/promises";
 import { PostCard } from "./_components/PostCard";
 
@@ -105,6 +106,9 @@ export default async function ResidentsHome() {
           </Link>
         </div>
       </section>
+
+      {/* Neighbourhood Explorer preview */}
+      <NeighbourhoodPreview />
 
       {/* What RentMatch is */}
       <section className="px-5 sm:px-8 py-14 sm:py-20">

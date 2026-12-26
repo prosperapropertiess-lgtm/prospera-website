@@ -31,6 +31,10 @@
     {
       "path": "/api/cron/management",
       "schedule": "0 14 * * 1-5"
+    },
+    {
+      "path": "/api/cron/neighbourhoods",
+      "schedule": "30 16 * * *"
     }
   ]
 }

@@ -9,6 +9,7 @@ import { MAIN_SITE } from "./shared";
 
 const NAV = [
   { href: "/homes", label: "Find a home" },
+  { href: "/neighbourhoods", label: "Neighbourhoods" },
   { href: "/tools", label: "Tools" },
   { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },

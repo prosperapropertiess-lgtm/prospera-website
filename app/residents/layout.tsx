@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 const FOOT = [
-  { title: "Renters", links: [{ href: "/homes", label: "Find a home" }, { href: "/tools", label: "Free tools" }, { href: "/blog", label: "Renter blog" }] },
+  { title: "Renters", links: [{ href: "/homes", label: "Find a home" }, { href: "/neighbourhoods", label: "Explore neighbourhoods" }, { href: "/tools", label: "Free tools" }, { href: "/blog", label: "Renter blog" }] },
   { title: "Prospera", links: [{ href: "/about", label: "About us" }, { href: "/contact", label: "Contact" }, { href: MAIN_SITE, label: "For landlords" }] },
 ];
 

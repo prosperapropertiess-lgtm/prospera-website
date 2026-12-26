@@ -19,6 +19,7 @@ export const OPERATIONS_DESTINATIONS: AdminDestination[] = [
   { href: "/admin/move-in-coordinator", name: "Move-In Coordinator", icon: "inventory_2" },
   { href: "/admin/leads", name: "Leads", icon: "person_search" },
   { href: "/admin/market", name: "Rental Market", icon: "query_stats" },
+  { href: "/admin/neighbourhoods", name: "Neighbourhood Explorer", icon: "map" },
   { href: "/admin/scorecard", name: "Sales Scorecard", icon: "scoreboard" },
   { href: "/admin/qr-codes", name: "QR Codes", icon: "qr_code" },
 ];

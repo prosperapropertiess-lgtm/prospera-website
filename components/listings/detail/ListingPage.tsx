@@ -65,9 +65,11 @@ interface ListingPageProps {
   faqs?: FaqItem[];
   /** Where "back" and "see other homes" go. The renter site passes "/homes". */
   homesHref?: string;
+  /** Renter site: the official district this home is in, linked to its neighbourhood page. */
+  neighbourhood?: { name: string; href: string } | null;
 }
 
-export default function ListingPage({ property, faqs, homesHref = "/listings" }: ListingPageProps) {
+export default function ListingPage({ property, faqs, homesHref = "/listings", neighbourhood = null }: ListingPageProps) {
   const isRented = property.available === false;
 
   return (
@@ -91,6 +93,17 @@ export default function ListingPage({ property, faqs, homesHref = "/listings" }:
 
       {/* Where it is: what's nearby + map. A selling point, so it sits high on the page. */}
       <LocationMap property={property} />
+      {neighbourhood && (
+        <div className="px-5 sm:px-8 pb-10" style={{ backgroundColor: "#F7F5F2" }}>
+          <a href={neighbourhood.href} className="max-w-4xl mx-auto flex items-center justify-between gap-4 rounded-xl bg-white px-5 py-4" style={{ boxShadow: "0 0 0 1px #D8D2C8" }}>
+            <span>
+              <span className="block text-xs font-semibold uppercase tracking-widest" style={{ color: "#666666" }}>Explore this neighbourhood</span>
+              <span className="block text-lg font-bold" style={{ color: "#1F2F3A" }}>{neighbourhood.name}: typical rent, parks, groceries and travel times</span>
+            </span>
+            <span aria-hidden="true" style={{ color: "#1F2F3A" }}>→</span>
+          </a>
+        </div>
+      )}
 
       {/* 7. What's included checklist */}
       <DetailedFeatures property={property} />

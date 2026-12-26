@@ -15,6 +15,8 @@ If you're moving to London, Ontario and you've never lived here before, picking 
 
 This guide breaks down the main neighbourhoods that renters actually choose, what they cost in 2026, who they suit, and what the honest trade-offs are. It's not a tourist brochure. It's what a local would tell you over coffee if you asked where you should live.
 
+> **Want the numbers?** Our [Neighbourhood Explorer](https://residents.prosperaproperties.co/neighbourhoods) maps all 42 of London's official districts with typical asking rent by bedroom count, parks, grocery stores, bus stops and travel times. Free, no sign-up.
+
 <!-- INTERNAL LINK: anchor="see available rentals in London, Ontario" target="/listings" reason="High-intent traffic ready to browse properties" -->
 
 ---
@@ -36,6 +38,8 @@ A lot of new renters focus only on proximity to work or school and ignore everyt
 ---
 
 ## Old South and Wortley Village
+
+*See rent, parks and travel times for the [South London district](https://residents.prosperaproperties.co/neighbourhoods/south-london).*
 
 **Best for:** young professionals, couples, people who want character and walkability
 
@@ -61,6 +65,8 @@ Units in Old South are competitive. Listings on Wortley's streets and the surrou
 
 ## Old East Village
 
+*See rent, parks and travel times for the [East London district](https://residents.prosperaproperties.co/neighbourhoods/east-london).*
+
 **Best for:** people who want affordability and community, newcomers, artists, first-time renters in London
 
 Old East Village (OEV) is one of London's most interesting and genuinely affordable neighbourhoods. It runs along Dundas Street East between Adelaide Street and Highbury Avenue, roughly. Ten years ago it was an area people skipped. Today it has a farmers market on Saturdays (the OEV Community Farmers Market), independent businesses, murals on buildings, and a growing number of cafés and restaurants.
@@ -85,6 +91,8 @@ OEV is one of the few areas in London where you can still find a decent one-bedr
 
 ## Downtown London
 
+*See rent, parks and travel times for the [Central London district](https://residents.prosperaproperties.co/neighbourhoods/central-london).*
+
 **Best for:** people who want the most walkable option, young professionals who don't own a car, those who want nightlife and restaurants nearby
 
 Downtown London is the most walkable part of the city. Covent Garden Market, Richmond Row (the main bar and restaurant strip), Victoria Park, and Budweiser Gardens are all here. If you're used to city living and want to be able to walk to a grocery store, a coffee shop, and a bar without planning around it, downtown London is the only neighbourhood where that's consistently possible.
@@ -106,6 +114,8 @@ Some buildings include parking; many don't. Street parking downtown is limited, 
 
 ## Masonville
 
+*See rent, parks and travel times for the [Masonville district](https://residents.prosperaproperties.co/neighbourhoods/masonville).*
+
 **Best for:** people who want a quieter north-end location with good amenities, students near Western, professionals who commute
 
 Masonville is anchored by Masonville Place, one of London's main shopping malls, in the north end of the city along Richmond Street. It's a popular area for Western University students who want more space and quieter surroundings than Old North, and it works well for people who commute by car because of easy access to Fanshawe Park Road and the 401.
@@ -126,6 +136,8 @@ Masonville tends to be slightly more expensive than comparable units in other pa
 ---
 
 ## Byron and Riverbend
+
+*See rent, parks and travel times for the [Byron district](https://residents.prosperaproperties.co/neighbourhoods/byron).*
 
 **Best for:** families, people who value quiet and outdoor access, renters who have a car
 
