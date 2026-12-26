@@ -436,7 +436,7 @@ function Home({ view, post, reload, token }: { view: View; post: Post; reload: (
 
       <div key={card} className="pm-rise">
         {card === "files" && <UploadArea view={view} post={post} reload={reload} onDone={next} />}
-        {card === "questions" && (view.requests.length ? <Checklist view={view} post={post} reload={reload} /> : <Bezel><H2 sub="Once we’ve read your files, any questions show up here.">No questions yet</H2></Bezel>)}
+        {card === "questions" && (view.requests.length ? <Checklist view={view} post={post} reload={reload} onPrev={i > 0 ? back : undefined} onNext={next} /> : <Bezel><H2 sub="Once we’ve read your files, any questions show up here.">No questions yet</H2></Bezel>)}
         {card === "secure" && <SecureForms view={view} post={post} reload={reload} />}
         {card === "done" && (
           <div style={{ display: "grid", gap: 20 }}>
@@ -447,7 +447,7 @@ function Home({ view, post, reload, token }: { view: View; post: Post; reload: (
         )}
       </div>
 
-      {card !== "files" && (
+      {card !== "files" && !(card === "questions" && view.requests.length > 0) && (
         <div className="pm-noprint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginTop: 20 }}>
           {i > 0 ? <Quiet onClick={back}>← Back</Quiet> : <span />}
           {card !== "done" && <Primary onClick={next}>{card === "questions" && openQ > 0 ? "Skip for now" : "Next"}</Primary>}
@@ -671,70 +671,131 @@ function UploadArea({ view, post, reload, onDone }: { view: View; post: Post; re
 // ── Checklist ────────────────────────────────────────────────────────────
 const STATE_LABEL: Record<string, string> = { answered: "Answered", dont_know: "You don't know", dont_have: "You don't have it", not_applicable: "Doesn't apply", ask_manager: "Ask your current manager", accepted: "Checked by us", waived: "Not needed", satisfied: "Found in your files" };
 
-function Checklist({ view, post, reload }: { view: View; post: Post; reload: () => Promise<View | Gate | null> }) {
-  const props = new Map(view.engagement.properties.map((p) => [p.key, p.label]));
-  const open = view.requests.filter((r) => r.status === "open");
-  const done = view.requests.filter((r) => r.status !== "open");
-  const [showDone, setShowDone] = useState(false);
-  const groups = new Map<string, Req[]>();
-  for (const r of open) groups.set(r.property_key, [...(groups.get(r.property_key) ?? []), r]);
-  const order = ["needed_for_signing", "needed_for_handover", "needed_for_ongoing_service", "helpful_history"];
+// Questions show one at a time. Answering saves and moves on, but nothing disappears:
+// Back and Next walk through every question, and an answered one shows what they picked.
+const LOCKED = new Set(["accepted", "satisfied", "waived"]);
+const PRIORITY = ["needed_for_signing", "needed_for_handover", "needed_for_ongoing_service", "helpful_history"];
 
+function Checklist({ view, post, reload, onPrev, onNext }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; onPrev?: () => void; onNext: () => void }) {
+  const props = new Map(view.engagement.properties.map((p) => [p.key, p.label]));
+  const propOrder = ["*", ...view.engagement.properties.map((p) => p.key)];
+  // Stable order: by property, then how much it matters. Never by status, so answering doesn't reshuffle.
+  const items = view.requests
+    .filter((r) => !r.secure && !LOCKED.has(r.status))
+    .sort((a, b) => propOrder.indexOf(a.property_key) - propOrder.indexOf(b.property_key) || PRIORITY.indexOf(a.priority) - PRIORITY.indexOf(b.priority) || a.id.localeCompare(b.id));
+  const locked = view.requests.filter((r) => LOCKED.has(r.status));
+  const answered = items.filter((r) => r.status !== "open").length;
+
+  const [cur, setCur] = useState<string | null>(() => (items.find((r) => r.status === "open") ?? items[0])?.id ?? null);
+  const [showAll, setShowAll] = useState(false);
+  const itemsRef = useRef(items);
+  useEffect(() => { itemsRef.current = items; });
+
+  // If a question went away (an answer changed what we need), land on the next open one.
+  const idx = Math.max(0, items.findIndex((r) => r.id === cur));
+  const r = items[idx];
+
+  const goTo = (id: string) => { setCur(id); setShowAll(false); document.getElementById("checklist")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const prev = () => (idx > 0 ? goTo(items[idx - 1].id) : onPrev?.());
+  const next = () => (idx < items.length - 1 ? goTo(items[idx + 1].id) : onNext());
+  const afterSave = (id: string) => {
+    setTimeout(() => {
+      const list = itemsRef.current;
+      const at = list.findIndex((x) => x.id === id);
+      const after = list.slice(at + 1).find((x) => x.status === "open") ?? list.slice(at + 1)[0];
+      const skipped = list.find((x) => x.status === "open" && x.id !== id);
+      const target = after ?? skipped;
+      if (target) goTo(target.id); else onNext();
+    }, 450);
+  };
+
+  if (!r) return (
+    <div>
+      <Bezel id="checklist"><H2 sub="Nothing left for you here right now.">Your checklist</H2></Bezel>
+      <DeckNav onPrev={onPrev} onNext={onNext} nextLabel="Next" />
+    </div>
+  );
+
+  const multi = view.engagement.properties.length > 1;
   return (
-    <Bezel id="checklist">
-      <H2 sub={open.length ? "Answer what you can. If you don't have something, say so. That's an answer too." : "Nothing left for you here right now."}>Your checklist</H2>
-      {[...groups.entries()].map(([pk, reqs]) => (
-        <div key={pk} style={{ marginBottom: 8 }}>
-          {view.engagement.properties.length > 1 || pk === "*" ? <p style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted, margin: "8px 0 4px" }}>{pk === "*" ? "About you" : props.get(pk)}</p> : null}
-          {reqs.sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority)).map((r) => <Ask key={r.id} r={r} post={post} reload={reload} />)}
+    <div>
+      <Bezel id="checklist">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 10 }}>
+          <p className="pm-num" style={{ margin: 0, fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted }}>
+            Question {idx + 1} of {items.length}{multi || r.property_key === "*" ? ` · ${r.property_key === "*" ? "About you" : props.get(r.property_key)}` : ""}
+          </p>
+          <span className="pm-num" style={{ fontSize: 13.5, color: T.muted }}>{answered} answered</span>
         </div>
-      ))}
-      {done.length > 0 && (
-        <div style={{ marginTop: 10, paddingTop: 14, borderTop: `1px solid ${T.line}` }}>
-          <Quiet onClick={() => setShowDone(!showDone)}>{showDone ? "Hide" : "Show"} what’s done ({done.length})</Quiet>
-          {showDone && (
-            <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 6 }}>
-              {done.map((r) => (
-                <li key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14.5, color: T.body }}>
-                  <span>{r.short[0].toUpperCase() + r.short.slice(1)}{view.engagement.properties.length > 1 && r.property_key !== "*" ? ` · ${props.get(r.property_key)}` : ""}</span>
-                  <Pill tone={r.status === "accepted" || r.status === "satisfied" ? "navy" : "grey"}>{STATE_LABEL[r.status] ?? r.status}</Pill>
+        {/* One segment per question: filled = answered, ringed = this one */}
+        <div aria-hidden style={{ display: "flex", gap: 4, marginBottom: 6 }}>
+          {items.map((x, n) => (
+            <button key={x.id} type="button" tabIndex={-1} onClick={() => goTo(x.id)} style={{ flex: 1, height: 6, padding: 0, border: "none", borderRadius: 999, cursor: "pointer",
+              background: x.status !== "open" ? T.navy : "#ECE8E2", boxShadow: n === idx ? `0 0 0 2px #fff, 0 0 0 3.5px ${T.navy}` : "none", transition: `background-color 200ms ${T.ease}` }} />
+          ))}
+        </div>
+        <div key={r.id} className="pm-rise"><Ask r={r} post={post} reload={reload} onSaved={() => afterSave(r.id)} /></div>
+
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${T.line}` }}>
+          <Quiet onClick={() => setShowAll(!showAll)}>{showAll ? "Hide the list" : `See all questions (${items.length + locked.length})`}</Quiet>
+          {showAll && (
+            <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 2 }}>
+              {items.map((x, n) => (
+                <li key={x.id}>
+                  <button type="button" onClick={() => goTo(x.id)} className="pm-focus" style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 44, padding: "6px 10px", border: "none", borderRadius: 10, cursor: "pointer", textAlign: "left", fontSize: 14.5, color: T.body, background: n === idx ? "#F1EEE9" : "transparent" }}>
+                    <span><span className="pm-num" style={{ color: T.muted, marginRight: 8 }}>{n + 1}.</span>{x.short[0].toUpperCase() + x.short.slice(1)}{multi && x.property_key !== "*" ? ` · ${props.get(x.property_key)}` : ""}</span>
+                    <Pill tone={x.status === "open" ? "grey" : "navy"}>{x.status === "open" ? "Not yet" : STATE_LABEL[x.status] ?? x.status}</Pill>
+                  </button>
+                </li>
+              ))}
+              {locked.map((x) => (
+                <li key={x.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 44, padding: "6px 10px", fontSize: 14.5, color: T.muted }}>
+                  <span>{x.short[0].toUpperCase() + x.short.slice(1)}{multi && x.property_key !== "*" ? ` · ${props.get(x.property_key)}` : ""}</span>
+                  <Pill tone="navy">{STATE_LABEL[x.status] ?? x.status}</Pill>
                 </li>
               ))}
             </ul>
           )}
         </div>
-      )}
-    </Bezel>
+      </Bezel>
+      <DeckNav onPrev={idx > 0 || onPrev ? prev : undefined} onNext={next} nextLabel={r.status === "open" ? "Skip for now" : "Next"} />
+    </div>
   );
 }
 
-function Ask({ r, post, reload }: { r: Req; post: Post; reload: () => Promise<View | Gate | null> }) {
-  const [text, setText] = useState("");
+function DeckNav({ onPrev, onNext, nextLabel }: { onPrev?: () => void; onNext: () => void; nextLabel: string }) {
+  return (
+    <div className="pm-noprint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginTop: 20 }}>
+      {onPrev ? <Quiet onClick={onPrev}>← Back</Quiet> : <span />}
+      <Primary onClick={onNext}>{nextLabel}</Primary>
+    </div>
+  );
+}
+
+function Ask({ r, post, reload, onSaved }: { r: Req; post: Post; reload: () => Promise<View | Gate | null>; onSaved: () => void }) {
+  const [text, setText] = useState(r.status === "answered" && !r.choices ? r.answer ?? "" : "");
   const [picked, setPicked] = useState<string | null>(r.status === "answered" ? r.answer : null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const send = async (status: string, answer = text) => {
     setBusy(true); setErr(null);
     const res = await post({ action: "answer", requestId: r.id, status, answer });
+    if (!res.ok) { setBusy(false); setErr(String(res.error ?? "Didn't save.")); setPicked(r.status === "answered" ? r.answer : null); return; }
+    await reload();
     setBusy(false);
-    if (!res.ok) { setErr(String(res.error ?? "Didn't save.")); setPicked(null); return; }
-    reload();
+    onSaved();
   };
-  const opt = (label: string, status: string) => (
-    <button type="button" disabled={busy} onClick={() => send(status, "")} className="pm-press pm-focus" style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: "none", background: "#fff", boxShadow: `inset 0 0 0 1px ${T.lineStrong}`, color: T.body, fontSize: 14, cursor: "pointer" }}>{label}</button>
-  );
-  if (r.secure) return (
-    <div style={{ padding: "18px 0", borderTop: `1px solid ${T.line}` }}>
-      <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.ink }}>{r.question}</p>
-      <p style={{ margin: "4px 0 0", fontSize: 14.5, color: T.muted }}>{r.why} <a href="#secure" className="pm-link" style={{ fontSize: 14.5 }}>Open the secure form</a></p>
-    </div>
-  );
+  const opt = (label: string, status: string) => {
+    const on = r.status === status;
+    return (
+      <button type="button" disabled={busy} aria-pressed={on} onClick={() => send(status, "")} className="pm-press pm-focus" style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: "none", background: on ? T.navy : "#fff", boxShadow: on ? "none" : `inset 0 0 0 1px ${T.lineStrong}`, color: on ? T.cream : T.body, fontSize: 14, cursor: "pointer" }}>{label}</button>
+    );
+  };
   return (
-    <div style={{ padding: "18px 0", borderTop: `1px solid ${T.line}` }}>
-      <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.ink, lineHeight: 1.45 }}>{r.question}</p>
-      <p style={{ margin: "4px 0 12px", fontSize: 14.5, color: T.muted, lineHeight: 1.5 }}>{r.why}</p>
+    <div style={{ padding: "16px 0 0" }}>
+      <p style={{ margin: 0, fontSize: 19, fontWeight: 600, color: T.ink, lineHeight: 1.4 }}>{r.question}</p>
+      <p style={{ margin: "6px 0 16px", fontSize: 15, color: T.muted, lineHeight: 1.5 }}>{r.why}</p>
       {r.hints.length > 0 && (
-        <div style={{ borderRadius: 14, background: "#F7F5F2", padding: "12px 14px", marginBottom: 12 }}>
+        <div style={{ borderRadius: 14, background: "#F7F5F2", padding: "12px 14px", marginBottom: 14 }}>
           <p style={{ margin: "0 0 6px", fontSize: 13.5, color: T.muted }}>We found this in your files. Is it right?</p>
           {r.hints.map((h, i) => <p key={i} className="pm-num" style={{ margin: "2px 0", fontSize: 15, color: T.ink }}><strong>{h.value}</strong> <span style={{ color: T.muted }}>from {h.from}{h.conflict ? " (another file shows something different)" : ""}</span></p>)}
           {!r.hints.some((h) => h.conflict) && <button type="button" className="pm-link" style={{ fontSize: 14, marginTop: 6 }} disabled={busy} onClick={() => send("answered", `Owner says this is right: ${r.hints.map((h) => h.value).join("; ")}`)}>Yes, that’s right</button>}
@@ -743,7 +804,6 @@ function Ask({ r, post, reload }: { r: Req; post: Post; reload: () => Promise<Vi
       {r.choices ? (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {r.choices.map((c) => {
-            // Nothing is selected until they tap. The tapped one fills in; the other stays plain.
             const on = picked === c;
             return (
               <button key={c} type="button" disabled={busy} aria-pressed={on} onClick={() => { setPicked(c); send("answered", c); }} className="pm-press pm-focus"
@@ -760,7 +820,7 @@ function Ask({ r, post, reload }: { r: Req; post: Post; reload: () => Promise<Vi
         <>
           <textarea className="pm-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your answer" style={{ resize: "vertical" }} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
-            <button type="button" disabled={busy || !text.trim()} onClick={() => send("answered")} className="pm-press pm-focus" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 14, fontWeight: 600, cursor: text.trim() ? "pointer" : "default", opacity: text.trim() ? 1 : 0.4 }}>Save</button>
+            <button type="button" disabled={busy || !text.trim()} onClick={() => send("answered")} className="pm-press pm-focus" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 14, fontWeight: 600, cursor: text.trim() ? "pointer" : "default", opacity: text.trim() ? 1 : 0.4, display: "inline-flex", alignItems: "center", gap: 8 }}>{busy && <Spinner size={13} />}Save</button>
             {opt("I don't know", "dont_know")}
             {opt("I don't have this", "dont_have")}
             {opt("Doesn't apply", "not_applicable")}
@@ -768,6 +828,7 @@ function Ask({ r, post, reload }: { r: Req; post: Post; reload: () => Promise<Vi
           </div>
         </>
       )}
+      {r.status !== "open" && !busy && !err && <p style={{ margin: "12px 0 0", fontSize: 14, color: T.muted }}>Saved. You can change it any time.</p>}
       {err && <p style={{ color: T.error, fontSize: 14, margin: "8px 0 0" }}>{err}</p>}
     </div>
   );
