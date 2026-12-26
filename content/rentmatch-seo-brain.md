@@ -1,0 +1,93 @@
+# Rentmatch SEO Brain
+
+## Mission and scope
+- Publication: Rentmatch, operated by Prospera Properties.
+- Audience: Renters in London, St. Thomas, Strathroy and Ontario.
+- Goal: Useful renter search coverage and newsletter readership.
+- Cadence: one scheduled task — new article Tue/Thu/Sat/Sun; optimization pass Monday.
+- Route: content/blog/ with `audience: renters` → residents.prosperaproperties.co/blog/<slug> (only there; www redirects)
+- Image library: content/seo-instructions.md (Unsplash URLs, 12 images)
+- Verified newsletter CTA URL: no standalone subscribe page. `app/residents/_components/NewsletterForm.tsx` is embedded on the residents home page (`/`), `/homes` and `/guide/9-mistakes`. Unverified as a link target with an anchor; use plain-text invitations or link `/` until a subscribe route exists.
+- Verified rental listings URL: `/homes` (app/residents/homes/page.tsx). The residents blog post template already shows a "See available homes" button to `/homes`.
+- Verified renter tools: `/tools`, `/tools/rental-cost`, `/tools/move-in-budget`, `/tools/compare-homes`; guide: `/guide/9-mistakes`.
+- Supported categories / schema: frontmatter fields read by lib/blog.ts PostMeta: title, excerpt, date, category, readTime, featuredImage, newsletterHook (landlord only), audience, author. Renter categories in lib/blog-audience.ts: "Renter Guides", "Tenant Tips", "Renter Resources"; other renter posts are whitelisted by slug ("Newcomers", "Neighbourhood Guides", "Ontario Law"). New posts: always `audience: renters`.
+
+## Owner's pre-publish SEO checklist (every post)
+1. One target keyword. 2. Keyword in slug > title > H1 > start of first sentence > an H2 > start of text under an H2. 3. No stuffing: full keyword only in slug/title/H1/first sentence; variations elsewhere. 4. Answer above the fold. 5. Skimmable visuals. 6. No block paragraphs. 7. Clear, concise sentences. 8. Title gives a reason to click. 9. OG title/description/image set. 10. Read-aloud proofread. Then submit to Google Search Console (manual).
+
+## Published renter content
+Verified from content/blog on 2026-12-26 (word counts via `wc -w`, whole file).
+
+| Date | Slug | Cluster | Geography | Primary keyword | Words | Review trigger |
+|---|---|---|---|---|---:|---|
+| 2026-08-01 | fanshawe-college-off-campus-housing-guide | Students | London | Fanshawe College off-campus housing | 2763 | Rent ranges dated 2026; recheck before Aug 2027 |
+| 2026-08-03 | western-university-off-campus-housing-guide | Students | London | Western University off-campus housing | 3343 | "2026" in title; refresh for 2027 school year |
+| 2026-08-04 | best-neighbourhoods-london-ontario-renters | Local living | London | best neighbourhoods London Ontario renters | 2957 | "2026" in title; rent ranges |
+| 2026-08-07 | moving-to-london-ontario-newcomer-rental-guide | Newcomers | London | moving to London Ontario newcomer rental | 2509 | "2026" in title |
+| 2026-08-10 | how-to-rent-an-apartment-ontario-first-time-guide | Finding a rental | Ontario | how to rent an apartment Ontario | 2389 | Standard lease / RTA changes |
+| 2026-09-07 | can-landlord-evict-tenant-ontario-2026 | Rights / eviction | Ontario | can a landlord evict a tenant Ontario | 2055 | "2026" in title; LTB forms/fees |
+| 2026-12-26 | rental-scams-london-ontario | Applications and scams | London + Ontario law | rental scams in London Ontario | ~2235 | CAFC reporting URL/phone; OnLand fees; RTA s.106/134 |
+
+## Cluster coverage and gaps
+- Finding a rental: first-time guide (Ontario). Gaps: comparing two apartments, tour checklist, best time to rent in London.
+- Applications and screening: scams guide (2026-12-26). Gaps: documents needed, credit check, no credit/guarantor, rejection reasons.
+- Rent, costs and budgeting: none yet. Gaps: how much rent can I afford, true move-in cost, utilities, tenant insurance (renter angle). Tools exist to support these.
+- Rights, leases and eviction: eviction piece (written from landlord perspective; see EDIT QUEUE). Gaps: tenant's N9 notice (renter angle), landlord entry, rent increase guideline 2027, deposits.
+- Repairs, maintenance and safety: none. Gaps: landlord won't fix it, no heat (renter angle; landlord job published minimum-heat-rental-london-ontario on 2026-12-26 — avoid same keyword), mould, pests.
+- Local living and neighbourhoods: best neighbourhoods (London). Gaps: St. Thomas, Strathroy, living without a car.
+- Students, newcomers and accessibility: Western, Fanshawe, newcomer guides. Gaps: accessibility, seniors.
+- Roommates, family, pets and daily life: none.
+- Moving in and out: none. Gaps: move-in inspection photos, utilities setup, move-out cleaning.
+- Original data and market reports: none (no verified Prospera dataset available).
+
+## Prioritized unpublished backlog
+Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Similarweb connectors failed to connect on 2026-12-26).
+
+| Candidate keyword | Intent | Cluster | Geography | Evidence / gap | Score | Status |
+|---|---|---|---|---|---:|---|
+| rental scams London Ontario | Avoid / recover from scam | Applications and scams | London | Only sub-sections in 3 renter posts; renter-only intent; CAFC + Competition Bureau guidance | 84 | Published 2026-12-26 |
+| how much rent can I afford Ontario | Budget | Costs | Ontario/London | No renter cost content; supports /tools/rental-cost | 78 | Backlog |
+| tenant insurance Ontario (renter angle: is it required, what it covers) | Decide / buy | Costs | Ontario | Landlord post compares landlord vs tenant insurance; renter how-to intent distinct | 70 | Backlog — check overlap with landlord-insurance-vs-tenant-insurance-ontario |
+| documents needed to rent an apartment Ontario | Prepare application | Applications | Ontario | Partly in first-time guide; deeper checklist intent | 68 | Backlog — check cannibalization with first-time guide |
+| move-in inspection checklist Ontario renters | Protect self at move-in | Moving in | Ontario | No renter coverage; checklist format | 72 | Backlog |
+| what a rental credit check shows Canada | Understand screening | Applications | Canada/Ontario | No coverage; Equifax/TransUnion sources | 66 | Backlog |
+| renting in St. Thomas Ontario | Local guide | Local living | St. Thomas | No St. Thomas content; needs verified local facts | 62 | Backlog — research local sources first |
+| landlord entry rules Ontario (tenant) | Rights | Rights | Ontario | Likely landlord overlap; check first | 58 | Backlog |
+
+## EDIT QUEUE (for Monday optimization)
+| URL | Words | Issue (thin, outdated fact, missing links, checklist gap) | Priority |
+|---|---:|---|---|
+| /blog/can-landlord-evict-tenant-ontario-2026 | 2055 | Listed as tenant-facing but addressed to landlords ("You cannot evict..."); links to 10 landlord-only posts that redirect to www. Rewrite intro/links for renters or log for owner decision. Don't change slug. | High |
+| /blog/how-to-rent-an-apartment-ontario-first-time-guide | 2389 | 0 internal renter links; add link to rental-scams-london-ontario in "A note on scams" | High |
+| /blog/moving-to-london-ontario-newcomer-rental-guide | 2509 | 0 internal renter links; scam section should link to rental-scams-london-ontario | High |
+| /blog/western-university-off-campus-housing-guide | 3343 | 0 internal renter links; scam section → rental-scams-london-ontario; "2026" year in title | Medium |
+| /blog/fanshawe-college-off-campus-housing-guide | 2763 | 0 internal renter links; scam section → rental-scams-london-ontario | Medium |
+| /blog/best-neighbourhoods-london-ontario-renters | 2957 | 0 internal renter links; rent ranges and "2026" need refresh check | Medium |
+| All older renter posts | — | Missing `audience: renters` frontmatter (rely on category/slug whitelist). Adding it is a safe content-only fix. Several link to `/listings`, `/contact`, `/tenants#find-your-place` (www routes); verify these resolve on residents or switch to `/homes`. | Medium |
+
+## Internal linking opportunities
+| From | To | Why useful |
+|---|---|---|
+| how-to-rent-an-apartment-ontario-first-time-guide | rental-scams-london-ontario | "A note on scams" paragraph is a natural anchor |
+| moving-to-london-ontario-newcomer-rental-guide | rental-scams-london-ontario | Scam section; newcomers are a main target |
+| western-university-off-campus-housing-guide | rental-scams-london-ontario | "Rental Scams to Watch For" section |
+| fanshawe-college-off-campus-housing-guide | rental-scams-london-ontario | "What to Watch Out For" section |
+| western / fanshawe guides | best-neighbourhoods-london-ontario-renters | Neighbourhood choice |
+| best-neighbourhoods-london-ontario-renters | how-to-rent-an-apartment-ontario-first-time-guide | Next step after choosing an area |
+
+## Session history (append-only)
+### 2026-12-26 — Rental Scams in London, Ontario: 10 Red Flags and a Checklist
+- Brain created from Appendix A this run (file was absent). Inventory backfilled from verified files only.
+- Slug: rental-scams-london-ontario · Path: content/blog/rental-scams-london-ontario.md · URL: https://residents.prosperaproperties.co/blog/rental-scams-london-ontario
+- Cluster: Applications and scams · Geography: London (local reporting, market context) + Ontario law · Audience: all renters, especially students, newcomers, people searching from away.
+- Primary keyword: rental scams in London Ontario. Secondary: how to spot a rental scam; fake rental listing; rental deposit scam Ontario; can a landlord charge an application fee Ontario; damage deposit Ontario; what to do if scammed rental; Facebook Marketplace rental scam.
+- Intent / gap: avoid and recover from rental fraud. Existing renter posts only had short scam sub-sections; no full guide with legal deposit rules + verification checklist + reporting steps.
+- Candidates and scores: rental scams London (84), how much rent can I afford (78), move-in inspection checklist (72), tenant insurance renter angle (70), documents needed to rent (68). Picked scams: renter-only intent, strong official guidance, links to 5 existing renter posts.
+- Research tools and limits: WebSearch only. WebFetch could not reach ontario.ca, antifraudcentre, stepstojustice or londonpolice.ca (blocked by session network policy), so claims were checked through search-result extracts of those official pages. No keyword volume or SERP-position data available; demand is inferred (recurring police/news/university warnings), not measured.
+- Sources (checked 2026-12-26 via search extracts): RTA ontario.ca/laws/statute/06r17 (s.106 rent deposit, s.134 additional charges, landlord legal name/address); O. Reg. 516/06 s.17 (refundable key deposit); LTB Guide to the RTA (tribunalsontario.ca); ontario.ca standard lease guides + "Renting in Ontario: your rights" (standard lease for most private tenancies signed on/after 2018-04-30); Competition Bureau "Rental scam: no room for error" (canada.ca, 2018); CAFC report page (1-888-495-8501, online reporting, report even if not defrauded); OPC "Privacy in the landlord and tenant relationship" (SIN not required for a lease); OnLand (parcel register search for a fee; fees changed 2026-11-02 so no price quoted). London Police non-emergency 519-661-5670 taken from search extract of their contact page — re-verify Monday if londonpolice.ca becomes reachable.
+- Internal links: best-neighbourhoods-london-ontario-renters, how-to-rent-an-apartment-ontario-first-time-guide, western-university-off-campus-housing-guide, fanshawe-college-off-campus-housing-guide, moving-to-london-ontario-newcomer-rental-guide; tools: /tools/compare-homes. CTA: /homes (verified route).
+- Backlink ideas (Monday): add links to this post from the four scam sub-sections listed in Internal linking opportunities.
+- Word count ~2,235 body; 11 min read; category Renter Guides; featured image: SCREENING library image (photo-1454165804606).
+- Checklist: 10/10. Keyword in slug/title/H1/first sentence; H2 "How to spot a rental scam in London" with variation-led text below; answer in first two sentences; tables, numbered checklist, FAQ; paragraphs ≤3 sentences; excerpt 159 chars; read-aloud pass done.
+- Validation: frontmatter parsed fields match PostMeta; no code changed. Review triggers: CAFC reporting changes, RTA amendments to s.134/s.106, OnLand fees.
+- Next ideas: how much rent can I afford (Ontario, uses /tools/rental-cost); move-in inspection checklist; documents needed to rent.
