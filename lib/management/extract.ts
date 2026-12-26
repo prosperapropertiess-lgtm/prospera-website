@@ -262,11 +262,14 @@ export async function processDocument(docId: string): Promise<void> {
     const propsList = e.properties.map((p) => `- key "${p.key}": ${p.address}${p.unit ? `, ${p.unit}` : ""}, ${p.city}${p.occupancy ? ` (${p.occupancy})` : ""}`).join("\n");
     content.push({ type: "text", text: `Properties in this engagement:\n${propsList}\n\nFile name: ${d.original_name}\nRecord this file with the record_document tool.` });
 
-    const res = await client().messages.create({
-      model: MODEL, max_tokens: 4000, system: SYSTEM, tools: [TOOL], tool_choice: { type: "tool", name: "record_document" },
-      messages: [{ role: "user", content }],
-    });
-    const call = res.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    // This model doesn't accept a forced tool_choice, so it's told to use the tool and gets one nudge if it doesn't.
+    const ask = (msgs: Anthropic.MessageParam[]) => client().messages.create({ model: MODEL, max_tokens: 4000, system: SYSTEM, tools: [TOOL], tool_choice: { type: "auto" }, messages: msgs });
+    let res = await ask([{ role: "user", content }]);
+    let call = res.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    if (!call) {
+      res = await ask([{ role: "user", content }, { role: "assistant", content: res.content }, { role: "user", content: "Record this file now using the record_document tool. Don't reply in text." }]);
+      call = res.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    }
     if (!call) throw new Error("no structured result");
     const out = call.input as {
       doc_type: string; doc_date?: string | null; property_key?: string | null; property_match: string; summary: string; warnings?: string[]; contains_sensitive: boolean;
