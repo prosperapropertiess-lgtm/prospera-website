@@ -27,7 +27,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   switch (action) {
     case "issue": {
-      const r = await issueAgreement(e, ACTOR);
+      // The Send button carries the "I checked these terms" tick, so checking and sending is one step.
+      if (b.reviewed !== true) return bad("Tick \"I checked these terms\" first.");
+      const terms = { ...e.terms, _reviewed: "yes" };
+      await db().from("mgmt_engagements").update({ terms }).eq("id", e.id);
+      await logEvent(e.id, ACTOR, "terms_checked", {});
+      const r = await issueAgreement({ ...e, terms }, ACTOR);
       return r.ok ? NextResponse.json(r) : NextResponse.json({ error: "Not ready to send yet.", problems: r.problems }, { status: 400 });
     }
 

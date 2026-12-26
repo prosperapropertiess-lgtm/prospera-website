@@ -6,7 +6,8 @@ import { driveConnected, driveFolderUrl } from "@/lib/management/drive";
 import { REQ_BY_KEY } from "@/lib/management/intake";
 import { progressFor } from "@/lib/management/progress";
 import { secureReady } from "@/lib/management/secure";
-import { TERM_FIELDS, issueProblems, summaryRows, type SignerLine } from "@/lib/management/terms";
+import { OWNER_FIELDS, TERM_FIELDS, issueProblems, summaryRows, type SignerLine } from "@/lib/management/terms";
+import { differsFromStandard, getStandardTerms, missingStandard } from "@/lib/management/standard";
 
 export const dynamic = "force-dynamic";
 
@@ -31,15 +32,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   ]);
 
   const draftSigners = e.draft_signers ?? [];
-  const problems = issueProblems(e.terms, e.properties, draftSigners, e.terms._reviewed === "yes");
+  // The "I checked" tick now happens on the Send button itself, so it isn't listed as a blocker here.
+  const problems = issueProblems(e.terms, e.properties, draftSigners, true);
+  const standard = await getStandardTerms();
   let preview: string | null = null;
-  if (!problems.filter((p) => !p.startsWith("Tick")).length) {
+  if (!problems.length) {
     try { const t = { ...e.terms }; delete (t as Record<string, string>)._reviewed; preview = renderContract({ terms: t, properties: e.properties, signers: draftSigners, agreementId: "(set when sent)", version: (versions?.[0]?.version ?? 0) + 1 }); } catch { preview = null; }
   }
 
   return NextResponse.json({
     engagement: e,
     fields: TERM_FIELDS,
+    ownerFields: OWNER_FIELDS,
+    standard: { missing: missingStandard(standard), differs: differsFromStandard(e.terms, standard) },
     problems,
     preview,
     summary: summaryRows(e.terms, e.properties),

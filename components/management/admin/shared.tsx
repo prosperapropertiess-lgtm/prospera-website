@@ -22,6 +22,8 @@ export interface Detail {
     has_current_manager: boolean | null; notes: string | null; drive_status: string;
   };
   fields: Field[];
+  ownerFields: string[];
+  standard: { missing: string[]; differs: string[] };
   problems: string[];
   preview: string | null;
   summary: { label: string; value: string }[];

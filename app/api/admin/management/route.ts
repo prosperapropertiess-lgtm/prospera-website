@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { db, logEvent, type Engagement } from "@/lib/management/core";
-import { defaultTerms, type SignerLine } from "@/lib/management/terms";
+import { getStandardTerms } from "@/lib/management/standard";
+import { type SignerLine } from "@/lib/management/terms";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,14 @@ export async function POST(req: NextRequest) {
     { kind: "owner", name: signerName, email: ownerEmail, role_label: ownerType === "company" ? String(b.signerRole ?? "").trim() || "Authorized representative" : "Owner", represents: ownerLabel },
     { kind: "manager", name: "Ebin Jaison", email: "hello@prosperaproperties.co", role_label: "Authorized representative", represents: "Ebin Jaison, doing business as Prospera Properties" },
   ];
-  const terms = { ...defaultTerms(), owner_legal_names: ownerLabel, owner_notice_email: ownerEmail };
+  const start = String(b.plannedStart ?? "").trim();
+  const terms = {
+    ...(await getStandardTerms()),
+    owner_legal_names: ownerLabel,
+    owner_notice_email: ownerEmail,
+    owner_mailing_address: String(b.ownerMailingAddress ?? "").trim(),
+    planned_management_start_date: /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : "",
+  };
 
   const { data, error } = await db().from("mgmt_engagements").insert({
     owner_label: ownerLabel,

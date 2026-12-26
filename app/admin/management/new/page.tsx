@@ -14,7 +14,7 @@ const h2 = { fontSize: 13, fontWeight: 600, letterSpacing: "0.1em", textTransfor
 export default function NewManagement() {
   const router = useRouter();
   const [ownerType, setOwnerType] = useState<"individual" | "co_owners" | "company">("individual");
-  const [f, setF] = useState({ ownerLabel: "", signerName: "", signerRole: "", ownerEmail: "", ownerFirstName: "", manager: "" });
+  const [f, setF] = useState({ ownerLabel: "", signerName: "", signerRole: "", ownerEmail: "", ownerFirstName: "", manager: "", ownerMailingAddress: "", plannedStart: "" });
   const [props, setProps] = useState<P[]>([blank()]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export default function NewManagement() {
 
   return (
     <Page width={900}>
-      <PageHeader title="New management client" subtitle="Who signs and which properties. You'll set the fee and terms on the next screen." />
+      <PageHeader title="New management client" subtitle="Just the owner and the property. Your standard terms fill in the rest." />
       <Card>
         <form onSubmit={create} style={{ display: "grid", gap: 28 }}>
           <div>
@@ -59,6 +59,8 @@ export default function NewManagement() {
               {ownerType === "company" && <Field label="Their role"><input value={f.signerRole} onChange={set("signerRole")} placeholder="Director" style={inputStyle} /></Field>}
               <Field label="Signer's email" hint="The agreement and the sign-in code go here."><input type="email" value={f.ownerEmail} onChange={set("ownerEmail")} style={inputStyle} /></Field>
               <Field label="First name for emails"><input value={f.ownerFirstName} onChange={set("ownerFirstName")} style={inputStyle} /></Field>
+              <Field label="Owner’s mailing address" hint="Where written notices go. Often not the rental."><input value={f.ownerMailingAddress} onChange={set("ownerMailingAddress")} style={inputStyle} /></Field>
+              <Field label="Planned start date" hint="Rough is fine. The real date is agreed later in writing."><input type="date" value={f.plannedStart} onChange={set("plannedStart")} style={inputStyle} /></Field>
             </div>
           </div>
 
@@ -91,7 +93,7 @@ export default function NewManagement() {
           </div>
 
           {err && <ErrorNote>{err}</ErrorNote>}
-          <div><Button type="submit" variant="primary" disabled={busy}>{busy ? "Creating…" : "Next: set the terms"}</Button></div>
+          <div><Button type="submit" variant="primary" disabled={busy}>{busy ? "Creating…" : "Next: check and send"}</Button></div>
         </form>
       </Card>
       <p style={{ fontSize: 14, color: C.muted, marginTop: 16 }}>This doesn’t touch tenant placement. A placement client who buys management gets a new management agreement here.</p>

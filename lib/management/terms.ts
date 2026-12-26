@@ -80,6 +80,10 @@ export const TERM_FIELDS: TermField[] = [
   { key: "emergency_contact", label: "Urgent repair contact and real availability", group: "care", kind: "longtext" },
 ];
 
+/** Filled per owner. Everything else comes from the standard terms set once in admin. */
+export const OWNER_FIELDS = ["owner_legal_names", "owner_mailing_address", "owner_notice_email", "planned_management_start_date"];
+export const STANDARD_FIELDS = () => TERM_FIELDS.filter((f) => !OWNER_FIELDS.includes(f.key));
+
 export const FIELD_BY_KEY = Object.fromEntries(TERM_FIELDS.map((f) => [f.key, f])) as Record<string, TermField>;
 
 export type Terms = Record<string, string>;

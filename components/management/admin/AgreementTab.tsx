@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { marked } from "marked";
+import Link from "next/link";
 import { Badge, Button, C, ErrorNote, Field as KitField, SuccessNote, inputStyle } from "@/components/admin/kit";
 import SlideToSign from "@/components/management/SlideToSign";
 import { GLOBAL_CSS } from "@/components/management/ui";
 import { fmt, Section, type Act, type Detail, type Prop, type SignerLine } from "./shared";
+import TermsEditor from "./TermsEditor";
 
-const GROUPS: [string, string][] = [["parties", "Who"], ["term", "How long"], ["money", "Money"], ["care", "Care and contact"]];
 
 export default function AgreementTab({ d, act, reload }: { d: Detail; act: Act; reload: () => void }) {
   const e = d.engagement;
@@ -20,6 +21,10 @@ export default function AgreementTab({ d, act, reload }: { d: Detail; act: Act; 
   const [err, setErr] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [showSigners, setShowSigners] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Take the server copy whenever it changes (after a save or reload).
   const [seen, setSeen] = useState(e);
@@ -31,25 +36,24 @@ export default function AgreementTab({ d, act, reload }: { d: Detail; act: Act; 
   const manager = d.signers.find((s) => s.kind === "manager");
   const html = useMemo(() => (d.preview ? (marked.parse(d.preview.replace(/</g, "&lt;"), { async: false }) as string) : ""), [d.preview]);
 
-  async function save(reviewed?: boolean) {
+  async function save(quiet = false): Promise<boolean> {
     setBusy(true); setErr(null); setMsg(null);
     const { _reviewed: _, ...plain } = terms;
     void _;
-    // Any edit clears "I checked every term"; only the checkbox itself sets it.
-    const body: Record<string, unknown> = { terms: reviewed !== undefined ? { ...plain, _reviewed: reviewed ? "yes" : "" } : plain, properties: props, draft_signers: signers };
-    const r = await fetch(`/api/admin/management/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(reviewed !== undefined ? { terms: body.terms } : body) });
+    const r = await fetch(`/api/admin/management/${e.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ terms: plain, properties: props, draft_signers: signers }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
-    if (!r.ok) { setErr(j.error ?? "Didn't save."); return; }
+    if (!r.ok) { setErr(j.error ?? "Didn't save."); return false; }
     setDirty(false);
-    setMsg(j.draftOutOfDate ? "Saved. The owner has an older version. Send again to replace it." : "Saved.");
-    reload();
+    if (!quiet) { setMsg(j.draftOutOfDate ? "Saved. The owner has an older version. Send again to replace it." : "Saved."); reload(); }
+    return true;
   }
 
+  // One step: save anything changed, record the "I checked" tick, send.
   async function issue() {
-    if (dirty) await save();
+    if (dirty && !(await save(true))) return;
     setBusy(true); setErr(null); setProblems(null);
-    const r = await act("issue");
+    const r = await act("issue", { reviewed: checked });
     setBusy(false);
     if (!r.ok) { setProblems(r.problems ?? [r.error ?? "Not ready."]); return; }
     setMsg("Sent. The owner gets an email with their private link.");
@@ -87,85 +91,93 @@ export default function AgreementTab({ d, act, reload }: { d: Detail; act: Act; 
 
       {editable && (
         <>
-          {GROUPS.map(([g, title]) => (
-            <Section key={g} title={title}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
-                {d.fields.filter((f) => f.group === g).map((f) => (
-                  <div key={f.key} style={{ gridColumn: f.kind === "longtext" || f.kind === "choice" ? "1 / -1" : undefined }}>
-                    <KitField label={f.label} hint={f.help}>
-                      {f.kind === "choice" ? (
-                        <div style={{ display: "grid", gap: 8 }}>
-                          {[...(f.options ?? []), ...(f.allowCustom ? [{ value: "custom", label: "Write our own words", text: "" }] : [])].map((o) => (
-                            <label key={o.value} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: 10, border: `1px solid ${t(f.key) === o.value ? C.navy : C.borderStrong}`, background: t(f.key) === o.value ? "#F7F5F2" : C.surface, cursor: "pointer" }}>
-                              <input type="radio" name={f.key} checked={t(f.key) === o.value} onChange={() => setT(f.key, o.value)} style={{ marginTop: 4 }} />
-                              <span><span style={{ fontWeight: 600, color: C.navy, fontSize: 14 }}>{o.label}</span>{o.text && <span style={{ display: "block", fontSize: 13.5, color: C.muted, marginTop: 2 }}>{o.text}</span>}</span>
-                            </label>
-                          ))}
-                          {t(f.key) === "custom" && <textarea rows={2} value={t(`${f.key}_custom`)} onChange={(ev) => setT(`${f.key}_custom`, ev.target.value)} style={{ ...inputStyle, resize: "vertical" }} placeholder="The exact words the owner will sign" />}
-                        </div>
-                      ) : f.kind === "longtext" ? (
-                        <textarea rows={2} value={t(f.key)} onChange={(ev) => setT(f.key, ev.target.value)} style={{ ...inputStyle, resize: "vertical" }} />
-                      ) : (
-                        <input type={f.kind === "date" ? "date" : f.kind === "email" ? "email" : "text"} inputMode={["money", "percent", "int"].includes(f.kind) ? "decimal" : undefined} value={t(f.key)} onChange={(ev) => setT(f.key, ev.target.value)} style={inputStyle} />
-                      )}
-                    </KitField>
+          <Section title={a ? "Change and send a new version" : "Owner and property"} sub={a ? "Sending again replaces the version the owner has. Their old link stops working, and anyone who signed the old one signs again." : "The only things that change from owner to owner."}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}>
+              {d.fields.filter((f) => d.ownerFields.includes(f.key)).map((f) => (
+                <KitField key={f.key} label={f.label}>
+                  <input type={f.kind === "date" ? "date" : f.kind === "email" ? "email" : "text"} value={t(f.key)} onChange={(ev) => setT(f.key, ev.target.value)} style={inputStyle} />
+                </KitField>
+              ))}
+            </div>
+            <div style={{ marginTop: 18, display: "grid", gap: 8 }}>
+              {props.map((p, i) => (
+                <div key={p.key} style={{ display: "grid", gridTemplateColumns: "minmax(0,3fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) auto", gap: 8 }}>
+                  <input value={p.address} placeholder="Property address" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, address: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
+                  <input value={p.unit ?? ""} placeholder="Unit" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, unit: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
+                  <input value={p.city} placeholder="City" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, city: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
+                  <select value={p.occupancy ?? "unknown"} onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, occupancy: ev.target.value } : x))); setDirty(true); }} style={inputStyle}><option value="unknown">Not sure</option><option value="occupied">Occupied</option><option value="vacant">Vacant</option></select>
+                  {props.length > 1 ? <Button size="sm" variant="ghost" onClick={() => { setProps((ps) => ps.filter((_, j) => j !== i)); setDirty(true); }}>Remove</Button> : <span />}
+                </div>
+              ))}
+              <div><Button size="sm" variant="ghost" onClick={() => { setProps((ps) => [...ps, { key: `p${ps.length + 1}`, address: "", unit: null, city: "London", type: null, occupancy: "unknown", status: "onboarding" }]); setDirty(true); }}>+ Add property</Button></div>
+            </div>
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.border}`, fontSize: 14, color: C.muted, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              <span>Signs: {signers.map((x) => `${x.name || "(no name)"}${x.kind === "manager" ? " for Prospera" : ""}`).join(" · ")}</span>
+              <button type="button" onClick={() => setShowSigners(!showSigners)} style={{ background: "none", border: "none", color: C.navy, fontWeight: 600, cursor: "pointer", padding: 0, fontSize: 14 }}>{showSigners ? "Done" : "Change who signs"}</button>
+            </div>
+            {showSigners && (
+              <div style={{ marginTop: 12 }}>
+                {signers.map((x, i) => (
+                  <div key={i} style={{ display: "grid", gridTemplateColumns: "110px minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,1.5fr) auto", gap: 8, marginBottom: 8, alignItems: "center" }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: C.muted }}>{x.kind === "manager" ? "For Prospera" : `Owner ${i + 1}`}</span>
+                    {(["name", "email", "role_label", "represents"] as const).map((k) => (
+                      <input key={k} value={x[k]} placeholder={{ name: "Full legal name", email: "Email", role_label: "Role", represents: "Signs for" }[k]} onChange={(ev) => { setSigners((ss) => ss.map((y, j) => (j === i ? { ...y, [k]: ev.target.value } : y))); setDirty(true); }} style={inputStyle} />
+                    ))}
+                    {x.kind === "owner" && signers.filter((y) => y.kind === "owner").length > 1 ? <Button size="sm" variant="ghost" onClick={() => { setSigners((ss) => ss.filter((_, j) => j !== i)); setDirty(true); }}>Remove</Button> : <span />}
                   </div>
                 ))}
+                <Button size="sm" variant="ghost" onClick={() => { setSigners((ss) => [...ss.filter((y) => y.kind === "owner"), { kind: "owner", name: "", email: "", role_label: "Owner", represents: e.owner_label }, ...ss.filter((y) => y.kind === "manager")]); setDirty(true); }}>+ Another owner who signs</Button>
               </div>
-            </Section>
-          ))}
-
-          <Section title="Properties" sub="These go into the agreement's property schedule.">
-            {props.map((p, i) => (
-              <div key={p.key} style={{ display: "grid", gridTemplateColumns: "minmax(0,3fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.3fr) auto", gap: 8, marginBottom: 8 }}>
-                <input value={p.address} placeholder="Address" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, address: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
-                <input value={p.unit ?? ""} placeholder="Unit" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, unit: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
-                <input value={p.city} placeholder="City" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, city: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
-                <input value={p.type ?? ""} placeholder="Type (house…)" onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, type: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
-                <select value={p.occupancy ?? "unknown"} onChange={(ev) => { setProps((ps) => ps.map((x, j) => (j === i ? { ...x, occupancy: ev.target.value } : x))); setDirty(true); }} style={inputStyle}><option value="unknown">Not sure</option><option value="occupied">Occupied</option><option value="vacant">Vacant</option></select>
-                <Button size="sm" variant="ghost" onClick={() => { setProps((ps) => ps.filter((_, j) => j !== i)); setDirty(true); }}>Remove</Button>
-              </div>
-            ))}
-            <Button size="sm" onClick={() => { setProps((ps) => [...ps, { key: `p${ps.length + 1}`, address: "", unit: null, city: "London", type: null, occupancy: "unknown", status: "onboarding" }]); setDirty(true); }}>+ Add property</Button>
+            )}
           </Section>
 
-          <Section title="Who signs" sub="Every owner who must sign, then one person for Prospera. A spouse or contact person isn't a signer unless they own it or are authorized.">
-            {signers.map((s, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "120px minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1.6fr) auto", gap: 8, marginBottom: 8, alignItems: "center" }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: C.muted }}>{s.kind === "manager" ? "For Prospera" : `Owner signer ${i + 1}`}</span>
-                {(["name", "email", "role_label", "represents"] as const).map((k) => (
-                  <input key={k} value={s[k]} placeholder={{ name: "Full legal name", email: "Email", role_label: "Role", represents: "Signs for" }[k]} onChange={(ev) => { setSigners((ss) => ss.map((x, j) => (j === i ? { ...x, [k]: ev.target.value } : x))); setDirty(true); }} style={inputStyle} />
+          <Section title="Terms" sub={d.standard.differs.length ? `Your standard terms, with ${d.standard.differs.length} change${d.standard.differs.length === 1 ? "" : "s"} for this owner: ${d.standard.differs.join(", ")}.` : "Your standard terms. Nothing changed for this owner."}
+            right={<div style={{ display: "flex", gap: 8 }}>
+              <Button size="sm" variant="ghost" href="/admin/management/standard">Edit standard terms</Button>
+              <Button size="sm" onClick={() => setShowTerms(!showTerms)}>{showTerms ? "Done" : "Change for this owner"}</Button>
+            </div>}>
+            {d.standard.missing.length > 0 && (
+              <div style={{ background: C.amberBg, color: C.amber, borderRadius: 10, padding: "12px 14px", fontSize: 14, marginBottom: 14 }}>
+                Your standard terms aren&apos;t finished yet: {d.standard.missing.join(", ")}. <Link href="/admin/management/standard" style={{ color: C.amber, fontWeight: 700 }}>Finish them once</Link> and every owner after this is filled in for you.
+              </div>
+            )}
+            {showTerms ? (
+              <TermsEditor fields={d.fields.filter((f) => !d.ownerFields.includes(f.key))} terms={terms} onChange={setT} highlight={d.standard.differs} />
+            ) : (
+              <dl style={{ margin: 0 }}>
+                {d.summary.filter((r) => r.label !== "Properties").map((r) => (
+                  <div key={r.label} style={{ display: "grid", gridTemplateColumns: "170px 1fr", gap: 12, padding: "9px 0", borderTop: `1px solid ${C.border}`, fontSize: 14.5 }}>
+                    <dt style={{ color: C.muted }}>{r.label}</dt><dd style={{ margin: 0 }}>{r.value}</dd>
+                  </div>
                 ))}
-                {s.kind === "owner" && signers.filter((x) => x.kind === "owner").length > 1 ? <Button size="sm" variant="ghost" onClick={() => { setSigners((ss) => ss.filter((_, j) => j !== i)); setDirty(true); }}>Remove</Button> : <span />}
-              </div>
-            ))}
-            <Button size="sm" onClick={() => { setSigners((ss) => [...ss.filter((x) => x.kind === "owner"), { kind: "owner", name: "", email: "", role_label: "Owner", represents: e.owner_label }, ...ss.filter((x) => x.kind === "manager")]); setDirty(true); }}>+ Add another owner who signs</Button>
+              </dl>
+            )}
           </Section>
 
-          <Section title={a ? "Send a new version" : "Check and send"} sub={a ? "Sending again replaces the version the owner has. Their old link stops working, and anyone who signed the old one signs again." : "The owner can't sign until every blank is filled and you've checked every term."}>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
-              <Button onClick={() => save()} disabled={busy || !dirty}>{dirty ? "Save changes" : "Saved"}</Button>
-              <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 15, color: C.text, cursor: dirty ? "not-allowed" : "pointer", opacity: dirty ? 0.5 : 1 }}>
-                <input type="checkbox" disabled={dirty} checked={e.terms._reviewed === "yes"} onChange={(ev) => save(ev.target.checked)} />
-                I checked every term, including the 10% fee and $200 repair limit
-              </label>
-            </div>
-            {d.problems.length > 0 && (
-              <ul style={{ margin: "0 0 14px", paddingLeft: 18, color: C.amber, fontSize: 14 }}>{d.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24, marginBottom: 16, position: "sticky", bottom: 12, boxShadow: "0 8px 30px -12px rgba(31,47,58,0.25)" }}>
+            {d.problems.length > 0 && !dirty && (
+              <div style={{ fontSize: 14, color: C.amber, marginBottom: 12 }}>Before it can go: {d.problems.join(" ")}</div>
             )}
             {problems && <ErrorNote>{problems.join(" ")}</ErrorNote>}
-            <Button variant="primary" onClick={issue} disabled={busy || d.problems.length > 0 || dirty}>{a ? `Send version ${(a.version ?? 0) + 1}` : "Send agreement to owner"}</Button>
-            <p style={{ fontSize: 13, color: C.muted, margin: "10px 0 0" }}>Template: Prospera management agreement draft 0.1 (Dec 26, 2026). Have an Ontario lawyer review it before live use.</p>
-          </Section>
+            <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+              <label style={{ display: "inline-flex", gap: 10, alignItems: "center", fontSize: 15, color: C.text, cursor: "pointer" }}>
+                <input type="checkbox" checked={checked} onChange={(ev) => setChecked(ev.target.checked)} style={{ width: 18, height: 18 }} />
+                I checked these terms
+              </label>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                {d.preview && <Button size="sm" variant="ghost" onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "See what they’ll read"}</Button>}
+                {dirty && <Button onClick={() => save()} disabled={busy}>Save</Button>}
+                <Button variant="primary" onClick={issue} disabled={busy || !checked || (!dirty && d.problems.length > 0)}>{busy ? "Sending…" : a ? `Send version ${(a.version ?? 0) + 1}` : "Send agreement"}</Button>
+              </div>
+            </div>
+          </div>
 
-          {d.preview && (
-            <Section title="What the owner will read" sub="Built from the fields above. The summary and the full text use the same values.">
-              <dl style={{ margin: "0 0 18px" }}>
-                {d.summary.map((r) => <div key={r.label} style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 12, padding: "8px 0", borderTop: `1px solid ${C.border}`, fontSize: 14 }}><dt style={{ color: C.muted }}>{r.label}</dt><dd style={{ margin: 0, whiteSpace: "pre-line" }}>{r.value}</dd></div>)}
-              </dl>
-              <article className="pm-md" dangerouslySetInnerHTML={{ __html: html }} style={{ maxHeight: 520, overflow: "auto", paddingRight: 8 }} />
+          {showPreview && d.preview && (
+            <Section title="What the owner will read" sub="The summary and the full text come from the same values.">
+              <article className="pm-md" dangerouslySetInnerHTML={{ __html: html }} style={{ maxHeight: 560, overflow: "auto", paddingRight: 8 }} />
             </Section>
           )}
+          <p style={{ fontSize: 13, color: C.muted, margin: "0 0 16px" }}>Template: Prospera management agreement draft 0.1 (Dec 26, 2026). Have an Ontario lawyer review it before live use.</p>
         </>
       )}
       {msg && <SuccessNote>{msg}</SuccessNote>}
