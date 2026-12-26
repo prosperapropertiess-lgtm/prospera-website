@@ -18,7 +18,11 @@ export function draftSigners(e: Engagement): SignerLine[] {
   return ((e as unknown as { draft_signers: SignerLine[] }).draft_signers ?? []);
 }
 
-export async function issueAgreement(e: Engagement, actor: string): Promise<{ ok: true; agreementId: string } | { ok: false; problems: string[] }> {
+/**
+ * Send an agreement. With managerSignsNow, pressing "Sign and send" is Prospera's own signature: it's
+ * recorded against this exact version before the owner is invited, so the owner's signature completes it.
+ */
+export async function issueAgreement(e: Engagement, actor: string, opts: { managerSignsNow?: boolean; ip?: string | null; ua?: string | null } = {}): Promise<{ ok: true; agreementId: string } | { ok: false; problems: string[] }> {
   const signers = draftSigners(e);
   const problems = issueProblems(e.terms, e.properties, signers, e.terms._reviewed === "yes");
   if (problems.length) return { ok: false, problems };
@@ -66,6 +70,19 @@ export async function issueAgreement(e: Engagement, actor: string): Promise<{ ok
   rows.push({ engagement_id: e.id, agreement_id: id, kind: "manager", sort: 0, name: manager.name.trim(), email: manager.email.trim().toLowerCase(), role_label: manager.role_label.trim(), represents: manager.represents.trim() });
   const { data: inserted, error: sErr } = await db().from("mgmt_signers").insert(rows).select("id, kind, email");
   if (sErr) return { ok: false, problems: [sErr.message] };
+
+  if (opts.managerSignsNow) {
+    const m = (inserted ?? []).find((s) => s.kind === "manager")!;
+    const now = new Date().toISOString();
+    const managerOf = terms.manager_legal_name ? `${terms.manager_legal_name}, doing business as Prospera Properties` : manager.represents;
+    await db().from("mgmt_signers").update({
+      status: "signed", signed_at: now, email_verified_at: now, typed_name: manager.name.trim(), role_confirmed: true, esign_consent: true,
+      statement_text: signingStatement(manager.name.trim(), manager.role_label.trim(), managerOf).replace("When I finish Slide to sign", "When I press Sign and send"),
+      statement_version: STATEMENT_VERSION, signing_method: "button", signed_digest: digest, signed_ip: opts.ip ?? null, signed_user_agent: opts.ua?.slice(0, 300) ?? null, idempotency_key: `issue:${id}`,
+    }).eq("id", m.id).eq("status", "pending");
+    await db().from("mgmt_agreements").update({ status: "partially_signed" }).eq("id", id).eq("status", "issued");
+    await logEvent(e.id, actor, "signed", { signer: manager.name, role: manager.role_label, kind: "manager", version, digest, method: "sign_and_send" });
+  }
 
   await setStage(e, "awaiting_signatures", actor, `Agreement version ${version} issued`, { waiting_on: "owner", next_action: "Owner reads and signs the agreement" });
   await logEvent(e.id, actor, "agreement_issued", { version, digest, signers: signers.map((s) => ({ name: s.name, kind: s.kind, role: s.role_label })) });

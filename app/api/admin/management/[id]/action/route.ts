@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const terms = { ...e.terms, _reviewed: "yes" };
       await db().from("mgmt_engagements").update({ terms }).eq("id", e.id);
       await logEvent(e.id, ACTOR, "terms_checked", {});
-      const r = await issueAgreement({ ...e, terms }, ACTOR);
+      const r = await issueAgreement({ ...e, terms }, ACTOR, { managerSignsNow: true, ip: clientIp(req), ua: req.headers.get("user-agent") });
       return r.ok ? NextResponse.json(r) : NextResponse.json({ error: "Not ready to send yet.", problems: r.problems }, { status: 400 });
     }
 

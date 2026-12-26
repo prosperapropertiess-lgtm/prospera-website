@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     const terms = { ...e.terms, _reviewed: "yes" };
     await db().from("mgmt_engagements").update({ terms }).eq("id", e.id);
     await logEvent(e.id, "staff:admin", "terms_checked", { via: "standard terms" });
-    const r = await issueAgreement({ ...e, terms }, "staff:admin");
+    const r = await issueAgreement({ ...e, terms }, "staff:admin", { managerSignsNow: true, ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, ua: req.headers.get("user-agent") });
     if (!r.ok) return NextResponse.json({ id: data.id, sent: false, problems: r.problems });
     return NextResponse.json({ id: data.id, sent: true });
   }

@@ -173,18 +173,20 @@ function Signed({ view, post, reload, justSigned, setJustSigned, openSheet, toke
       {a.status === "executed" && <AgreementCard view={view} token={token} />}
     </>
   );
+  const top = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  let screen: React.ReactNode;
   if (a.status !== "executed") {
-    if (view.me.signed) return <Waiting view={view} token={token} />;
-    return <Review view={view} post={post} reload={reload} onSigned={(executed) => { setJustSigned(executed); reload(); }} openSheet={openSheet} token={token} />;
-  }
-  if (justSigned) return <SignedNow view={view} token={token} onContinue={() => setJustSigned(false)} />;
-  return <Home view={view} post={post} reload={reload} token={token} />;
+    screen = view.me.signed ? <Waiting view={view} token={token} />
+      : <Review view={view} post={post} reload={reload} onSigned={(executed) => { setJustSigned(executed); top(); reload(); }} openSheet={openSheet} token={token} />;
+  } else if (justSigned) screen = <SignedNow view={view} token={token} onContinue={() => { setJustSigned(false); top(); }} />;
+  else screen = <Home view={view} post={post} reload={reload} token={token} />;
+  return <><Milestones view={view} />{screen}</>;
 }
 
 function Hero({ step, title, sub, eyebrow }: { step: number; title: string; sub?: React.ReactNode; eyebrow?: string }) {
   return (
     <div style={{ marginBottom: 30 }}>
-      <div className="pm-rise"><Eyebrow>{eyebrow ?? `Step ${step} of 7`}</Eyebrow></div>
+      {eyebrow !== "" && <div className="pm-rise"><Eyebrow>{eyebrow ?? `Step ${step} of 7`}</Eyebrow></div>}
       <h1 className="pm-rise-2" style={{ fontSize: "clamp(30px, 5vw, 40px)", lineHeight: 1.12, fontWeight: 700, color: T.navy, margin: "18px 0 14px" }}>{title}</h1>
       {sub && <p className="pm-rise-2" style={{ fontSize: 17, color: T.body, lineHeight: 1.6, margin: 0, maxWidth: 580 }}>{sub}</p>}
     </div>
@@ -230,7 +232,7 @@ function Review({ view, post, reload, onSigned, openSheet, token }: { view: View
 
   return (
     <div>
-      <Hero step={1} title="Hand us the day-to-day." sub={<>Hi {me.first}. Once this is signed, your tenants, rent, repairs and emergency calls come to us, not you. Read your terms below, save a copy, and sign when you’re ready.</>} />
+      <Hero step={1} eyebrow="" title="Hand us the day-to-day." sub={<>Hi {me.first}. Once this is signed, your tenants, rent, repairs and emergency calls come to us, not you. Read your terms below, save a copy, and sign when you’re ready.</>} />
 
       <div className="pm-rise-3" style={{ display: "grid", gap: 20 }}>
         <Bezel>
@@ -315,7 +317,7 @@ function Waiting({ view, token }: { view: View; token: string }) {
   const label = others.map((p) => (p.kind === "manager" ? "Prospera's signature" : p.name)).join(" and ");
   return (
     <div>
-      <Hero step={1} title="Your signature is saved" sub={<>We’re waiting for <strong>{label}</strong>. We’ll email you the moment it’s fully signed. Then you can add your property files.</>} />
+      <Hero step={1} eyebrow="" title="Your signature is saved" sub={<>We’re waiting for <strong>{label}</strong>. We’ll email you the moment it’s fully signed. Then you can add your property files.</>} />
       <div className="pm-rise-3" style={{ display: "grid", gap: 20 }}>
         <Bezel>
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
@@ -345,7 +347,7 @@ function SignedNow({ view, token, onContinue }: { view: View; token: string; onC
   const ready = view.agreement?.pdf_status === "ready";
   return (
     <div>
-      <Hero step={2} eyebrow="Signed" title="Your agreement is signed." sub={ready ? "Your copy is ready. Next, add your property files. You can add more later." : "We are preparing your copy. Next, add your property files. You can add more later."} />
+      <Hero step={2} eyebrow="" title="You’re signed." sub={ready ? "Your copy is ready. Next, add your property files. You can add more later." : "We are preparing your copy. Next, add your property files. You can add more later."} />
       <div className="pm-rise-3">
         <Bezel>
           <div style={{ display: "grid", gap: 20, justifyItems: "start" }}>
@@ -374,32 +376,109 @@ function statusLine(v: View): string {
   return "";
 }
 
+type Card = "files" | "questions" | "secure" | "done";
+
+function firstCard(v: View): Card {
+  const neededOpen = v.requests.some((r) => r.status === "open" && !r.secure && (r.priority === "needed_for_handover" || r.priority === "needed_for_signing"));
+  if (!v.uploads.length && !v.engagement.no_files_yet && v.engagement.stage !== "active") return "files";
+  if (neededOpen) return "questions";
+  if (!v.secure.some((x) => x.kind === "payout")) return "secure";
+  return "done";
+}
+
 function Home({ view, post, reload, token }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; token: string }) {
   const e = view.engagement;
-  const open = view.requests.filter((r) => r.status === "open" && !r.secure);
-  const needed = open.filter((r) => r.priority === "needed_for_handover" || r.priority === "needed_for_signing");
-  const [showRecord, setShowRecord] = useState(false);
+  const cards: { key: Card; label: string }[] = [
+    ...(e.stage !== "active" ? [{ key: "files" as Card, label: "Your files" }] : []),
+    { key: "questions", label: "A few questions" },
+    { key: "secure", label: "Secure details" },
+    { key: "done", label: "All set" },
+  ];
+  const [card, setCard] = useState<Card>(() => firstCard(view));
+  const i = Math.max(0, cards.findIndex((c) => c.key === card));
+  const go = (k: Card) => { setCard(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const next = () => go(cards[Math.min(cards.length - 1, i + 1)].key);
+  const back = () => go(cards[Math.max(0, i - 1)].key);
+  const openQ = view.requests.filter((r) => r.status === "open" && !r.secure).length;
+  const payout = view.secure.some((x) => x.kind === "payout");
 
+  // While files are being read, refresh quietly so their status updates.
   useEffect(() => {
-    if (!["processing"].includes(e.stage) && !view.uploads.some((u) => ["waiting", "reading"].includes(u.read_status))) return;
+    if (!view.uploads.some((u) => ["waiting", "reading"].includes(u.read_status))) return;
     const t = setInterval(() => reload(), 8000);
     return () => clearInterval(t);
-  }, [e.stage, view.uploads, reload]);
+  }, [view.uploads, reload]);
 
-  const step = e.steps.find((s) => s.state === "current");
+  const done: Record<Card, boolean> = { files: view.uploads.length > 0 || e.no_files_yet, questions: openQ === 0, secure: payout, done: false };
+
   return (
     <div>
-      <Hero step={e.step} eyebrow={e.stage === "active" ? "Management started" : `Step ${e.step} of 7 · ${step?.title ?? ""}`} title={`Hi ${view.me.first}.`}
-        sub={<>{statusLine(view)}{e.next_update && e.waiting_on === "us" ? ` We'll update you by ${e.next_update}.` : ""}</>} />
-
-      <div className="pm-rise-3" style={{ display: "grid", gap: 20 }}>
-        <Steps view={view} />
-        {!e.cancelled && e.stage !== "active" && <UploadArea view={view} post={post} reload={reload} />}
-        {(needed.length > 0 || view.requests.length > 0) && <Checklist view={view} post={post} reload={reload} />}
-        <SecureForms view={view} post={post} reload={reload} />
-        {view.uploads.length > 0 && <FilesList uploads={view.uploads} />}
-        <AgreementCard view={view} token={token} expanded={showRecord} onToggle={() => setShowRecord(!showRecord)} />
+      <div style={{ marginBottom: 22 }}>
+        <h1 className="pm-rise" style={{ fontSize: "clamp(28px, 5vw, 36px)", lineHeight: 1.15, fontWeight: 700, color: T.navy, margin: "0 0 10px" }}>Hi {view.me.first}.</h1>
+        <p className="pm-rise-2" style={{ fontSize: 16.5, color: T.body, lineHeight: 1.6, margin: 0 }}>{statusLine(view)}{e.next_update && e.waiting_on === "us" ? ` We’ll update you by ${e.next_update}.` : ""}</p>
       </div>
+
+      {/* Card switcher: always shows where you are and lets you jump back */}
+      <nav aria-label="Your setup" className="pm-noprint" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 16, scrollbarWidth: "none" }}>
+        {cards.map((c, n) => {
+          const on = c.key === card;
+          return (
+            <button key={c.key} type="button" onClick={() => go(c.key)} aria-current={on ? "step" : undefined} className="pm-press pm-focus"
+              style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 14px 0 8px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 600, background: on ? T.navy : "#fff", color: on ? T.cream : T.navy, boxShadow: on ? "none" : `inset 0 0 0 1px ${T.line}` }}>
+              <span className="pm-num" style={{ width: 24, height: 24, borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, background: on ? "rgba(250,248,245,0.16)" : done[c.key] ? T.navy : "#F1EEE9", color: on ? T.cream : done[c.key] ? T.cream : T.muted }}>
+                {done[c.key] && !on ? <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg> : n + 1}
+              </span>
+              {c.label}{c.key === "questions" && openQ > 0 ? ` (${openQ})` : ""}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div key={card} className="pm-rise">
+        {card === "files" && <UploadArea view={view} post={post} reload={reload} onDone={next} />}
+        {card === "questions" && (view.requests.length ? <Checklist view={view} post={post} reload={reload} /> : <Bezel><H2 sub="Once we’ve read your files, any questions show up here.">No questions yet</H2></Bezel>)}
+        {card === "secure" && <SecureForms view={view} post={post} reload={reload} />}
+        {card === "done" && (
+          <div style={{ display: "grid", gap: 20 }}>
+            <Steps view={view} />
+            {view.uploads.length > 0 && <FilesList uploads={view.uploads} />}
+            <AgreementCard view={view} token={token} />
+          </div>
+        )}
+      </div>
+
+      {card !== "files" && (
+        <div className="pm-noprint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, marginTop: 20 }}>
+          {i > 0 ? <Quiet onClick={back}>← Back</Quiet> : <span />}
+          {card !== "done" && <Primary onClick={next}>{card === "questions" && openQ > 0 ? "Skip for now" : "Next"}</Primary>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Milestones across the top, on every screen after the code: where they are out of 7. */
+function Milestones({ view }: { view: View }) {
+  const steps = view.engagement.steps;
+  const cur = steps.find((s) => s.state === "current") ?? steps[steps.length - 1];
+  const doneCount = steps.filter((s) => s.state === "done").length;
+  const pct = view.engagement.stage === "active" ? 100 : ((doneCount + 0.5) / steps.length) * 100;
+  return (
+    <div className="pm-noprint pm-rise" style={{ marginBottom: 30 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 10 }}>
+        <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted }}>Step {cur.n} of {steps.length}</span>
+        <span style={{ fontSize: 15, fontWeight: 600, color: T.navy }}>{view.engagement.stage === "active" ? "Management started" : cur.title}</span>
+      </div>
+      <div style={{ position: "relative", height: 8, borderRadius: 999, background: "rgba(31,47,58,0.08)" }}>
+        <div style={{ position: "absolute", inset: 0, borderRadius: 999, background: T.navy, transformOrigin: "left", transform: `scaleX(${pct / 100})`, transition: `transform 600ms ${T.ease}` }} />
+        {steps.map((s, n) => (
+          <span key={s.n} aria-hidden style={{ position: "absolute", top: "50%", left: `${(n / (steps.length - 1)) * 100}%`, width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 999, background: s.state === "next" ? "#fff" : T.navy, boxShadow: s.state === "current" ? `0 0 0 3px #fff, 0 0 0 5px ${T.burgundy}` : `0 0 0 3px ${T.bg}`, transition: `background-color 300ms ${T.ease}` }} />
+        ))}
+      </div>
+      <ol className="pm-ms-labels" style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gridTemplateColumns: `repeat(${steps.length}, 1fr)`, gap: 4 }}>
+        {steps.map((s) => <li key={s.n} style={{ fontSize: 12, lineHeight: 1.3, textAlign: "center", color: s.state === "current" ? T.navy : s.state === "done" ? T.body : T.faint, fontWeight: s.state === "current" ? 600 : 400 }}>{s.title}</li>)}
+      </ol>
+      <style>{"@media (max-width: 640px) { .pm-ms-labels { display: none !important; } }"}</style>
     </div>
   );
 }
@@ -462,7 +541,7 @@ function putFile(job: Job, onPct: (n: number) => void): Promise<void> {
   });
 }
 
-function UploadArea({ view, post, reload }: { view: View; post: Post; reload: () => Promise<View | Gate | null> }) {
+function UploadArea({ view, post, reload, onDone }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; onDone: () => void }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [over, setOver] = useState(false);
   const [batch, setBatch] = useState<string | null>(view.openBatch);
@@ -492,14 +571,21 @@ function UploadArea({ view, post, reload }: { view: View; post: Post; reload: ()
     const files = Array.from(list);
     if (!files.length) return;
     setErr(null); setClosed(false);
+    // Show the files straight away; the server hands out upload slots a moment later.
+    const stamp = Date.now();
+    const placeholders: Job[] = files.map((file, i) => ({ key: `${stamp}-${i}`, file, name: file.name, pct: 0, state: "queued" }));
+    setJobs((js) => [...placeholders, ...js]);
     const r = await post({ action: "upload_start", batchId: batchRef.current, files: files.map((f) => ({ name: f.name, size: f.size, type: f.type })) });
-    if (!r.ok) { setErr(String(r.error ?? "Couldn't start the upload.")); return; }
+    if (!r.ok) {
+      setJobs((js) => js.map((j) => (j.key.startsWith(`${stamp}-`) ? { ...j, state: "failed", error: String(r.error ?? "Couldn't start the upload.") } : j)));
+      return;
+    }
     setBatch(String(r.batchId));
     batchRef.current = String(r.batchId);
     const made: Job[] = (r.files as { docId: string; name: string; path?: string; token?: string; error?: string }[]).map((f, i) => ({
-      key: `${Date.now()}-${i}`, file: files[i], name: f.name, docId: f.docId || undefined, path: f.path, token: f.token, pct: 0, state: f.error ? "failed" : "queued", error: f.error,
+      key: `${stamp}-${i}`, file: files[i], name: f.name, docId: f.docId || undefined, path: f.path, token: f.token, pct: 0, state: f.error ? "failed" : "queued", error: f.error,
     }));
-    setJobs((js) => [...made, ...js]);
+    setJobs((js) => js.map((j) => made.find((m) => m.key === j.key) ?? j));
     // Three at a time keeps phones responsive.
     const queue = made.filter((j) => j.state === "queued");
     const workers = Array.from({ length: Math.min(3, queue.length) }, async () => { for (let j = queue.shift(); j; j = queue.shift()) await run(j); });
@@ -507,11 +593,12 @@ function UploadArea({ view, post, reload }: { view: View; post: Post; reload: ()
     reload();
   };
 
-  const finish = async () => {
-    if (!batch) return;
-    await post({ action: "close_batch", batchId: batch });
-    setClosed(true); setBatch(null); setJobs([]);
-    setTimeout(() => reload(), 1500);
+  // Move on right away; closing the batch (and the receipt email) happens in the background.
+  const finish = () => {
+    const b = batch;
+    setClosed(true); setBatch(null); batchRef.current = null; setJobs([]);
+    onDone();
+    if (b) post({ action: "close_batch", batchId: b }).then(() => setTimeout(() => reload(), 1200));
   };
 
   // If they leave with an open batch, close it so they still get one receipt.
@@ -545,7 +632,7 @@ function UploadArea({ view, post, reload }: { view: View; post: Post; reload: ()
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
         <p style={{ margin: "16px 0 0", fontSize: 13.5, color: T.muted }}>Up to 50 MB per file and 100 files at a time. PDF, photos, Word, Excel, CSV and ZIP work best.</p>
       </div>
-      <p style={{ fontSize: 14.5, color: T.muted, margin: "14px 0 0", lineHeight: 1.55 }}>Please don’t upload passwords, SINs or unrelated personal records. Bank details and door codes go in the secure form below.</p>
+      <p style={{ fontSize: 14.5, color: T.muted, margin: "14px 0 0", lineHeight: 1.55 }}>Please don’t upload passwords, SINs or unrelated personal records. Bank details and door codes go in the secure details step.</p>
 
       {err && <div style={{ marginTop: 14 }}><Note tone="error">{err}</Note></div>}
       {stale.length > 0 && !jobs.length && <div style={{ marginTop: 14 }}><Note>{stale.length} {stale.length === 1 ? "file" : "files"} didn’t finish last time. Please add {stale.length === 1 ? "it" : "them"} again.</Note></div>}
@@ -570,11 +657,11 @@ function UploadArea({ view, post, reload }: { view: View; post: Post; reload: ()
         </ul>
       )}
 
-      <div style={{ marginTop: 20, display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-        {(doneCount > 0 || (batch && view.openBatch)) && <Primary onClick={finish} disabled={busy}>{busy ? "Uploading…" : "That's all for now"}</Primary>}
-        {!view.uploads.length && !jobs.length && !view.engagement.no_files_yet && (
-          <Quiet onClick={async () => { await post({ action: "no_files" }); reload(); }}>I don’t have any files yet</Quiet>
-        )}
+      <div style={{ marginTop: 22, display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+        {!view.uploads.length && !jobs.length && !view.engagement.no_files_yet
+          ? <Quiet onClick={() => { onDone(); post({ action: "no_files" }).then(() => reload()); }}>I don’t have any files yet</Quiet>
+          : <span style={{ fontSize: 14, color: T.muted }}>{view.uploads.filter((u) => !u.parent_id && u.upload_status === "received").length + doneCount ? `${view.uploads.filter((u) => !u.parent_id && u.upload_status === "received").length + doneCount} saved so far` : ""}</span>}
+        <Primary onClick={doneCount > 0 || batch ? finish : onDone} disabled={busy}>{busy ? "Uploading…" : doneCount > 0 ? "Done, next" : view.uploads.length ? "Next" : "Skip for now"}</Primary>
       </div>
       {closed && <div style={{ marginTop: 14 }}><Note>Got them. We’ll email you a receipt and start reading.</Note></div>}
     </Bezel>

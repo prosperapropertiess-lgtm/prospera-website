@@ -201,6 +201,7 @@ function BeforeSigning({ d, act, reload, goto }: { d: Detail; act: Act; reload: 
   const a = d.agreement;
   const owner = d.signers.find((s) => s.kind === "owner");
   const ownerSigned = d.signers.filter((s) => s.kind === "owner").every((s) => s.status === "signed") && !!owner;
+  const managerPending = d.signers.some((s) => s.kind === "manager" && s.status !== "signed");
   const [msg, setMsg] = useState<string | null>(null);
   const step = (n: number, title: string, sub: string, state: "done" | "now" | "next") => (
     <div style={{ display: "grid", gridTemplateColumns: "36px 1fr", gap: 14, padding: "14px 0", borderTop: n > 1 ? `1px solid ${C.border}` : undefined }}>
@@ -209,16 +210,16 @@ function BeforeSigning({ d, act, reload, goto }: { d: Detail; act: Act; reload: 
     </div>
   );
   return (
-    <Section title={!a ? "Not sent yet" : ownerSigned ? "They signed. Your turn." : "Sent. Waiting for them to sign."} sub={owner ? `${owner.name} · ${owner.email}${e.owner_phone ? ` · ${e.owner_phone}` : ""}` : e.owner_email}
+    <Section title={!a ? "Not sent yet" : ownerSigned && managerPending ? "They signed. Your turn." : "Sent. Waiting for them to sign."} sub={owner ? `${owner.name} · ${owner.email}${e.owner_phone ? ` · ${e.owner_phone}` : ""}` : e.owner_email}
       right={a ? <div style={{ display: "flex", gap: 8 }}>
         <Button size="sm" href={`/api/admin/management/${e.id}/file?agreement=${a.id}`} target="_blank">View agreement</Button>
         {!ownerSigned && <Button size="sm" onClick={async () => { const r = await act("resend_invite"); setMsg(r.ok ? "Sent again." : r.error ?? "Didn't send."); reload(); }}>Send again</Button>}
       </div> : undefined}>
-      {step(1, "Agreement sent", a ? `Sent ${fmt(a.issued_at)}.` : "Fix the details on the Agreement tab, then send.", a ? "done" : "now")}
+      {step(1, "You signed and sent it", a ? `Sent ${fmt(a.issued_at)}.` : "Fix the details on the Agreement tab, then sign and send.", a ? "done" : "now")}
       {step(2, "Owner signs", ownerSigned ? `Signed ${fmt(owner?.signed_at)}.` : owner?.email_verified_at ? `Opened it ${fmt(owner.email_verified_at)}. Not signed yet.` : "They haven't opened it yet. We remind them after 2 and 5 business days.", ownerSigned ? "done" : a ? "now" : "next")}
-      {step(3, "You sign", ownerSigned ? "Open the Agreement tab and slide to sign. That starts their onboarding." : "You'll get an email when it's your turn.", ownerSigned ? "now" : "next")}
-      {step(4, "Onboarding starts", "They add their files, we read them and ask only for what's missing.", "next")}
-      {(ownerSigned || !a) && <div style={{ marginTop: 10 }}><Button variant="primary" onClick={() => goto("agreement")}>{ownerSigned ? "Sign now" : "Open the agreement"}</Button></div>}
+      {step(3, "Onboarding starts", "The moment they sign. They add their files, we read them and ask only for what's missing.", "next")}
+      {managerPending && ownerSigned && <div style={{ marginTop: 10 }}><Button variant="primary" onClick={() => goto("agreement")}>Sign now</Button><span style={{ fontSize: 13, color: C.muted, marginLeft: 10 }}>This one was sent before Sign and send existed.</span></div>}
+      {!a && <div style={{ marginTop: 10 }}><Button variant="primary" onClick={() => goto("agreement")}>Open the agreement</Button></div>}
       {msg && <p style={{ fontSize: 14, color: C.green, margin: "10px 0 0" }}>{msg}</p>}
     </Section>
   );

@@ -162,12 +162,12 @@ export default function AgreementTab({ d, act, reload }: { d: Detail; act: Act; 
             <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
               <label style={{ display: "inline-flex", gap: 10, alignItems: "center", fontSize: 15, color: C.text, cursor: "pointer" }}>
                 <input type="checkbox" checked={checked} onChange={(ev) => setChecked(ev.target.checked)} style={{ width: 18, height: 18 }} />
-                I checked these terms
+                I checked these terms. Sending signs it for Prospera as {signers.find((x) => x.kind === "manager")?.name || "you"}.
               </label>
               <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 {d.preview && <Button size="sm" variant="ghost" onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "See what they’ll read"}</Button>}
                 {dirty && <Button onClick={() => save()} disabled={busy}>Save</Button>}
-                <Button variant="primary" onClick={issue} disabled={busy || !checked || (!dirty && d.problems.length > 0)}>{busy ? "Sending…" : a ? `Send version ${(a.version ?? 0) + 1}` : "Send agreement"}</Button>
+                <Button variant="primary" onClick={issue} disabled={busy || !checked || (!dirty && d.problems.length > 0)}>{busy ? "Sending…" : a ? `Sign and send version ${(a.version ?? 0) + 1}` : "Sign and send"}</Button>
               </div>
             </div>
           </div>

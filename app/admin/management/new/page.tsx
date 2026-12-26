@@ -80,8 +80,8 @@ export default function SendAgreement() {
 
           {err && <ErrorNote>{err}</ErrorNote>}
           <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-            <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Send agreement"}</Button>
-            <span style={{ fontSize: 13.5, color: C.muted }}>Uses your <Link href="/admin/management/standard" style={{ color: C.navy, fontWeight: 600 }}>standard terms</Link>: 10% fee, $200 repair limit, 3-month first term.</span>
+            <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Sign and send"}</Button>
+            <span style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.5 }}>This signs it for Prospera as Ebin Jaison, using your <Link href="/admin/management/standard" style={{ color: C.navy, fontWeight: 600 }}>standard terms</Link> (10% fee, $200 repair limit, 3-month first term). The owner signs next, and onboarding starts.</span>
           </div>
         </form>
       </Card>
