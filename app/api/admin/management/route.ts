@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { db, logEvent, type Engagement } from "@/lib/management/core";
+import { db, loadEngagement, logEvent, type Engagement } from "@/lib/management/core";
+import { issueAgreement } from "@/lib/management/signing";
 import { getStandardTerms } from "@/lib/management/standard";
 import { type SignerLine } from "@/lib/management/terms";
 
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
     owner_email: ownerEmail,
     owner_first_name: String(b.ownerFirstName ?? "").trim() || signerName.split(" ")[0] || null,
     owner_type: ownerType,
+    owner_phone: String(b.ownerPhone ?? "").trim() || null,
     landlord_id: typeof b.landlordId === "string" && b.landlordId ? b.landlordId : null,
     discovery_call_id: typeof b.discoveryCallId === "string" && b.discoveryCallId ? b.discoveryCallId : null,
     has_current_manager: b.hasCurrentManager === true ? true : b.hasCurrentManager === false ? false : null,
@@ -90,6 +92,17 @@ export async function POST(req: NextRequest) {
   }).select("id").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   await logEvent(data.id, "staff:admin", "engagement_created", { owner: ownerLabel, properties: props.length });
+
+  // The fast path: create and send in one go, using the standard terms (checked once on the Standard terms page).
+  if (b.send === true) {
+    const e = (await loadEngagement(data.id))!;
+    const terms = { ...e.terms, _reviewed: "yes" };
+    await db().from("mgmt_engagements").update({ terms }).eq("id", e.id);
+    await logEvent(e.id, "staff:admin", "terms_checked", { via: "standard terms" });
+    const r = await issueAgreement({ ...e, terms }, "staff:admin");
+    if (!r.ok) return NextResponse.json({ id: data.id, sent: false, problems: r.problems });
+    return NextResponse.json({ id: data.id, sent: true });
+  }
   return NextResponse.json({ id: data.id });
 }
 

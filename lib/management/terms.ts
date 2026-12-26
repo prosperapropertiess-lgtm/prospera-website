@@ -103,6 +103,8 @@ const money = (v: string) => {
 export function termText(t: Terms, key: string): string | null {
   const f = FIELD_BY_KEY[key];
   const raw = (t[key] ?? "").trim();
+  // No start date yet is normal: the real date is agreed in writing after signing (section 1).
+  if (key === "planned_management_start_date" && !raw) return "To be agreed with you in writing after signing";
   if (!f || !raw) return null;
   switch (f.kind) {
     case "money": return Number.isFinite(Number(raw)) && Number(raw) >= 0 ? money(raw) : null;
@@ -159,7 +161,7 @@ export function summaryRows(t: Terms, props: PropertyLine[]): { label: string; v
   const pay = termText(t, "monthly_payout_day");
   if (pay) rows.push({ label: "Your payout", value: `By day ${pay} of each month, for rent that has cleared` });
   const start = termText(t, "planned_management_start_date");
-  if (start) rows.push({ label: "Planned start", value: `${start}. We agree on the real start date with you in writing.` });
+  if (start) rows.push({ label: "Planned start", value: t.planned_management_start_date ? `${start}. We agree on the real start date with you in writing.` : "We agree on the start date with you in writing after you sign." });
   const months = termText(t, "initial_term_months"), notice = termText(t, "termination_notice_days");
   if (months && notice) rows.push({ label: "How long", value: `First term is ${months} months, then month to month. Either side can end it with ${notice} days' written notice.` });
   if (t.early_exit_rule === "A") rows.push({ label: "Leaving early", value: "You can leave during the first term with the same notice." });

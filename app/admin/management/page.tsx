@@ -44,7 +44,7 @@ function List() {
 
   return (
     <Page width={1100}>
-      <PageHeader title="Management onboarding" subtitle="Owners moving onto ongoing management. Separate from tenant placement." actions={<div style={{ display: "flex", gap: 10 }}><Button href="/admin/management/standard">Standard terms</Button><Button variant="primary" href="/admin/management/new">+ New management client</Button></div>} />
+      <PageHeader title="Management onboarding" subtitle="Owners moving onto ongoing management. Separate from tenant placement." actions={<div style={{ display: "flex", gap: 10 }}><Button href="/admin/management/standard">Standard terms</Button><Button variant="primary" href="/admin/management/new">Send an agreement</Button></div>} />
 
       {driveMsg && (
         <div style={{ background: driveMsg === "connected" ? C.greenBg : C.redBg, color: driveMsg === "connected" ? C.green : C.red, borderRadius: 12, padding: "12px 16px", marginBottom: 16, fontSize: 15 }}>

@@ -1,102 +1,87 @@
 "use client";
 
-// Start a management engagement. Only what's needed to name the right parties and properties;
-// terms come next on the engagement page, and the owner's full intake comes after they sign.
+// Send a management agreement: who, how to reach them, which property. Press Send.
+// Your standard terms fill in the rest. Onboarding starts when the owner signs.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button, C, Card, ErrorNote, Field, Page, PageHeader, inputStyle } from "@/components/admin/kit";
 
-type P = { address: string; unit: string; city: string; type: string; occupancy: string };
-const blank = (): P => ({ address: "", unit: "", city: "London", type: "", occupancy: "" });
-const h2 = { fontSize: 13, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" as const, color: C.muted, margin: "0 0 12px" };
-
-export default function NewManagement() {
+export default function SendAgreement() {
   const router = useRouter();
-  const [ownerType, setOwnerType] = useState<"individual" | "co_owners" | "company">("individual");
-  const [f, setF] = useState({ ownerLabel: "", signerName: "", signerRole: "", ownerEmail: "", ownerFirstName: "", manager: "", ownerMailingAddress: "", plannedStart: "" });
-  const [props, setProps] = useState<P[]>([blank()]);
+  const [f, setF] = useState({ ownerLabel: "", ownerEmail: "", ownerPhone: "", ownerMailingAddress: "", address: "", unit: "", city: "London", occupancy: "", company: false, signerName: "", signerRole: "" });
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const setP = (i: number, k: keyof P) => (e: { target: { value: string } }) => setProps((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: e.target.value } : p)));
 
-  async function create(e: React.FormEvent) {
+  async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (!f.ownerLabel.trim() || !f.ownerEmail.trim() || !f.ownerMailingAddress.trim() || !f.address.trim()) { setErr("Fill in the name, email, mailing address and property."); return; }
     setBusy(true); setErr(null);
-    const r = await fetch("/api/admin/management", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, ownerType, properties: props, hasCurrentManager: f.manager === "yes" ? true : f.manager === "no" ? false : null }) });
+    const r = await fetch("/api/admin/management", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        send: true,
+        ownerLabel: f.ownerLabel, ownerEmail: f.ownerEmail, ownerPhone: f.ownerPhone, ownerMailingAddress: f.ownerMailingAddress,
+        ownerType: f.company ? "company" : "individual", signerName: f.company ? f.signerName : "", signerRole: f.company ? f.signerRole : "",
+        properties: [{ address: f.address, unit: f.unit, city: f.city, occupancy: f.occupancy }],
+      }),
+    });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { setErr(d.error ?? "That didn't work."); setBusy(false); return; }
-    router.push(`/admin/management/${d.id}?tab=agreement`);
+    setBusy(false);
+    if (!r.ok) { setErr(d.error ?? "That didn't work."); return; }
+    if (!d.sent) { router.push(`/admin/management/${d.id}?tab=agreement`); return; }
+    router.push(`/admin/management/${d.id}?sent=1`);
   }
 
-  const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 };
-  const toggle = <T extends string>(value: T, cur: T, onClick: () => void, label: string) => (
-    <button key={value} type="button" onClick={onClick} style={{ ...inputStyle, width: "auto", cursor: "pointer", fontWeight: 600, background: cur === value ? C.navy : C.surface, color: cur === value ? "#FAF8F5" : C.text }}>{label}</button>
-  );
+  const two = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 };
 
   return (
-    <Page width={900}>
-      <PageHeader title="New management client" subtitle="Just the owner and the property. Your standard terms fill in the rest." />
-      <Card>
-        <form onSubmit={create} style={{ display: "grid", gap: 28 }}>
+    <Page width={760}>
+      <PageHeader title="Send a management agreement" subtitle="The owner gets an email to read and sign it. Onboarding starts when they do." />
+      <Card padding={28}>
+        <form onSubmit={send} style={{ display: "grid", gap: 18 }}>
+          <Field label={f.company ? "Company's full legal name" : "Owner's full legal name"}><input value={f.ownerLabel} onChange={set("ownerLabel")} style={inputStyle} autoFocus autoComplete="off" /></Field>
+          <div style={two}>
+            <Field label="Email"><input type="email" value={f.ownerEmail} onChange={set("ownerEmail")} style={inputStyle} autoComplete="off" /></Field>
+            <Field label="Phone"><input type="tel" value={f.ownerPhone} onChange={set("ownerPhone")} style={inputStyle} autoComplete="off" /></Field>
+          </div>
+          <Field label="Mailing address"><input value={f.ownerMailingAddress} onChange={set("ownerMailingAddress")} placeholder="Where they get their mail" style={inputStyle} autoComplete="off" /></Field>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,3fr) minmax(0,1fr) minmax(0,1.4fr)", gap: 12 }}>
+            <Field label="Property"><input value={f.address} onChange={set("address")} placeholder="27 Horton Street" style={inputStyle} autoComplete="off" /></Field>
+            <Field label="Unit"><input value={f.unit} onChange={set("unit")} placeholder="Optional" style={inputStyle} /></Field>
+            <Field label="City"><select value={f.city} onChange={set("city")} style={inputStyle}>{["London", "St. Thomas", "Strathroy", "Sarnia"].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          </div>
+
           <div>
-            <p style={h2}>1. Who owns it</p>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-              {toggle("individual", ownerType, () => setOwnerType("individual"), "One person")}
-              {toggle("co_owners", ownerType, () => setOwnerType("co_owners"), "Two or more owners")}
-              {toggle("company", ownerType, () => setOwnerType("company"), "A company")}
-            </div>
-            <div style={grid}>
-              <Field label={ownerType === "company" ? "Company's full legal name" : ownerType === "co_owners" ? "All owners' legal names" : "Owner's full legal name"} hint={ownerType === "co_owners" ? "As on title, e.g. \"Tina Grozelle and Sam Grozelle\". Add the second signer on the next screen." : undefined}>
-                <input value={f.ownerLabel} onChange={set("ownerLabel")} style={inputStyle} autoFocus />
-              </Field>
-              {ownerType !== "individual" && (
-                <Field label="Person who signs first" hint={ownerType === "company" ? "A contact person isn't automatically allowed to sign." : undefined}>
-                  <input value={f.signerName} onChange={set("signerName")} style={inputStyle} />
+            <button type="button" onClick={() => setMore(!more)} style={{ background: "none", border: "none", padding: 0, color: C.navy, fontWeight: 600, cursor: "pointer", fontSize: 14 }}>{more ? "− Fewer options" : "+ Owned by a company, or someone lives there?"}</button>
+            {more && (
+              <div style={{ display: "grid", gap: 14, marginTop: 14 }}>
+                <label style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 15 }}>
+                  <input type="checkbox" checked={f.company} onChange={(e) => setF((x) => ({ ...x, company: e.target.checked }))} /> A company owns it
+                </label>
+                {f.company && (
+                  <div style={two}>
+                    <Field label="Person who signs"><input value={f.signerName} onChange={set("signerName")} style={inputStyle} /></Field>
+                    <Field label="Their role"><input value={f.signerRole} onChange={set("signerRole")} placeholder="Director" style={inputStyle} /></Field>
+                  </div>
+                )}
+                <Field label="Does someone live there now?">
+                  <select value={f.occupancy} onChange={set("occupancy")} style={inputStyle}><option value="">Not sure (we&apos;ll ask them)</option><option value="occupied">Yes</option><option value="vacant">No, it&apos;s empty</option></select>
                 </Field>
-              )}
-              {ownerType === "company" && <Field label="Their role"><input value={f.signerRole} onChange={set("signerRole")} placeholder="Director" style={inputStyle} /></Field>}
-              <Field label="Signer's email" hint="The agreement and the sign-in code go here."><input type="email" value={f.ownerEmail} onChange={set("ownerEmail")} style={inputStyle} /></Field>
-              <Field label="First name for emails"><input value={f.ownerFirstName} onChange={set("ownerFirstName")} style={inputStyle} /></Field>
-              <Field label="Owner’s mailing address" hint="Where written notices go. Often not the rental."><input value={f.ownerMailingAddress} onChange={set("ownerMailingAddress")} style={inputStyle} /></Field>
-              <Field label="Planned start date" hint="Rough is fine. The real date is agreed later in writing."><input type="date" value={f.plannedStart} onChange={set("plannedStart")} style={inputStyle} /></Field>
-            </div>
-          </div>
-
-          <div>
-            <p style={h2}>2. Properties</p>
-            <div style={{ display: "grid", gap: 14 }}>
-              {props.map((p, i) => (
-                <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(0,3fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.4fr) auto", gap: 10, alignItems: "end" }}>
-                  <Field label={i === 0 ? "Address" : ""}><input value={p.address} onChange={setP(i, "address")} placeholder="27 Horton Street" style={inputStyle} /></Field>
-                  <Field label={i === 0 ? "Unit" : ""}><input value={p.unit} onChange={setP(i, "unit")} placeholder="Optional" style={inputStyle} /></Field>
-                  <Field label={i === 0 ? "City" : ""}><select value={p.city} onChange={setP(i, "city")} style={inputStyle}>{["London", "St. Thomas", "Strathroy", "Sarnia"].map((c) => <option key={c}>{c}</option>)}</select></Field>
-                  <Field label={i === 0 ? "Someone lives there?" : ""}>
-                    <select value={p.occupancy} onChange={setP(i, "occupancy")} style={inputStyle}><option value="">Not sure</option><option value="occupied">Yes, occupied</option><option value="vacant">No, vacant</option></select>
-                  </Field>
-                  <div>{props.length > 1 && <Button variant="ghost" size="sm" onClick={() => setProps((ps) => ps.filter((_, j) => j !== i))}>Remove</Button>}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 12 }}><Button size="sm" onClick={() => setProps((ps) => [...ps, blank()])}>+ Add another property</Button></div>
-            <p style={{ fontSize: 14, color: C.muted, margin: "10px 0 0" }}>One agreement can cover several properties when the same owners sign for all of them.</p>
-          </div>
-
-          <div>
-            <p style={h2}>3. Is someone managing it now?</p>
-            <div style={{ display: "flex", gap: 10 }}>
-              {toggle("yes", f.manager, () => setF((x) => ({ ...x, manager: "yes" })), "Yes")}
-              {toggle("no", f.manager, () => setF((x) => ({ ...x, manager: "no" })), "No")}
-              {toggle("", f.manager, () => setF((x) => ({ ...x, manager: "" })), "Not sure")}
-            </div>
+              </div>
+            )}
           </div>
 
           {err && <ErrorNote>{err}</ErrorNote>}
-          <div><Button type="submit" variant="primary" disabled={busy}>{busy ? "Creating…" : "Next: check and send"}</Button></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Send agreement"}</Button>
+            <span style={{ fontSize: 13.5, color: C.muted }}>Uses your <Link href="/admin/management/standard" style={{ color: C.navy, fontWeight: 600 }}>standard terms</Link>: 10% fee, $200 repair limit, 3-month first term.</span>
+          </div>
         </form>
       </Card>
-      <p style={{ fontSize: 14, color: C.muted, marginTop: 16 }}>This doesn’t touch tenant placement. A placement client who buys management gets a new management agreement here.</p>
     </Page>
   );
 }

@@ -28,6 +28,7 @@ export interface Engagement {
   paused_from: Stage | null;
   owner_label: string;
   owner_email: string;
+  owner_phone?: string | null;
   owner_first_name: string | null;
   owner_type: "individual" | "co_owners" | "company";
   landlord_id: string | null;

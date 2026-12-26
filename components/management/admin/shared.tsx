@@ -17,7 +17,7 @@ export interface Event { id: string; at: string; actor: string; action: string; 
 
 export interface Detail {
   engagement: {
-    id: string; stage: string; stage_since: string; paused_from: string | null; owner_label: string; owner_email: string; owner_first_name: string | null; owner_type: string;
+    id: string; stage: string; stage_since: string; paused_from: string | null; owner_label: string; owner_email: string; owner_phone?: string | null; owner_first_name: string | null; owner_type: string;
     assigned_to: string; next_action: string | null; next_update_at: string | null; waiting_on: string; terms: Record<string, string>; properties: Prop[]; draft_signers: SignerLine[];
     has_current_manager: boolean | null; notes: string | null; drive_status: string;
   };

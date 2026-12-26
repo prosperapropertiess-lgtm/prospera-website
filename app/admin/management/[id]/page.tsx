@@ -75,7 +75,16 @@ function Inner() {
         </div>
       </div>
 
-      <Tabs value={tab} onChange={switchTab} options={[
+      {params.get("sent") === "1" && d.agreement && !d.locked && (
+        <div style={{ background: C.greenBg, color: C.green, borderRadius: 12, padding: "12px 16px", marginBottom: 16, fontSize: 15 }}>Sent to {e.owner_email}. You&apos;ll get an email when they sign.</div>
+      )}
+      {!d.locked ? (
+        <Tabs value={tab === "agreement" || tab === "history" ? tab : "overview"} onChange={switchTab} options={[
+          { value: "overview", label: "Status" },
+          { value: "agreement", label: "Agreement" },
+          { value: "history", label: "History" },
+        ]} />
+      ) : <Tabs value={tab} onChange={switchTab} options={[
         { value: "overview", label: "Overview" },
         { value: "agreement", label: "Agreement" },
         { value: "files", label: "Files", count: d.documents.filter((x) => !x.parent_id).length },
@@ -84,9 +93,10 @@ function Inner() {
         { value: "handover", label: "Handover", count: openChecks },
         { value: "emails", label: "Emails", count: failedMail || undefined },
         { value: "history", label: "History" },
-      ]} />
+      ]} />}
 
-      {tab === "overview" && <Overview d={d} act={act} reload={load} goto={switchTab} />}
+      {!d.locked && tab !== "agreement" && tab !== "history" && <BeforeSigning d={d} act={act} reload={load} goto={switchTab} />}
+      {d.locked && tab === "overview" && <Overview d={d} act={act} reload={load} goto={switchTab} />}
       {tab === "agreement" && <AgreementTab d={d} act={act} reload={load} />}
       {tab === "files" && <FilesTab d={d} act={act} reload={load} />}
       {tab === "review" && <ReviewTab d={d} act={act} reload={load} />}
@@ -182,6 +192,35 @@ function Overview({ d, act, reload, goto }: { d: Detail; act: Act; reload: () =>
         <span style={{ fontSize: 14, color: d.drive.status === "failed" ? C.red : C.muted }}>{d.drive.status === "failed" ? "Some files failed to file. Retry from the Files tab." : d.drive.status === "ok" ? "Filing is working." : "No files filed yet."}</span>
       </Section>
     </div>
+  );
+}
+
+/** Before the owner signs there's only one thing to know: has it gone, and have they signed. */
+function BeforeSigning({ d, act, reload, goto }: { d: Detail; act: Act; reload: () => void; goto: (t: Tab) => void }) {
+  const e = d.engagement;
+  const a = d.agreement;
+  const owner = d.signers.find((s) => s.kind === "owner");
+  const ownerSigned = d.signers.filter((s) => s.kind === "owner").every((s) => s.status === "signed") && !!owner;
+  const [msg, setMsg] = useState<string | null>(null);
+  const step = (n: number, title: string, sub: string, state: "done" | "now" | "next") => (
+    <div style={{ display: "grid", gridTemplateColumns: "36px 1fr", gap: 14, padding: "14px 0", borderTop: n > 1 ? `1px solid ${C.border}` : undefined }}>
+      <span style={{ width: 32, height: 32, borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, background: state === "done" ? C.navy : state === "now" ? C.surface : "#F1EEE9", color: state === "done" ? "#fff" : state === "now" ? C.navy : C.faint, boxShadow: state === "now" ? `inset 0 0 0 2px ${C.burgundy}` : undefined }}>{state === "done" ? "✓" : n}</span>
+      <div><div style={{ fontWeight: 600, color: state === "next" ? C.muted : C.navy, fontSize: 16 }}>{title}</div><div style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>{sub}</div></div>
+    </div>
+  );
+  return (
+    <Section title={!a ? "Not sent yet" : ownerSigned ? "They signed. Your turn." : "Sent. Waiting for them to sign."} sub={owner ? `${owner.name} · ${owner.email}${e.owner_phone ? ` · ${e.owner_phone}` : ""}` : e.owner_email}
+      right={a ? <div style={{ display: "flex", gap: 8 }}>
+        <Button size="sm" href={`/api/admin/management/${e.id}/file?agreement=${a.id}`} target="_blank">View agreement</Button>
+        {!ownerSigned && <Button size="sm" onClick={async () => { const r = await act("resend_invite"); setMsg(r.ok ? "Sent again." : r.error ?? "Didn't send."); reload(); }}>Send again</Button>}
+      </div> : undefined}>
+      {step(1, "Agreement sent", a ? `Sent ${fmt(a.issued_at)}.` : "Fix the details on the Agreement tab, then send.", a ? "done" : "now")}
+      {step(2, "Owner signs", ownerSigned ? `Signed ${fmt(owner?.signed_at)}.` : owner?.email_verified_at ? `Opened it ${fmt(owner.email_verified_at)}. Not signed yet.` : "They haven't opened it yet. We remind them after 2 and 5 business days.", ownerSigned ? "done" : a ? "now" : "next")}
+      {step(3, "You sign", ownerSigned ? "Open the Agreement tab and slide to sign. That starts their onboarding." : "You'll get an email when it's your turn.", ownerSigned ? "now" : "next")}
+      {step(4, "Onboarding starts", "They add their files, we read them and ask only for what's missing.", "next")}
+      {(ownerSigned || !a) && <div style={{ marginTop: 10 }}><Button variant="primary" onClick={() => goto("agreement")}>{ownerSigned ? "Sign now" : "Open the agreement"}</Button></div>}
+      {msg && <p style={{ fontSize: 14, color: C.green, margin: "10px 0 0" }}>{msg}</p>}
+    </Section>
   );
 }
 
