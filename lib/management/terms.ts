@@ -20,7 +20,7 @@ export interface TermField {
   summary?: string;
 }
 
-export const TEMPLATE_VERSION = "prospera-mgmt-template-0.1 (2026-12-26)";
+export const TEMPLATE_VERSION = "prospera-mgmt-template-0.2 (2026-12-27)";
 export const STATEMENT_VERSION = "slide-statement-0.1";
 
 export const EARLY_EXIT: TermOption[] = [
@@ -38,7 +38,7 @@ export const TERM_FIELDS: TermField[] = [
   { key: "manager_notice_email", label: "Manager's email for written notices", group: "parties", kind: "email", default: "hello@prosperaproperties.co" },
 
   // Term
-  { key: "planned_management_start_date", label: "Planned management start date", group: "term", kind: "date", summary: "Planned start" },
+  { key: "planned_management_start_date", label: "Management start date", group: "term", kind: "date", summary: "Start date" },
   { key: "initial_term_months", label: "First term (months)", group: "term", kind: "int", default: "3", summary: "First term" },
   { key: "termination_notice_days", label: "Notice to end (calendar days)", group: "term", kind: "int", default: "30", summary: "Notice to end" },
   { key: "early_exit_rule", label: "Leaving during the first term", group: "term", kind: "choice", options: EARLY_EXIT, help: "The old agreement didn't say. Pick one on purpose.", summary: "Leaving early" },
@@ -103,8 +103,6 @@ const money = (v: string) => {
 export function termText(t: Terms, key: string): string | null {
   const f = FIELD_BY_KEY[key];
   const raw = (t[key] ?? "").trim();
-  // No start date yet is normal: the real date is agreed in writing after signing (section 1).
-  if (key === "planned_management_start_date" && !raw) return "To be agreed with you in writing after signing";
   if (!f || !raw) return null;
   switch (f.kind) {
     case "money": return Number.isFinite(Number(raw)) && Number(raw) >= 0 ? money(raw) : null;
@@ -161,7 +159,7 @@ export function summaryRows(t: Terms, props: PropertyLine[]): { label: string; v
   const pay = termText(t, "monthly_payout_day");
   if (pay) rows.push({ label: "Your payout", value: `By day ${pay} of each month, for rent that has cleared` });
   const start = termText(t, "planned_management_start_date");
-  if (start) rows.push({ label: "Planned start", value: t.planned_management_start_date ? `${start}. We agree on the real start date with you in writing.` : "We agree on the start date with you in writing after you sign." });
+  if (start) rows.push({ label: "Start date", value: `${start}. If it needs to move, we agree the new date with you in writing.` });
   const months = termText(t, "initial_term_months"), notice = termText(t, "termination_notice_days");
   if (months && notice) rows.push({ label: "How long", value: `First term is ${months} months, then month to month. Either side can end it with ${notice} days' written notice.` });
   if (t.early_exit_rule === "A") rows.push({ label: "Leaving early", value: "You can leave during the first term with the same notice." });

@@ -20,7 +20,7 @@ This is a contract between the owner named below and the manager named below. In
 | Manager's business address | {{manager_business_address}} |
 | Manager's email for written notices | {{manager_notice_email}} |
 | Properties and units we will manage | {{property_and_unit_schedule}} |
-| Planned management start date | {{planned_management_start_date}} |
+| Management start date | {{planned_management_start_date}} |
 | First term | {{initial_term_months}} months from the agreed management start date |
 | Notice to end the agreement | {{termination_notice_days}} calendar days in writing, subject to section 2 |
 | Monthly management fee | {{management_fee_percent}} of gross rent collected, as defined in section 6 |
@@ -43,13 +43,13 @@ You hire us to manage only the properties and units listed above. We agree to do
 
 You confirm that you own the property or have the right to sign for its owner. If you sign for a company or another person, you must tell us your role and give us proof of your authority when asked.
 
-After this contract is fully signed, we start gathering the records and arranging the handover. We will agree on the actual management start date with you in writing. Until that date, you or your current manager remain in charge of daily management. We remain responsible for any onboarding work we agree to do before then.
+After this contract is fully signed, we start gathering the records and arranging the handover. Management starts on the start date shown above. If that date needs to change, we will agree the new date with you in writing. Until management starts, you or your current manager remain in charge of daily management. We remain responsible for any onboarding work we agree to do before then.
 
 Adding another property needs a written agreement signed by the people who have authority for that property and by us.
 
 ### 2. How long this lasts
 
-The first term lasts for the number of months shown above. It starts on the actual management start date. After that, this contract carries on from month to month until it ends.
+The first term lasts for the number of months shown above. It starts on the day management starts. After that, this contract carries on from month to month until it ends.
 
 {{early_exit_rule}}
 
@@ -57,19 +57,20 @@ We may end sooner by a written agreement with you. Either side keeps any right t
 
 There is no early-exit charge unless the fee schedule clearly states one. Ending our contract does not end a tenant's lease.
 
-### 3. What we do
+### 3. What we take off your plate
 
-We will:
+From the management start date, we run the day-to-day of your property. Here is what that means for you:
 
-- Track and collect rent under the agreed payment setup.
-- Keep rent and expense records for each property.
-- Send the monthly statement shown above.
-- Handle routine tenant questions and repair reports.
-- Arrange approved repairs and check on the work.
-- Arrange urgent repair help within the authority in section 5.
-- Carry out the inspections listed above, with lawful access.
-- Keep you informed of major problems, unpaid rent and important deadlines we learn about.
-- Give you access to the records and reports included in your service plan.
+- **Your tenants deal with us, not you.** Questions, complaints, repair requests and after-hours calls all come to us. We answer them. You don't have to talk to your tenants unless you want to.
+- **We collect the rent.** We track every payment, follow up when rent is late, and send you your money with a statement each month, on the dates shown above.
+- **We handle repairs.** We find the tradesperson, book the work, check it was done, and pay it from your rent. You only hear from us first when a job costs more than your repair limit.
+- **We take emergency calls.** Urgent repairs are handled as set out in section 5, using the urgent repair contact shown above. A burst pipe at night is our call to deal with, not yours.
+- **We inspect the property.** We visit on the inspection schedule shown above, give tenants proper notice, and send you what we found.
+- **We keep the records.** Rent, costs, leases and paperwork for each property, kept in one place and shared with you.
+- **We follow the rules.** We handle tenant notices, deposits and rent rules the way Ontario law requires.
+- **We tell you what matters.** If there is unpaid rent, a serious repair, a legal deadline or another big problem we learn about, we tell you promptly.
+
+You stay in charge of the big decisions. We ask you first before approving a new tenant, before signing a lease for you, before a repair over your limit (except urgent work under section 5), and before starting a legal case.
 
 If leasing is included in your service schedule, we may advertise the property and arrange new leases. We must get your written approval of the tenant and the main lease terms before signing for you. The first fixed term of a lease we sign for you must not be longer than 12 months unless you approve a longer term in writing. We will use the lease form required by law.
 

@@ -54,7 +54,7 @@ export function renderTemplate(template: string, ctx: MailCtx & Record<string, u
       return make("Your management agreement is ready", {
         preheader: `Your agreement for ${p} is ready to read and sign.`,
         heading: "Your management agreement is ready",
-        paras: [hi(ctx.first_name), `Your agreement for ${p} is ready. Read it, check the terms and sign when you are ready.`, "Need a change? Tell us before you sign. We'll send you a fresh version.", "For your security, we'll email you a short code when you open it."],
+        paras: [hi(ctx.first_name), `Your management agreement for ${p} is ready.`, "Once it's signed, your tenants, rent, repairs and emergency calls come to us instead of you. You stay in charge of the big decisions.", "Read it, check the terms and sign when you're ready. Need a change? Tell us before you sign.", "For your security, we'll email you a short code when you open it."],
         button: { label: "Review my agreement", href: ctx.link },
       });
     case "otp":

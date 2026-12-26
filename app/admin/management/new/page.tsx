@@ -10,7 +10,7 @@ import { Button, C, Card, ErrorNote, Field, Page, PageHeader, inputStyle } from 
 
 export default function SendAgreement() {
   const router = useRouter();
-  const [f, setF] = useState({ ownerLabel: "", ownerEmail: "", ownerPhone: "", ownerMailingAddress: "", address: "", unit: "", city: "London", occupancy: "", company: false, signerName: "", signerRole: "" });
+  const [f, setF] = useState({ ownerLabel: "", ownerEmail: "", ownerPhone: "", ownerMailingAddress: "", plannedStart: "", address: "", unit: "", city: "London", occupancy: "", company: false, signerName: "", signerRole: "" });
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -18,13 +18,13 @@ export default function SendAgreement() {
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!f.ownerLabel.trim() || !f.ownerEmail.trim() || !f.ownerMailingAddress.trim() || !f.address.trim()) { setErr("Fill in the name, email, mailing address and property."); return; }
+    if (!f.ownerLabel.trim() || !f.ownerEmail.trim() || !f.ownerMailingAddress.trim() || !f.address.trim() || !f.plannedStart) { setErr("Fill in the name, email, mailing address, property and start date."); return; }
     setBusy(true); setErr(null);
     const r = await fetch("/api/admin/management", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         send: true,
-        ownerLabel: f.ownerLabel, ownerEmail: f.ownerEmail, ownerPhone: f.ownerPhone, ownerMailingAddress: f.ownerMailingAddress,
+        ownerLabel: f.ownerLabel, ownerEmail: f.ownerEmail, ownerPhone: f.ownerPhone, ownerMailingAddress: f.ownerMailingAddress, plannedStart: f.plannedStart,
         ownerType: f.company ? "company" : "individual", signerName: f.company ? f.signerName : "", signerRole: f.company ? f.signerRole : "",
         properties: [{ address: f.address, unit: f.unit, city: f.city, occupancy: f.occupancy }],
       }),
@@ -53,6 +53,9 @@ export default function SendAgreement() {
             <Field label="Property"><input value={f.address} onChange={set("address")} placeholder="27 Horton Street" style={inputStyle} autoComplete="off" /></Field>
             <Field label="Unit"><input value={f.unit} onChange={set("unit")} placeholder="Optional" style={inputStyle} /></Field>
             <Field label="City"><select value={f.city} onChange={set("city")} style={inputStyle}>{["London", "St. Thomas", "Strathroy", "Sarnia"].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          </div>
+          <div style={{ maxWidth: 260 }}>
+            <Field label="Management start date" hint="The day we take over."><input type="date" value={f.plannedStart} onChange={set("plannedStart")} style={inputStyle} /></Field>
           </div>
 
           <div>

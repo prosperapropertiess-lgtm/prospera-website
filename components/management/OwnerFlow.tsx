@@ -26,6 +26,16 @@ interface View {
 }
 type Gate = { verified: false; name: string; email: string };
 
+// Mirrors section 3 of the agreement. Keep the two in step.
+const RELIEF: [string, string][] = [
+  ["Your tenants deal with us, not you", "Questions, complaints, repair requests and after-hours calls all come to us. You don’t have to talk to your tenants unless you want to."],
+  ["We collect the rent", "We track every payment, follow up when it’s late, and send you your money with a statement each month."],
+  ["We handle repairs", "We find the tradesperson, book the work and check it was done. You only hear from us first when a job costs more than your repair limit."],
+  ["We take the emergency calls", "A burst pipe at night is our call to deal with, not yours."],
+  ["We inspect the property", "We visit on schedule, give tenants proper notice, and send you what we found."],
+  ["We keep the records and follow the rules", "Rent, costs and paperwork in one place, and tenant notices and deposits handled the way Ontario law requires."],
+];
+
 const fmtTime = (iso: string) => new Date(iso).toLocaleString("en-CA", { timeZone: "America/Toronto", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function OwnerFlow({ token }: { token: string }) {
@@ -220,9 +230,24 @@ function Review({ view, post, reload, onSigned, openSheet, token }: { view: View
 
   return (
     <div>
-      <Hero step={1} title="Your management agreement" sub={<>Hi {me.first}. Here are your terms. Read them, save a copy, and sign when you’re ready. Signing starts the setup. It doesn’t start rent collection or contact your tenants.</>} />
+      <Hero step={1} title="Hand us the day-to-day." sub={<>Hi {me.first}. Once this is signed, your tenants, rent, repairs and emergency calls come to us, not you. Read your terms below, save a copy, and sign when you’re ready.</>} />
 
       <div className="pm-rise-3" style={{ display: "grid", gap: 20 }}>
+        <Bezel>
+          <H2 sub="From your start date. The full details are in section 3 of the agreement.">What we take off your plate</H2>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {RELIEF.map(([title, body]) => (
+              <li key={title} style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: 12, padding: "14px 0", borderTop: `1px solid ${T.line}` }}>
+                <span aria-hidden style={{ width: 24, height: 24, borderRadius: 999, background: T.navy, color: T.cream, display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
+                  <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </span>
+                <span><strong style={{ display: "block", fontSize: 16, color: T.ink, fontWeight: 600 }}>{title}</strong><span style={{ fontSize: 15, color: T.muted, lineHeight: 1.55 }}>{body}</span></span>
+              </li>
+            ))}
+          </ul>
+          <p style={{ fontSize: 15, color: T.body, margin: "16px 0 0", paddingTop: 16, borderTop: `1px solid ${T.line}`, lineHeight: 1.6 }}><strong>You stay in charge of the big decisions.</strong> We ask you first before approving a new tenant, signing a lease for you, a repair over your limit, or starting a legal case.</p>
+        </Bezel>
+
         <Bezel>
           <H2 sub="Pulled from the same terms as the full agreement below.">Your terms at a glance</H2>
           <dl style={{ margin: 0 }}>

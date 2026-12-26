@@ -22,6 +22,8 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const isDemo = pathname?.startsWith("/demo");
   const isTenants = pathname?.startsWith("/tenants");
   const isOnboard = pathname?.startsWith("/onboard");
+  // Owner management signing and onboarding: private, focused, no site menu, pop-ups or Freedom Test bar.
+  const isManagement = pathname?.startsWith("/management");
   const isFit = pathname === "/fit" || pathname?.startsWith("/fit/");
   // Exact-match + trailing-slash only -- a plain startsWith("/rent") would
   // also swallow the unrelated, pre-existing /rent-analysis tool.
@@ -35,7 +37,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const isListingDetail = /^\/listings\/[^/]+/.test(pathname ?? "");
   // The rent report keeps the site header and footer but none of the pop-ups.
   const isReport = pathname === "/rent-report" || pathname?.startsWith("/rent-report/");
-  const isPortal = isResidents || isAdmin || isOwners || isLP || isTenants || isOnboard || isFit || isDemo || isMarketComp || isRent || isView || isApply || isFieldOps;
+  const isPortal = isResidents || isAdmin || isOwners || isLP || isTenants || isOnboard || isManagement || isFit || isDemo || isMarketComp || isRent || isView || isApply || isFieldOps;
 
   return (
     <>

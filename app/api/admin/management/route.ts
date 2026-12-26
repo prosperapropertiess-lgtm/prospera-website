@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
     status: "onboarding",
   })).filter((p) => p.address);
   if (!props.length) return NextResponse.json({ error: "Add at least one property address." }, { status: 400 });
+  if (b.send === true && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.plannedStart ?? ""))) return NextResponse.json({ error: "Pick the start date before sending." }, { status: 400 });
 
   const signerName = String(b.signerName ?? "").trim() || (ownerType === "individual" ? ownerLabel : "");
   const signers: SignerLine[] = [
