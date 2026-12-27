@@ -38,13 +38,15 @@ Verified from content/blog on 2026-12-26 (word counts via `wc -w`, whole file).
 | 2026-12-26 | rent-increase-ontario-2027-tenants | Rights / costs | Ontario | rent increase Ontario 2027 | 1973 | Annual: new guideline ~summer 2027 (refresh or new 2028 post) |
 | 2026-12-26 | first-apartment-checklist-ontario | Moving in | Ontario | first apartment checklist | 2139 | ServiceOntario address-change rules |
 | 2026-12-26 | moving-out-checklist-ontario-tenant | Moving out | Ontario | moving out checklist Ontario | 2082 | N9 form versions; RTA s.43 |
+| 2026-12-27 | condensation-on-apartment-windows | Repairs and safety / daily life | Ontario + London | condensation on apartment windows | ~2250 body | Health Canada mould guide updates; LTB fees; London rental-concern portal |
 
 ## Cluster coverage and gaps
 - Finding a rental: first-time guide (Ontario). Gaps: comparing two apartments, tour checklist, best time to rent in London.
 - Applications and screening: scams guide (2026-12-26). Gaps: documents needed, credit check, no credit/guarantor, rejection reasons.
 - Rent, costs and budgeting: none yet. Gaps: how much rent can I afford, true move-in cost, utilities, tenant insurance (renter angle). Tools exist to support these.
 - Rights, leases and eviction: eviction piece (written from landlord perspective; see EDIT QUEUE). Gaps: tenant's N9 notice (renter angle), landlord entry, rent increase guideline 2027, deposits.
-- Repairs, maintenance and safety: none. Gaps: landlord won't fix it, no heat (renter angle; landlord job published minimum-heat-rental-london-ontario on 2026-12-26 — avoid same keyword), mould, pests.
+- Repairs, maintenance and safety: (2026-12-27) no heat, landlord won't fix, condensation on windows. Remaining gaps: pests/bedbugs (renter angle), CO alarms, leaks/water damage, extreme heat (summer).
+- (old note) Repairs, maintenance and safety: none. Gaps: landlord won't fix it, no heat (renter angle; landlord job published minimum-heat-rental-london-ontario on 2026-12-26 — avoid same keyword), mould, pests.
 - Local living and neighbourhoods: best neighbourhoods (London). Gaps: St. Thomas, Strathroy, living without a car.
 - Students, newcomers and accessibility: Western, Fanshawe, newcomer guides. Gaps: accessibility, seniors.
 - Roommates, family, pets and daily life: none.
@@ -68,10 +70,16 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 | renting in St. Thomas Ontario | Local guide | Local living | St. Thomas | Entegrus verified as utility; needs transit/licensing facts | 62 | Backlog |
 | how to give notice to end a tenancy (N9) tenant | Rights | Moving out | Ontario | Partly in moving-out checklist; landlord n9 post exists | 55 | Hold (cannibalization risk) |
 | Ontario Fire Code CO alarm rules for renters (2026 change) | Safety | Safety | Ontario | CO rules changed 2026-01-01; only a short section in the viewing checklist | 68 | Backlog |
+| condensation on apartment windows | Fix / who's responsible | Repairs / daily life | Ontario + London | Seasonal (winter); no renter or landlord post on condensation; landlord mould post is landlord-angle | 77 | Published 2026-12-27 |
+| bed bugs in apartment Ontario (tenant) | Fix / rights | Repairs | Ontario + London | Landlord pest-control post exists (landlord angle); renter steps + MLHU guidance | 66 | Backlog — check overlap with pest-control-ontario-rentals |
+| can my landlord enter without notice Ontario (tenant) | Rights | Rights | Ontario | Landlord post landlord-entry-rights-ontario exists; renter intent distinct but high overlap risk | 55 | Hold |
+| water leak in apartment what to do Ontario | Urgent fix | Repairs / insurance | Ontario | Winter burst pipes; ties to tenant insurance topic | 65 | Backlog |
+| dehumidifier vs humidifier for apartments | Daily life | Daily life | Canada | Follow-up to condensation post; Health Canada humidifier guidance | 50 | Backlog (may fold into Monday update instead) |
 
 ## EDIT QUEUE (for Monday optimization)
 | URL | Words | Issue (thin, outdated fact, missing links, checklist gap) | Priority |
 |---|---:|---|---|
+| /blog/condensation-on-apartment-windows | ~2250 | New 2026-12-27: needs 2+ inbound links (from landlord-wont-fix-repairs-ontario, no-heat-in-apartment-ontario, apartment-viewing-checklist) | High |
 | /blog/can-landlord-evict-tenant-ontario-2026 | 2055 | Listed as tenant-facing but addressed to landlords ("You cannot evict..."); links to 10 landlord-only posts that redirect to www. Rewrite intro/links for renters or log for owner decision. Don't change slug. | High |
 | /blog/how-to-rent-an-apartment-ontario-first-time-guide | 2389 | 0 internal renter links; add link to rental-scams-london-ontario in "A note on scams" | High |
 | /blog/moving-to-london-ontario-newcomer-rental-guide | 2509 | 0 internal renter links; scam section should link to rental-scams-london-ontario | High |
@@ -98,6 +106,10 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 | western / fanshawe guides | splitting-rent-with-roommates, living-in-london-ontario-without-a-car | Students share and ride transit |
 | best-neighbourhoods-london-ontario-renters | living-in-london-ontario-without-a-car | Transit-friendly areas |
 | rental-scams-london-ontario | apartment-viewing-checklist, rental-credit-check-ontario | Verification and SIN privacy |
+| landlord-wont-fix-repairs-ontario | condensation-on-apartment-windows | "Pests and mould" section: mould/moisture anchor |
+| no-heat-in-apartment-ontario | condensation-on-apartment-windows | Winter companion piece (cold glass, steady heat) |
+| apartment-viewing-checklist | condensation-on-apartment-windows | Checklist item "No drafts, condensation or water stains around windows" |
+| first-apartment-checklist-ontario / setting-up-utilities-london-ontario | condensation-on-apartment-windows | Winter living tips (optional) |
 
 ## Session history (append-only)
 ### 2026-12-26 — Rental Scams in London, Ontario: 10 Red Flags and a Checklist
@@ -127,3 +139,20 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 - Checklist: all 11 pass slug/title/first-sentence keyword placement, keyword H2, quick-answer table near top, ≤3-sentence paragraphs, excerpt 151–159 chars, library images, no body H1, 3–5 internal links (all existing slugs), 0 em dashes. Read-aloud pass done on opening paragraphs and every edited passage; full read-aloud done by each writer.
 - Owner flags (not edited by this job): landlord posts how-much-rent-increase-allowed-ontario-2026 and rent-increase-ontario-guidelines state 2026 guideline 2.5% (official 2.1%); landlord bill-60-ontario-landlords may overstate in-force dates.
 - Next ideas: tenant insurance for renters; CO alarm rules for renters; renting in St. Thomas.
+
+### 2026-12-27 — Condensation on Apartment Windows: 8 Winter Fixes for Renters
+- Mode: publishing (Sunday, America/Toronto).
+- Slug: condensation-on-apartment-windows · Path: content/blog/condensation-on-apartment-windows.md · URL: https://residents.prosperaproperties.co/blog/condensation-on-apartment-windows
+- Cluster: Repairs and safety / daily life · Geography: Ontario law + London contacts (St. Thomas/Strathroy: general by-law pointer only) · Audience: all renters, winter.
+- Primary keyword: condensation on apartment windows. Secondary: window condensation in winter; how to stop condensation on windows; is condensation the landlord's responsibility Ontario; ideal indoor humidity winter; mould on window sill; condensation between window panes; ice on inside of window.
+- Intent / gap: fix wet windows and know who is responsible. No renter or landlord post covers condensation (only one checklist line in apartment-viewing-checklist); landlord mould post is landlord-angle, different intent.
+- Candidates and scores (editorial): condensation on apartment windows 77 (seasonal now, clear gap); tenant insurance for renters 72; documents needed to rent 66; CO alarm rules for renters 66; renting in St. Thomas 60 (insufficient verified local facts). Picked condensation for timeliness and zero overlap.
+- Research tools and limits: WebSearch only. WebFetch blocked for canada.ca (DNS refused by session network policy); claims checked through search-result extracts of official pages. No keyword volume, SERP position or GSC data; demand is inferred (seasonal, common renter question), not measured. Ahrefs/Similarweb connectors failed to connect.
+- Sources (checked 2026-12-27 via search extracts): Health Canada "Reduce humidity, moisture and mould" (30–50% RH, dehumidifier, range hood on high + back burner); Health Canada cool-mist humidifiers page (measure with a hygrometer); Health Canada "Guide to addressing moisture and mould indoors" (small area = 1 m² or less, max 3 patches; garbage bag folded ≈ 1 m²; water + dish detergent, no bleach; mask/goggles/gloves); RTA ontario.ca/laws/statute/06r17 s.20 and s.33; LTB Maintenance and Repairs brochure (tenant repairs damage beyond normal wear and tear; don't withhold rent); MLHU indoor safety page (no official indoor mould limits; testing not useful); London: CP-24 page, Service London rental-concern portal, enforcement@london.ca, 519-661-4660, info-for-tenants page (contact landlord first); Tribunals Ontario fees T6 $53 / $48 portal (verified 2026-12-26). CP-24's exact mould/dampness wording NOT verified, so the post doesn't claim CP-24 mentions mould.
+- Claims deliberately left out: specific humidity number for very cold days (sources disagree); hygrometer/dehumidifier prices; N95 spec (non-federal source).
+- Internal links (5): no-heat-in-apartment-ontario, landlord-wont-fix-repairs-ontario, moving-out-checklist-ontario-tenant, apartment-viewing-checklist, first-apartment-checklist-ontario. CTA: /homes (verified route app/residents/homes).
+- Backlink ideas (Monday): see Internal linking opportunities rows added today.
+- Word count ~2,250 body (2,416 incl. markup); 11 min read; category Renter Guides; featured image APARTMENT BUILDING library URL (photo-1545324418).
+- Checklist: 10/10. Keyword in slug/title/H1/first sentence only; H2 "Is condensation on windows the tenant's or landlord's responsibility?" (variation) with "Window condensation" leading the text below; answer + fix in first screen; quick-answer table, responsibility table, numbered steps, sample message, labelled hypothetical; paragraphs ≤3 sentences (script-checked); excerpt 153 chars; title 61 chars with number + outcome; 0 em dashes; read-aloud pass done (removed an awkward line, softened one legal phrasing).
+- Validation: frontmatter matches PostMeta fields; only the new post + this brain changed; no code touched. Review triggers: Health Canada guide revisions, LTB fee changes, London reporting portal changes.
+- Next ideas: water leak in apartment (winter), bed bugs (renter angle), tenant insurance for renters.
