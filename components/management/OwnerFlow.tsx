@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { marked } from "marked";
 import SlideToSign from "./SlideToSign";
+import { haptic } from "@/lib/haptics";
 import { Bezel, Check, Eyebrow, GLOBAL_CSS, H2, Note, Pill, Primary, Quiet, Spinner, T, bytes } from "./ui";
 
 // ── Types (shape of /api/management/[token]) ─────────────────────────────
@@ -395,6 +396,7 @@ function Home({ view, post, reload, token }: { view: View; post: Post; reload: (
     { key: "done", label: "All set" },
   ];
   const [card, setCard] = useState<Card>(() => firstCard(view));
+  const uploader = useUploader(post, reload, view.openBatch);
   const i = Math.max(0, cards.findIndex((c) => c.key === card));
   const go = (k: Card) => { setCard(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const next = () => go(cards[Math.min(cards.length - 1, i + 1)].key);
@@ -435,8 +437,8 @@ function Home({ view, post, reload, token }: { view: View; post: Post; reload: (
       </nav>
 
       <div key={card} className="pm-rise">
-        {card === "files" && <UploadArea view={view} post={post} reload={reload} onDone={next} />}
-        {card === "questions" && (view.requests.length ? <Checklist view={view} post={post} reload={reload} onPrev={i > 0 ? back : undefined} onNext={next} /> : <Bezel><H2 sub="Once we’ve read your files, any questions show up here.">No questions yet</H2></Bezel>)}
+        {card === "files" && <UploadArea view={view} post={post} reload={reload} onDone={next} uploader={uploader} />}
+        {card === "questions" && (view.requests.length ? <Checklist view={view} post={post} reload={reload} uploader={uploader} onPrev={i > 0 ? back : undefined} onNext={next} /> : <Bezel><H2 sub="Once we’ve read your files, any questions show up here.">No questions yet</H2></Bezel>)}
         {card === "secure" && <SecureForms view={view} post={post} reload={reload} />}
         {card === "done" && (
           <div style={{ display: "grid", gap: 20 }}>
@@ -522,7 +524,7 @@ function Steps({ view }: { view: View }) {
 }
 
 // ── Upload area ──────────────────────────────────────────────────────────
-interface Job { key: string; file: File; name: string; docId?: string; path?: string; token?: string; pct: number; state: "queued" | "uploading" | "done" | "failed"; error?: string }
+interface Job { key: string; file: File; name: string; tag?: string; docId?: string; path?: string; token?: string; pct: number; state: "queued" | "uploading" | "done" | "failed"; error?: string }
 
 const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -541,18 +543,39 @@ function putFile(job: Job, onPct: (n: number) => void): Promise<void> {
   });
 }
 
-function UploadArea({ view, post, reload, onDone }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; onDone: () => void }) {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [over, setOver] = useState(false);
-  const [batch, setBatch] = useState<string | null>(view.openBatch);
-  const [closed, setClosed] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
-  const camera = useRef<HTMLInputElement>(null);
-  const batchRef = useRef(batch);
-  useEffect(() => { batchRef.current = batch; }, [batch]);
-  const [now] = useState(() => Date.now());
+// Which files answer which questions. Reading a file fills in what it can; the owner checks the rest.
+const DOC_GROUPS: Record<string, { label: string; types: string[] }> = {
+  leases: { label: "Leases", types: ["lease", "lease_amendment"] },
+  rent: { label: "Rent list or rent ledger", types: ["rent_roll", "rent_ledger", "deposit_record", "owner_statement"] },
+  contacts: { label: "Tenant contact list", types: ["tenant_contact_list"] },
+  insurance: { label: "Insurance policy", types: ["insurance"] },
+  tax: { label: "Property tax bill", types: ["property_tax_bill"] },
+  utility: { label: "Utility bills", types: ["utility_bill"] },
+  contracts: { label: "Service contracts", types: ["service_contract"] },
+  manuals: { label: "Appliance manuals or warranties", types: ["warranty_or_manual", "appliance_record"] },
+  receipts: { label: "Repair or upgrade receipts", types: ["repair_record", "upgrade_record", "invoice"] },
+  authority: { label: "Director list or articles", types: ["ownership_or_authority"] },
+};
+const REQ_DOCS: Record<string, string[]> = {
+  lease: ["leases"], rent_now: ["leases", "rent"], lmr_deposit: ["leases", "rent"], balances: ["rent"], deposit_interest: ["rent"],
+  tenant_contacts: ["contacts", "leases"], insurance: ["insurance"], property_tax: ["tax"], utilities: ["utility"],
+  service_contracts: ["contracts"], appliances: ["manuals"], work_history: ["receipts"], authority: ["authority"],
+};
+/** Which files would answer the most open questions, most useful first. */
+function fileWants(view: View) {
+  const count = new Map<string, number>();
+  for (const r of view.requests) if (r.status === "open" && !r.secure) for (const g of REQ_DOCS[r.key] ?? []) count.set(g, (count.get(g) ?? 0) + 1);
+  const have = (g: string) => view.uploads.some((u) => u.doc_type && DOC_GROUPS[g].types.includes(u.doc_type));
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([g, n]) => ({ key: g, label: DOC_GROUPS[g].label, n, have: have(g) }));
+}
+const reading = (view: View) => view.uploads.filter((u) => !u.parent_id && u.upload_status === "received" && ["waiting", "reading"].includes(u.read_status)).length;
 
+/** One uploader for the whole page, so a file added from a question and from the files step land in the same batch. */
+function useUploader(post: Post, reload: () => Promise<View | Gate | null>, initialBatch: string | null) {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [batch, setBatchState] = useState<string | null>(initialBatch);
+  const batchRef = useRef<string | null>(initialBatch);
+  const setBatch = (b: string | null) => { batchRef.current = b; setBatchState(b); };
   const patch = (key: string, p: Partial<Job>) => setJobs((js) => js.map((j) => (j.key === key ? { ...j, ...p } : j)));
 
   const run = async (job: Job) => {
@@ -567,23 +590,20 @@ function UploadArea({ view, post, reload, onDone }: { view: View; post: Post; re
     }
   };
 
-  const add = async (list: FileList | File[]) => {
+  const add = async (list: FileList | File[], tag?: string) => {
     const files = Array.from(list);
     if (!files.length) return;
-    setErr(null); setClosed(false);
     // Show the files straight away; the server hands out upload slots a moment later.
-    const stamp = Date.now();
-    const placeholders: Job[] = files.map((file, i) => ({ key: `${stamp}-${i}`, file, name: file.name, pct: 0, state: "queued" }));
-    setJobs((js) => [...placeholders, ...js]);
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setJobs((js) => [...files.map((file, i): Job => ({ key: `${stamp}-${i}`, file, name: file.name, tag, pct: 0, state: "queued" })), ...js]);
     const r = await post({ action: "upload_start", batchId: batchRef.current, files: files.map((f) => ({ name: f.name, size: f.size, type: f.type })) });
     if (!r.ok) {
       setJobs((js) => js.map((j) => (j.key.startsWith(`${stamp}-`) ? { ...j, state: "failed", error: String(r.error ?? "Couldn't start the upload.") } : j)));
       return;
     }
     setBatch(String(r.batchId));
-    batchRef.current = String(r.batchId);
     const made: Job[] = (r.files as { docId: string; name: string; path?: string; token?: string; error?: string }[]).map((f, i) => ({
-      key: `${stamp}-${i}`, file: files[i], name: f.name, docId: f.docId || undefined, path: f.path, token: f.token, pct: 0, state: f.error ? "failed" : "queued", error: f.error,
+      key: `${stamp}-${i}`, file: files[i], name: f.name, tag, docId: f.docId || undefined, path: f.path, token: f.token, pct: 0, state: f.error ? "failed" : "queued", error: f.error,
     }));
     setJobs((js) => js.map((j) => made.find((m) => m.key === j.key) ?? j));
     // Three at a time keeps phones responsive.
@@ -593,11 +613,10 @@ function UploadArea({ view, post, reload, onDone }: { view: View; post: Post; re
     reload();
   };
 
-  // Move on right away; closing the batch (and the receipt email) happens in the background.
-  const finish = () => {
-    const b = batch;
-    setClosed(true); setBatch(null); batchRef.current = null; setJobs([]);
-    onDone();
+  /** Close the batch (one receipt email) in the background. */
+  const close = () => {
+    const b = batchRef.current;
+    setBatch(null); setJobs([]);
     if (b) post({ action: "close_batch", batchId: b }).then(() => setTimeout(() => reload(), 1200));
   };
 
@@ -611,137 +630,236 @@ function UploadArea({ view, post, reload, onDone }: { view: View; post: Post; re
 
   const busy = jobs.some((j) => j.state === "uploading" || j.state === "queued");
   const doneCount = jobs.filter((j) => j.state === "done").length;
+  return { jobs, add, run, close, batch, busy, doneCount };
+}
+type Uploader = ReturnType<typeof useUploader>;
+
+function JobRow({ j, onRetry }: { j: Job; onRetry: () => void }) {
+  return (
+    <li style={{ borderRadius: 14, padding: "12px 14px", background: "#F7F5F2", display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
+        <span style={{ fontSize: 14.5, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{j.name} <span style={{ color: T.faint }}>· {bytes(j.file.size)}</span></span>
+        {j.state === "failed" ? (j.docId ? <button type="button" className="pm-link" style={{ fontSize: 14 }} onClick={onRetry}>Try again</button> : <Pill tone="error">Not added</Pill>)
+          : j.state === "done" ? <Pill tone="navy">Saved</Pill> : <span className="pm-num" style={{ fontSize: 13.5, color: T.muted }}>{j.state === "queued" ? "Waiting" : `${j.pct}%`}</span>}
+      </div>
+      {(j.state === "uploading" || j.state === "queued") && (
+        <div style={{ height: 4, borderRadius: 4, background: "rgba(31,47,58,0.08)", overflow: "hidden" }}>
+          <div style={{ height: "100%", width: "100%", transformOrigin: "left", transform: `scaleX(${j.pct / 100})`, background: T.navy, transition: `transform 200ms ${T.ease}` }} />
+        </div>
+      )}
+      {j.error && <span style={{ fontSize: 13.5, color: T.error }}>{j.error}</span>}
+    </li>
+  );
+}
+
+function UploadArea({ view, post, reload, onDone, uploader: u }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; onDone: () => void; uploader: Uploader }) {
+  const [over, setOver] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const [now] = useState(() => Date.now());
+  const wants = fileWants(view);
   const stale = view.uploads.filter((u) => u.upload_status === "expected" && now - new Date(u.created_at).getTime() > 30 * 60_000);
+  const saved = view.uploads.filter((x) => !x.parent_id && x.upload_status === "received").length;
+  const finish = () => { if (u.batch) u.close(); onDone(); };
 
   return (
     <Bezel id="files">
-      <H2 sub="Leases, bills, rent lists, photos, repair records and tax bills all help. You don't need to sort or rename them. Add what you have now. You can come back later.">Add your property files</H2>
+      <H2 sub="Upload what you have and we read it for you. Most questions then fill in on their own, and you just check our answers.">Start with your files</H2>
+
+      {wants.length > 0 && (
+        <div style={{ marginBottom: 18 }}>
+          <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted }}>These help the most</p>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+            {wants.map((w) => (
+              <li key={w.key}>
+                <button type="button" onClick={() => picker.current?.click()} className="pm-press pm-focus" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 52, padding: "8px 14px", border: "none", borderRadius: 14, background: "#fff", boxShadow: `inset 0 0 0 1px ${T.line}`, cursor: "pointer", textAlign: "left" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <span aria-hidden style={{ width: 22, height: 22, borderRadius: 999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: w.have ? T.navy : "transparent", boxShadow: w.have ? "none" : `inset 0 0 0 1.5px ${T.lineStrong}`, color: T.cream }}>
+                      {w.have && <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                    </span>
+                    <span style={{ fontSize: 15.5, fontWeight: 600, color: T.ink }}>{w.label}</span>
+                  </span>
+                  <span className="pm-num" style={{ fontSize: 13.5, color: T.muted, whiteSpace: "nowrap" }}>{w.have ? "Got one" : `Answers ${w.n} ${w.n === 1 ? "question" : "questions"}`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
-        style={{ borderRadius: 20, padding: "30px 20px", textAlign: "center", background: over ? "rgba(31,47,58,0.06)" : "#F7F5F2", boxShadow: `inset 0 0 0 1.5px ${over ? T.navy : T.lineStrong}`, transition: `background-color 160ms ${T.ease}, box-shadow 160ms ${T.ease}` }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); u.add(e.dataTransfer.files); }}
+        style={{ borderRadius: 20, padding: "26px 20px", textAlign: "center", background: over ? "rgba(31,47,58,0.06)" : "#F7F5F2", boxShadow: `inset 0 0 0 1.5px ${over ? T.navy : T.lineStrong}`, transition: `background-color 160ms ${T.ease}, box-shadow 160ms ${T.ease}` }}
       >
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden style={{ color: T.navy, opacity: 0.7 }}><path d="M14 18V6m0 0l-5 5m5-5l5 5M6 20v1a2 2 0 002 2h12a2 2 0 002-2v-1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <p style={{ margin: "10px 0 16px", fontSize: 16, color: T.ink, fontWeight: 500 }}>Drop files here, or</p>
+        <p style={{ margin: "0 0 14px", fontSize: 16, color: T.ink, fontWeight: 500 }}>Drop files here, or</p>
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
           <button type="button" onClick={() => picker.current?.click()} className="pm-press pm-focus" style={{ minHeight: 46, padding: "0 20px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Choose files</button>
           <button type="button" onClick={() => camera.current?.click()} className="pm-press pm-focus" style={{ minHeight: 46, padding: "0 20px", borderRadius: 999, border: "none", background: "#fff", color: T.navy, fontSize: 15, fontWeight: 600, cursor: "pointer", boxShadow: `inset 0 0 0 1px ${T.lineStrong}` }}>Take a photo</button>
         </div>
-        <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
-        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
-        <p style={{ margin: "16px 0 0", fontSize: 13.5, color: T.muted }}>Up to 50 MB per file and 100 files at a time. PDF, photos, Word, Excel, CSV and ZIP work best.</p>
+        <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) u.add(e.target.files); e.target.value = ""; }} />
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { if (e.target.files) u.add(e.target.files); e.target.value = ""; }} />
+        <p style={{ margin: "14px 0 0", fontSize: 13.5, color: T.muted }}>No need to sort or rename. Up to 50 MB per file. PDF, photos, Word, Excel, CSV and ZIP work best.</p>
       </div>
       <p style={{ fontSize: 14.5, color: T.muted, margin: "14px 0 0", lineHeight: 1.55 }}>Please don’t upload passwords, SINs or unrelated personal records. Bank details and door codes go in the secure details step.</p>
 
-      {err && <div style={{ marginTop: 14 }}><Note tone="error">{err}</Note></div>}
-      {stale.length > 0 && !jobs.length && <div style={{ marginTop: 14 }}><Note>{stale.length} {stale.length === 1 ? "file" : "files"} didn’t finish last time. Please add {stale.length === 1 ? "it" : "them"} again.</Note></div>}
-
-      {jobs.length > 0 && (
-        <ul style={{ listStyle: "none", padding: 0, margin: "18px 0 0", display: "grid", gap: 8 }}>
-          {jobs.map((j) => (
-            <li key={j.key} style={{ borderRadius: 14, padding: "12px 14px", background: "#F7F5F2", display: "grid", gap: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-                <span style={{ fontSize: 14.5, color: T.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{j.name} <span style={{ color: T.faint }}>· {bytes(j.file.size)}</span></span>
-                {j.state === "failed" ? (j.docId ? <button type="button" className="pm-link" style={{ fontSize: 14 }} onClick={() => run(j)}>Try again</button> : <Pill tone="error">Not added</Pill>)
-                  : j.state === "done" ? <Pill tone="navy">Saved</Pill> : <span className="pm-num" style={{ fontSize: 13.5, color: T.muted }}>{j.state === "queued" ? "Waiting" : `${j.pct}%`}</span>}
-              </div>
-              {(j.state === "uploading" || j.state === "queued") && (
-                <div style={{ height: 4, borderRadius: 4, background: "rgba(31,47,58,0.08)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: "100%", transformOrigin: "left", transform: `scaleX(${j.pct / 100})`, background: T.navy, transition: `transform 200ms ${T.ease}` }} />
-                </div>
-              )}
-              {j.error && <span style={{ fontSize: 13.5, color: T.error }}>{j.error}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+      {stale.length > 0 && !u.jobs.length && <div style={{ marginTop: 14 }}><Note>{stale.length} {stale.length === 1 ? "file" : "files"} didn’t finish last time. Please add {stale.length === 1 ? "it" : "them"} again.</Note></div>}
+      {u.jobs.length > 0 && <ul style={{ listStyle: "none", padding: 0, margin: "18px 0 0", display: "grid", gap: 8 }}>{u.jobs.map((j) => <JobRow key={j.key} j={j} onRetry={() => u.run(j)} />)}</ul>}
 
       <div style={{ marginTop: 22, display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
-        {!view.uploads.length && !jobs.length && !view.engagement.no_files_yet
+        {!view.uploads.length && !u.jobs.length && !view.engagement.no_files_yet
           ? <Quiet onClick={() => { onDone(); post({ action: "no_files" }).then(() => reload()); }}>I don’t have any files yet</Quiet>
-          : <span style={{ fontSize: 14, color: T.muted }}>{view.uploads.filter((u) => !u.parent_id && u.upload_status === "received").length + doneCount ? `${view.uploads.filter((u) => !u.parent_id && u.upload_status === "received").length + doneCount} saved so far` : ""}</span>}
-        <Primary onClick={doneCount > 0 || batch ? finish : onDone} disabled={busy}>{busy ? "Uploading…" : doneCount > 0 ? "Done, next" : view.uploads.length ? "Next" : "Skip for now"}</Primary>
+          : <span style={{ fontSize: 14, color: T.muted }}>{saved + u.doneCount ? `${saved + u.doneCount} saved so far` : ""}</span>}
+        <Primary onClick={finish} disabled={u.busy}>{u.busy ? "Uploading…" : u.doneCount > 0 ? "Done, next" : view.uploads.length ? "Next" : "Skip for now"}</Primary>
       </div>
-      {closed && <div style={{ marginTop: 14 }}><Note>Got them. We’ll email you a receipt and start reading.</Note></div>}
     </Bezel>
   );
 }
 
 // ── Checklist ────────────────────────────────────────────────────────────
 const STATE_LABEL: Record<string, string> = { answered: "Answered", dont_know: "You don't know", dont_have: "You don't have it", not_applicable: "Doesn't apply", ask_manager: "Ask your current manager", accepted: "Checked by us", waived: "Not needed", satisfied: "Found in your files" };
-
-// Questions show one at a time. Answering saves and moves on, but nothing disappears:
+// Questions show one at a time. A tap saves in the background and moves on right away;
 // Back and Next walk through every question, and an answered one shows what they picked.
 const LOCKED = new Set(["accepted", "satisfied", "waived"]);
 const PRIORITY = ["needed_for_signing", "needed_for_handover", "needed_for_ongoing_service", "helpful_history"];
+const DECK_CSS = `
+@keyframes pmInR { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes pmInL { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+.pm-in-r { animation: pmInR 200ms ${T.ease} both; } .pm-in-l { animation: pmInL 200ms ${T.ease} both; }
+@media (prefers-reduced-motion: reduce) { .pm-in-r, .pm-in-l { animation: none; } }`;
 
-function Checklist({ view, post, reload, onPrev, onNext }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; onPrev?: () => void; onNext: () => void }) {
+type Answer = { status: string; answer: string | null };
+
+function Checklist({ view, post, reload, uploader, onPrev, onNext }: { view: View; post: Post; reload: () => Promise<View | Gate | null>; uploader: Uploader; onPrev?: () => void; onNext: () => void }) {
   const props = new Map(view.engagement.properties.map((p) => [p.key, p.label]));
   const propOrder = ["*", ...view.engagement.properties.map((p) => p.key)];
+  // What they tapped shows straight away; the server catches up behind it.
+  const [local, setLocal] = useState<Record<string, Answer>>({});
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const merged = view.requests.map((r) => (LOCKED.has(r.status) || !local[r.id] ? r : { ...r, ...local[r.id] }));
   // Stable order: by property, then how much it matters. Never by status, so answering doesn't reshuffle.
-  const items = view.requests
+  const items = merged
     .filter((r) => !r.secure && !LOCKED.has(r.status))
     .sort((a, b) => propOrder.indexOf(a.property_key) - propOrder.indexOf(b.property_key) || PRIORITY.indexOf(a.priority) - PRIORITY.indexOf(b.priority) || a.id.localeCompare(b.id));
-  const locked = view.requests.filter((r) => LOCKED.has(r.status));
+  const locked = merged.filter((r) => LOCKED.has(r.status));
   const answered = items.filter((r) => r.status !== "open").length;
+  const nReading = reading(view);
 
   const [cur, setCur] = useState<string | null>(() => (items.find((r) => r.status === "open") ?? items[0])?.id ?? null);
+  const [dir, setDir] = useState<1 | -1>(1);
   const [showAll, setShowAll] = useState(false);
   const itemsRef = useRef(items);
   useEffect(() => { itemsRef.current = items; });
 
-  // If a question went away (an answer changed what we need), land on the next open one.
-  const idx = Math.max(0, items.findIndex((r) => r.id === cur));
+  // If a question went away (a file answered it, or an answer changed what we need), land on the next open one.
+  let idx = items.findIndex((r) => r.id === cur);
+  if (idx < 0) idx = Math.max(0, items.findIndex((r) => r.status === "open"));
   const r = items[idx];
 
-  const goTo = (id: string) => { setCur(id); setShowAll(false); document.getElementById("checklist")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const prev = () => (idx > 0 ? goTo(items[idx - 1].id) : onPrev?.());
-  const next = () => (idx < items.length - 1 ? goTo(items[idx + 1].id) : onNext());
-  const afterSave = (id: string) => {
-    setTimeout(() => {
-      const list = itemsRef.current;
-      const at = list.findIndex((x) => x.id === id);
-      const after = list.slice(at + 1).find((x) => x.status === "open") ?? list.slice(at + 1)[0];
-      const skipped = list.find((x) => x.status === "open" && x.id !== id);
-      const target = after ?? skipped;
-      if (target) goTo(target.id); else onNext();
-    }, 450);
+  const top = useRef<HTMLDivElement>(null);
+  const goTo = (id: string, d: 1 | -1) => {
+    setDir(d); setCur(id); setShowAll(false);
+    const y = top.current?.getBoundingClientRect().top ?? 0;
+    if (y < 0) top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const leave = () => { if (uploader.batch && !uploader.busy) uploader.close(); onNext(); };
+  const prev = () => (idx > 0 ? goTo(items[idx - 1].id, -1) : onPrev?.());
+  const next = () => (idx < items.length - 1 ? goTo(items[idx + 1].id, 1) : leave());
+
+  const advanceFrom = (id: string) => {
+    const list = itemsRef.current;
+    const at = list.findIndex((x) => x.id === id);
+    const target = list.slice(at + 1).find((x) => x.status === "open") ?? list.find((x) => x.status === "open" && x.id !== id) ?? list[at + 1];
+    if (target) goTo(target.id, list.indexOf(target) > at ? 1 : -1); else leave();
+  };
+
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const softReload = (ms: number) => { if (reloadTimer.current) clearTimeout(reloadTimer.current); reloadTimer.current = setTimeout(() => reload(), ms); };
+
+  const answer = (q: Req, status: string, text: string) => {
+    haptic("tap");
+    setLocal((l) => ({ ...l, [q.id]: { status, answer: text || null } }));
+    setErrs((e) => { const n = { ...e }; delete n[q.id]; return n; });
+    setTimeout(() => advanceFrom(q.id), 260);
+    post({ action: "answer", requestId: q.id, status, answer: text }).then((res) => {
+      if (!res.ok) {
+        setLocal((l) => { const n = { ...l }; delete n[q.id]; return n; });
+        setErrs((e) => ({ ...e, [q.id]: String(res.error ?? "That didn't save. Try again.") }));
+        goTo(q.id, -1);
+        return;
+      }
+      // Two answers change which questions apply, so fetch those right away.
+      softReload(q.key === "occupancy" || q.key === "current_manager" ? 0 : 2500);
+    });
+  };
+
+  // Arrow keys and swipes move between questions.
+  const nav = useRef({ prev, next });
+  useEffect(() => { nav.current = { prev, next }; });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select")) return;
+      if (e.key === "ArrowRight") nav.current.next();
+      if (e.key === "ArrowLeft") nav.current.prev();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   if (!r) return (
     <div>
-      <Bezel id="checklist"><H2 sub="Nothing left for you here right now.">Your checklist</H2></Bezel>
-      <DeckNav onPrev={onPrev} onNext={onNext} nextLabel="Next" />
+      <Bezel id="checklist"><H2 sub={nReading ? `We’re reading ${nReading} of your ${nReading === 1 ? "file" : "files"}. Questions show up here when we’re done.` : "Nothing left for you here right now."}>Your questions</H2></Bezel>
+      <DeckNav onPrev={onPrev} onNext={leave} nextLabel="Next" />
     </div>
   );
 
   const multi = view.engagement.properties.length > 1;
+  const groups = REQ_DOCS[r.key] ?? [];
   return (
-    <div>
+    <div ref={top} style={{ scrollMarginTop: 90 }}>
+      <style>{DECK_CSS}</style>
       <Bezel id="checklist">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 10 }}>
           <p className="pm-num" style={{ margin: 0, fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted }}>
             Question {idx + 1} of {items.length}{multi || r.property_key === "*" ? ` · ${r.property_key === "*" ? "About you" : props.get(r.property_key)}` : ""}
           </p>
-          <span className="pm-num" style={{ fontSize: 13.5, color: T.muted }}>{answered} answered</span>
+          <span className="pm-num" style={{ fontSize: 13.5, color: T.muted }}>{answered} done</span>
         </div>
-        {/* One segment per question: filled = answered, ringed = this one */}
-        <div aria-hidden style={{ display: "flex", gap: 4, marginBottom: 6 }}>
+        {/* One segment per question: filled = answered, ringed = this one. Tap to jump. */}
+        <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
           {items.map((x, n) => (
-            <button key={x.id} type="button" tabIndex={-1} onClick={() => goTo(x.id)} style={{ flex: 1, height: 6, padding: 0, border: "none", borderRadius: 999, cursor: "pointer",
-              background: x.status !== "open" ? T.navy : "#ECE8E2", boxShadow: n === idx ? `0 0 0 2px #fff, 0 0 0 3.5px ${T.navy}` : "none", transition: `background-color 200ms ${T.ease}` }} />
+            <button key={x.id} type="button" aria-label={`Question ${n + 1}`} onClick={() => goTo(x.id, n > idx ? 1 : -1)} style={{ flex: 1, height: 18, padding: "6px 0", border: "none", background: "transparent", cursor: "pointer" }}>
+              <span style={{ display: "block", height: 6, borderRadius: 999, background: x.status !== "open" ? T.navy : "#ECE8E2", boxShadow: n === idx ? `0 0 0 2px #fff, 0 0 0 3.5px ${T.navy}` : "none", transition: `background-color 160ms ${T.ease}` }} />
+            </button>
           ))}
         </div>
-        <div key={r.id} className="pm-rise"><Ask r={r} post={post} reload={reload} onSaved={() => afterSave(r.id)} /></div>
+        {nReading > 0 && <p style={{ margin: "6px 0 0", fontSize: 14, color: T.muted }}>We’re reading {nReading} of your {nReading === 1 ? "file" : "files"}. Some questions may fill in on their own.</p>}
 
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${T.line}` }}>
+        <div
+          key={r.id}
+          className={dir > 0 ? "pm-in-r" : "pm-in-l"}
+          onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+          onTouchEnd={(e) => {
+            const s = touch.current; touch.current = null;
+            if (!s || (e.target as HTMLElement).closest("textarea")) return;
+            const dx = e.changedTouches[0].clientX - s.x, dy = e.changedTouches[0].clientY - s.y;
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? next : prev)();
+          }}
+        >
+          <Ask r={r} err={errs[r.id]} onAnswer={(status, text) => answer(r, status, text)}
+            upload={groups.length ? { label: DOC_GROUPS[groups[0]].label, jobs: uploader.jobs.filter((j) => j.tag === r.id), add: (f) => uploader.add(f, r.id), retry: uploader.run } : null} />
+        </div>
+
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${T.line}` }}>
           <Quiet onClick={() => setShowAll(!showAll)}>{showAll ? "Hide the list" : `See all questions (${items.length + locked.length})`}</Quiet>
           {showAll && (
             <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 2 }}>
               {items.map((x, n) => (
                 <li key={x.id}>
-                  <button type="button" onClick={() => goTo(x.id)} className="pm-focus" style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 44, padding: "6px 10px", border: "none", borderRadius: 10, cursor: "pointer", textAlign: "left", fontSize: 14.5, color: T.body, background: n === idx ? "#F1EEE9" : "transparent" }}>
+                  <button type="button" onClick={() => goTo(x.id, n > idx ? 1 : -1)} className="pm-focus" style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 44, padding: "6px 10px", border: "none", borderRadius: 10, cursor: "pointer", textAlign: "left", fontSize: 14.5, color: T.body, background: n === idx ? "#F1EEE9" : "transparent" }}>
                     <span><span className="pm-num" style={{ color: T.muted, marginRight: 8 }}>{n + 1}.</span>{x.short[0].toUpperCase() + x.short.slice(1)}{multi && x.property_key !== "*" ? ` · ${props.get(x.property_key)}` : ""}</span>
                     <Pill tone={x.status === "open" ? "grey" : "navy"}>{x.status === "open" ? "Not yet" : STATE_LABEL[x.status] ?? x.status}</Pill>
                   </button>
@@ -757,7 +875,7 @@ function Checklist({ view, post, reload, onPrev, onNext }: { view: View; post: P
           )}
         </div>
       </Bezel>
-      <DeckNav onPrev={idx > 0 || onPrev ? prev : undefined} onNext={next} nextLabel={r.status === "open" ? "Skip for now" : "Next"} />
+      <DeckNav onPrev={idx > 0 || onPrev ? prev : undefined} onNext={next} nextLabel={r.status === "open" && !uploader.jobs.some((j) => j.tag === r.id) ? "Skip for now" : "Next"} />
     </div>
   );
 }
@@ -771,34 +889,32 @@ function DeckNav({ onPrev, onNext, nextLabel }: { onPrev?: () => void; onNext: (
   );
 }
 
-function Ask({ r, post, reload, onSaved }: { r: Req; post: Post; reload: () => Promise<View | Gate | null>; onSaved: () => void }) {
+const CHOICE_LABEL: Record<string, string> = { occupied: "Yes, someone lives there", vacant: "No, it’s empty", yes: "Yes", no: "No" };
+
+function Ask({ r, err, onAnswer, upload }: { r: Req; err?: string; onAnswer: (status: string, text: string) => void; upload: null | { label: string; jobs: Job[]; add: (f: FileList) => void; retry: (j: Job) => void } }) {
   const [text, setText] = useState(r.status === "answered" && !r.choices ? r.answer ?? "" : "");
-  const [picked, setPicked] = useState<string | null>(r.status === "answered" ? r.answer : null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const send = async (status: string, answer = text) => {
-    setBusy(true); setErr(null);
-    const res = await post({ action: "answer", requestId: r.id, status, answer });
-    if (!res.ok) { setBusy(false); setErr(String(res.error ?? "Didn't save.")); setPicked(r.status === "answered" ? r.answer : null); return; }
-    await reload();
-    setBusy(false);
-    onSaved();
-  };
+  const picker = useRef<HTMLInputElement>(null);
+  const picked = r.status === "answered" ? r.answer : null;
   const opt = (label: string, status: string) => {
     const on = r.status === status;
     return (
-      <button type="button" disabled={busy} aria-pressed={on} onClick={() => send(status, "")} className="pm-press pm-focus" style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: "none", background: on ? T.navy : "#fff", boxShadow: on ? "none" : `inset 0 0 0 1px ${T.lineStrong}`, color: on ? T.cream : T.body, fontSize: 14, cursor: "pointer" }}>{label}</button>
+      <button type="button" aria-pressed={on} onClick={() => onAnswer(status, "")} className="pm-press pm-focus" style={{ minHeight: 42, padding: "0 15px", borderRadius: 999, border: "none", background: on ? T.navy : "#fff", boxShadow: on ? "none" : `inset 0 0 0 1px ${T.lineStrong}`, color: on ? T.cream : T.body, fontSize: 14, cursor: "pointer", transition: `background-color 120ms ${T.ease}, color 120ms ${T.ease}` }}>{label}</button>
     );
   };
+  const tick = <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.3l2.7 2.7 5.3-5.8" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  const sent = upload?.jobs ?? [];
+  const sentOk = sent.some((j) => j.state === "done");
   return (
-    <div style={{ padding: "16px 0 0" }}>
-      <p style={{ margin: 0, fontSize: 19, fontWeight: 600, color: T.ink, lineHeight: 1.4 }}>{r.question}</p>
+    <div style={{ padding: "14px 0 0" }}>
+      <p style={{ margin: 0, fontSize: 19, fontWeight: 600, color: T.ink, lineHeight: 1.4, textWrap: "balance" }}>{r.question}</p>
       <p style={{ margin: "6px 0 16px", fontSize: 15, color: T.muted, lineHeight: 1.5 }}>{r.why}</p>
       {r.hints.length > 0 && (
         <div style={{ borderRadius: 14, background: "#F7F5F2", padding: "12px 14px", marginBottom: 14 }}>
           <p style={{ margin: "0 0 6px", fontSize: 13.5, color: T.muted }}>We found this in your files. Is it right?</p>
           {r.hints.map((h, i) => <p key={i} className="pm-num" style={{ margin: "2px 0", fontSize: 15, color: T.ink }}><strong>{h.value}</strong> <span style={{ color: T.muted }}>from {h.from}{h.conflict ? " (another file shows something different)" : ""}</span></p>)}
-          {!r.hints.some((h) => h.conflict) && <button type="button" className="pm-link" style={{ fontSize: 14, marginTop: 6 }} disabled={busy} onClick={() => send("answered", `Owner says this is right: ${r.hints.map((h) => h.value).join("; ")}`)}>Yes, that’s right</button>}
+          {!r.hints.some((h) => h.conflict) && (
+            <button type="button" onClick={() => onAnswer("answered", `Owner says this is right: ${r.hints.map((h) => h.value).join("; ")}`)} className="pm-press pm-focus" style={{ marginTop: 10, minHeight: 44, padding: "0 18px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 14.5, fontWeight: 600, cursor: "pointer" }}>Yes, that’s right</button>
+          )}
         </div>
       )}
       {r.choices ? (
@@ -806,21 +922,21 @@ function Ask({ r, post, reload, onSaved }: { r: Req; post: Post; reload: () => P
           {r.choices.map((c) => {
             const on = picked === c;
             return (
-              <button key={c} type="button" disabled={busy} aria-pressed={on} onClick={() => { setPicked(c); send("answered", c); }} className="pm-press pm-focus"
-                style={{ minHeight: 48, padding: "0 20px", borderRadius: 999, border: "none", fontSize: 15, fontWeight: 600, cursor: busy ? "default" : "pointer", display: "inline-flex", alignItems: "center", gap: 8,
-                  background: on ? T.navy : "#fff", color: on ? T.cream : T.navy, boxShadow: on ? "none" : `inset 0 0 0 1.5px ${T.lineStrong}`, opacity: busy && !on ? 0.5 : 1,
-                  transition: `background-color 160ms ${T.ease}, color 160ms ${T.ease}, box-shadow 160ms ${T.ease}, opacity 160ms ${T.ease}` }}>
-                {on && (busy ? <Spinner size={14} /> : <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 7.3l2.7 2.7 5.3-5.8" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>)}
-                {({ occupied: "Yes, someone lives there", vacant: "No, it’s empty", yes: "Yes", no: "No" } as Record<string, string>)[c] ?? c}
+              <button key={c} type="button" aria-pressed={on} onClick={() => onAnswer("answered", c)} className="pm-press pm-focus"
+                style={{ minHeight: 52, padding: "0 22px", borderRadius: 999, border: "none", fontSize: 15.5, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
+                  background: on ? T.navy : "#fff", color: on ? T.cream : T.navy, boxShadow: on ? "none" : `inset 0 0 0 1.5px ${T.lineStrong}`,
+                  transition: `background-color 120ms ${T.ease}, color 120ms ${T.ease}, box-shadow 120ms ${T.ease}` }}>
+                {on && tick}{CHOICE_LABEL[c] ?? c}
               </button>
             );
           })}
         </div>
       ) : (
         <>
-          <textarea className="pm-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your answer" style={{ resize: "vertical" }} />
+          <textarea className="pm-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your answer"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && text.trim()) { e.preventDefault(); onAnswer("answered", text.trim()); } }} style={{ resize: "vertical" }} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
-            <button type="button" disabled={busy || !text.trim()} onClick={() => send("answered")} className="pm-press pm-focus" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 14, fontWeight: 600, cursor: text.trim() ? "pointer" : "default", opacity: text.trim() ? 1 : 0.4, display: "inline-flex", alignItems: "center", gap: 8 }}>{busy && <Spinner size={13} />}Save</button>
+            <button type="button" disabled={!text.trim()} onClick={() => onAnswer("answered", text.trim())} className="pm-press pm-focus" style={{ minHeight: 42, padding: "0 20px", borderRadius: 999, border: "none", background: T.navy, color: T.cream, fontSize: 14, fontWeight: 600, cursor: text.trim() ? "pointer" : "default", opacity: text.trim() ? 1 : 0.4 }}>Save</button>
             {opt("I don't know", "dont_know")}
             {opt("I don't have this", "dont_have")}
             {opt("Doesn't apply", "not_applicable")}
@@ -828,8 +944,27 @@ function Ask({ r, post, reload, onSaved }: { r: Req; post: Post; reload: () => P
           </div>
         </>
       )}
-      {r.status !== "open" && !busy && !err && <p style={{ margin: "12px 0 0", fontSize: 14, color: T.muted }}>Saved. You can change it any time.</p>}
-      {err && <p style={{ color: T.error, fontSize: 14, margin: "8px 0 0" }}>{err}</p>}
+
+      {upload && (
+        <div style={{ marginTop: 16, borderRadius: 14, background: "#F7F5F2", padding: "12px 14px" }}>
+          {sent.length === 0 ? (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 14.5, color: T.body }}>Have it on paper or in a file? Upload it and we’ll read it for you.</span>
+              <button type="button" onClick={() => picker.current?.click()} className="pm-press pm-focus" style={{ minHeight: 42, padding: "0 16px", borderRadius: 999, border: "none", background: "#fff", boxShadow: `inset 0 0 0 1px ${T.lineStrong}`, color: T.navy, fontSize: 14, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>Upload {upload.label.toLowerCase()}</button>
+            </div>
+          ) : (
+            <>
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>{sent.map((j) => <JobRow key={j.key} j={j} onRetry={() => upload.retry(j)} />)}</ul>
+              {sentOk && <p style={{ margin: "10px 0 0", fontSize: 14, color: T.body }}>Got it. We’re reading it now. If it answers this, you’ll see it here. You can move on.</p>}
+              <button type="button" className="pm-link" style={{ fontSize: 14, marginTop: 8 }} onClick={() => picker.current?.click()}>Add another file</button>
+            </>
+          )}
+          <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) upload.add(e.target.files); e.target.value = ""; }} />
+        </div>
+      )}
+
+      {r.status !== "open" && !err && <p style={{ margin: "12px 0 0", fontSize: 14, color: T.muted }}>Saved. You can change it any time.</p>}
+      {err && <p style={{ color: T.error, fontSize: 14, margin: "10px 0 0" }}>{err}</p>}
     </div>
   );
 }
