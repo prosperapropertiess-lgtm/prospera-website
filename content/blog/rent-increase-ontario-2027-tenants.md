@@ -176,7 +176,7 @@ This matters because of section 136 of the [Residential Tenancies Act](https://w
 
 - **Assuming every unit is capped.** Newer units may have no limit on the amount.
 - **Paying and saying nothing.** After a year, an illegal increase is generally treated as lawful.
-- **Withholding rent in protest.** Unpaid rent can lead to an eviction application. Pay, then dispute.
+- **Withholding rent in protest.** Unpaid rent can lead to an eviction application. Pay, then dispute. Our guide to [how eviction works in Ontario](/blog/can-landlord-evict-tenant-ontario-2026) explains the process.
 - **Not keeping the notice.** Save the form and the envelope or email it came in.
 - **Mixing up rent increases with new charges.** A landlord can't add most fees on top of rent. Our guide to [rental scams and illegal fees](/blog/rental-scams-london-ontario) explains which deposits are allowed.
 

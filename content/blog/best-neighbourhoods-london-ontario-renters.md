@@ -4,6 +4,7 @@ date: "2026-08-04"
 slug: "best-neighbourhoods-london-ontario-renters"
 excerpt: "Not sure where to live in London, Ontario? This guide breaks down the best neighbourhoods for renters in 2026 — rent ranges, vibe, transit, and who each area suits."
 category: "Neighbourhood Guides"
+audience: renters
 readTime: "13 min read"
 featuredImage: "https://images.unsplash.com/photo-1484154218962-a197022b5858?w=1200&h=630&fit=crop&auto=format&q=80"
 seoTitle: "Best Neighbourhoods in London Ontario for Renters 2026"
@@ -274,6 +275,13 @@ London has a significant newcomer population and is genuinely welcoming to newco
 
 ---
 
+## Related guides
+
+- [Living in London, Ontario without a car](/blog/living-in-london-ontario-without-a-car)
+- [How to rent an apartment in Ontario: a first-time guide](/blog/how-to-rent-an-apartment-ontario-first-time-guide)
+- [How much rent can you afford?](/blog/how-much-rent-can-i-afford-ontario)
+- [Setting up utilities in London, Ontario](/blog/setting-up-utilities-london-ontario)
+
 ## Finding a Rental in London
 
 The best places to search for rentals across London's neighbourhoods:
@@ -289,6 +297,5 @@ When you find something that looks right, contact the landlord the same day. The
 
 If you're not finding what you need right now, consider joining a rental alert list. A good property management company will contact you directly when something opens up that matches what you're looking for.
 
-<!-- INTERNAL LINK: anchor="tell us what you're looking for" target="/tenants#find-your-place" reason="Lead capture for renters not yet ready to commit" -->
 
-Prospera Properties manages rentals across London, St. Thomas, and Strathroy. [View what's currently available](/listings) or [tell us what you need](/tenants#find-your-place) — we'll reach out when something fits.
+Prospera Properties manages rentals across London, St. Thomas, and Strathroy. [View what's currently available](/homes) or [contact us](/contact) and tell us what you need.

@@ -1,185 +1,218 @@
 ---
-title: "Can a Landlord Evict a Tenant in Ontario in 2026?"
-excerpt: "Yes — but only for specific RTA-authorized reasons. Here are the legal grounds, the process, and the situations where Ontario landlords cannot evict."
-date: "2026-09-07"
+title: "Can a Landlord Evict a Tenant in Ontario? Your Rights, Step by Step"
+excerpt: "Only for reasons in the law, and only with an LTB order. See the legal reasons, the new 7-day N4 rule, what's illegal, and what to do if you get a notice."
+date: "2026-12-28"
 slug: "can-landlord-evict-tenant-ontario-2026"
 category: "Ontario Law"
-readTime: "9 min read"
-featuredImage: "https://images.unsplash.com/photo-1573164574511-73c773193279?w=1200&h=630&fit=crop&auto=format&q=80"
+audience: renters
+readTime: "11 min read"
+featuredImage: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=1200&h=630&fit=crop&auto=format&q=80"
 ---
 
-Yes, a landlord can evict a tenant in Ontario — but only for specific reasons listed in the *Residential Tenancies Act* (RTA). You cannot evict because the lease expired, because you changed your mind, or because you want the unit back for an unlisted reason. Every eviction must go through the Landlord and Tenant Board (LTB), and every step must follow the RTA precisely.
+Can a landlord evict a tenant in Ontario? Yes, but only for a reason listed in the *Residential Tenancies Act* (RTA), and only with an eviction order from the Landlord and Tenant Board (LTB). A notice on your door does not end your tenancy, and you do not have to move out by the date on it.
 
-This guide covers when you can evict, when you cannot, and what the process looks like in 2026.
+If you just got a notice, read the "What to do if you get a notice" section first. Then come back for the details.
 
----
+| Quick answer | |
+|---|---|
+| Can a landlord evict me for no reason? | No. Every eviction needs a legal reason. |
+| Does my lease ending mean I must leave? | No. You usually go month-to-month on the same terms. |
+| Does a notice mean I must move out? | No. The landlord still needs an LTB hearing and order. |
+| Who can physically remove me? | Only the Sheriff (Court Enforcement Office), with an LTB order. |
+| Can the landlord change the locks? | Not without an LTB order. That is an illegal lockout. |
 
-## The short answer
+Most of these rules don't apply if you share a kitchen or bathroom with the owner or their close family. That kind of living arrangement is usually outside the RTA.
 
-Ontario law protects tenants from arbitrary eviction. A tenancy does not end automatically when a fixed-term lease expires. It does not end because a landlord sends an email, posts a notice, or changes the locks. It ends only when:
-
-- The tenant chooses to leave and gives proper notice, or
-- The LTB issues an eviction order and the Sheriff enforces it.
-
-If you try to end a tenancy any other way, you are violating the RTA and exposing yourself to fines, rent abatements, and T2 applications.
-
----
-
-## Situations where you CAN evict
-
-### 1. Non-payment of rent
-
-This is the most common eviction ground. If a tenant hasn't paid rent by the first day it's due, you can serve an [N4 notice (Notice to End Tenancy for Non-Payment of Rent)](/blog/n4-notice-ontario). The N4 gives the tenant 14 days to pay the full amount owing.
-
-If they don't pay and don't move out, you file an [L1 application](/blog/l1-application-ontario-landlord-guide) with the LTB. The L1 opens the eviction process.
-
-One important rule: the N4 amount must be exact. If you overstate the rent owing — even by a few dollars — the notice is void.
-
-### 2. Persistent late payment
-
-A tenant who pays rent but consistently pays late can be evicted under the N8 ground. This requires documenting a pattern of late payments over multiple months. You cannot serve an N8 after a single late payment.
-
-The N8 gives the tenant 60 days' notice. If the tenant disputes it, the LTB will look at the actual payment history.
-
-### 3. Damage to the property
-
-If a tenant, their guests, or another occupant causes wilful or negligent damage, you have two options depending on severity:
-
-- **N5 notice** — for the first instance. The tenant has 7 days to fix the damage or the issue. If they do, you cannot proceed. If they don't, or if a second N5-level offence occurs within 6 months, you can apply to the LTB.
-- **N7 notice** — for severe damage. No repair period. Apply directly to the LTB.
-
-Document everything with photos, written descriptions, and repair estimates.
-
-### 4. Illegal activity
-
-If a tenant is conducting illegal activity in the unit or on the property — drug trafficking, weapons offences, and similar — you can serve an N6 notice. This applies to the tenant, their guests, or another occupant.
-
-An N6 allows you to apply to the LTB immediately without giving the tenant a chance to remedy the situation.
-
-### 5. Interfering with other tenants or the landlord
-
-If a tenant is causing serious problems for other residents — prolonged noise, harassment, threats — you can serve an N5. As noted above, a first N5 gives the tenant a 7-day chance to stop the behaviour. A second within 6 months allows you to apply to the LTB without giving another chance.
-
-### 6. Landlord or immediate family moving in
-
-If you genuinely need the unit for yourself, your spouse, a parent, or a child, you can serve an [N12 notice](/blog/n12-notice-ontario). The rules are specific:
-
-- You must give at least 60 days' notice, expiring on the last day of a rental period.
-- You must pay the tenant one month's rent as compensation when they move out.
-- You or the family member must actually move in and stay for at least one year.
-
-The LTB has cracked down on fraudulent N12 notices. If you serve an N12 but then rent the unit to someone else, the former tenant can apply for significant compensation.
-
-### 7. Renovations requiring vacant possession (N13)
-
-The N13 applies when you need the unit empty to do renovations or repairs that require a building permit and cannot be done while the tenant lives there. This is a high bar — minor repairs don't qualify.
-
-You must pay the tenant three months' rent as compensation or offer them the right of first refusal to return at the same rent.
-
-### 8. Conversion to non-residential use
-
-If you're converting the rental unit to a non-residential use — an office, for example — an N13 also applies with the same 120-day notice period.
+*This is general information about renting in Ontario. Your situation may be different. For legal advice, speak with a licensed paralegal or lawyer.*
 
 ---
 
-## Situations where you CANNOT evict
+## How eviction works in Ontario: notice, hearing, order, Sheriff
 
-This is where most Ontario landlord mistakes happen.
+Eviction in Ontario is a four-step process. Skipping a step makes it illegal.
 
-### You cannot evict because the lease ended
+1. **Notice.** The landlord gives you an official LTB form (an "N" form) that names the reason and a termination date.
+2. **Application.** If you don't leave or fix the problem, the landlord files an application with the LTB (an "L" form). You will get a copy and a hearing date.
+3. **Hearing and order.** You can attend, tell your side and show evidence. An LTB member decides whether to end the tenancy and when.
+4. **Enforcement.** If there is an eviction order and you are still there after the date on it, only the Sheriff can remove you. Your landlord can't.
 
-A fixed-term lease (say, a 1-year lease ending August 31) does not end the tenancy on its own. Under [RTA Section 38](/blog/overholding-tenant-ontario), the tenancy automatically converts to a month-to-month arrangement on the same terms. The tenant has the legal right to stay. You cannot issue an eviction notice, change the locks, or harass the tenant to leave.
-
-If you want the unit back, you need a legitimate RTA ground — own use (N12), renovations (N13), or the tenant must choose to leave voluntarily.
-
-### You cannot evict for no reason
-
-Ontario does not have "no-fault" eviction. There is no equivalent of a 60-day or 90-day notice to vacate without cause. Every notice must fit an RTA ground. A landlord who serves a notice without a valid ground is issuing a void notice, and proceeding on it is an illegal lockout.
-
-### You cannot evict in retaliation
-
-Serving an eviction notice because a tenant complained about repairs, contacted a bylaw officer, or exercised their rights under the RTA is illegal retaliation under RTA Section 97. The LTB treats this seriously. A 6-month rebuttable presumption applies: if you serve an N5, N12, or N8 within 6 months of a tenant exercising their rights, the LTB presumes retaliation unless you can prove otherwise.
-
-### You cannot evict by cutting utilities or changing locks
-
-Cutting heat, water, electricity, or internet to pressure a tenant into leaving is a violation of [RTA Section 21](/blog/vital-services-cutoff-ontario-landlords). Changing the locks without an LTB order is an illegal lockout under RTA Section 37(3). Both can result in fines up to $25,000, rent abatement orders, and damages at the LTB. Police will not assist with an illegal lockout — they will side with the tenant.
-
-### You cannot evict between a fixed-term lease
-
-If a tenant is in a fixed-term lease (year 1 of a 12-month lease, for example), you generally cannot serve an N8 for persistent late payment or an N12 for own use and have the notice expire before the lease end date. The RTA requires that certain notices expire on the last day of a rental period, which for a fixed-term lease is the last day of the term.
+Most of these steps take weeks or months. That gives you time to get help, pay what you owe, fix the problem or plan a move.
 
 ---
 
-## The eviction process in Ontario (2026)
+## The legal reasons a landlord can use to end a tenancy
 
-Every eviction goes through the same basic pipeline:
+Each reason has its own notice form. Here are the main ones a renter is likely to see.
 
-1. **Serve the notice** — the correct form, with the correct information, delivered in the correct way (in person, by mail, or by email if the tenant has agreed to email service under RTA s.191).
-2. **Wait the notice period** — 14 days for N4, 7 days for N5, 60 days for N8/N12, 120 days for N13.
-3. **Apply to the LTB** — file the appropriate L-application (L1 for non-payment, L2 for behaviour/damage, etc.) if the tenant hasn't complied or moved out.
-4. **Attend the hearing** — you'll present evidence; the tenant has the right to respond.
-5. **Receive the order** — if successful, the LTB issues an eviction order. For L1 orders, there's an 11-day void period during which the tenant can pay all rent owing and void the order.
-6. **Enforce with the Sheriff** — if the tenant doesn't leave after the order takes effect, file with the Court Enforcement Office (Sheriff) to have them removed.
+| Form | Reason | Minimum notice (general rule) |
+|---|---|---|
+| N4 | Rent not paid | 7 days for notices given on or after Sept 21, 2026 |
+| N5 | Damage, or substantially interfering with others | First notice: you usually get 7 days to fix or stop it |
+| N6 | Illegal act, or misrepresenting income in subsidized housing | Varies by situation |
+| N7 | Serious problems (for example, seriously impairing safety) | Varies by situation |
+| N8 | Persistent late payment, or no longer qualifying for subsidized housing | 60 days, ending on the last day of a rental period |
+| N12 | Landlord, a family member or a buyer moving in | 60 days, ending on the last day of a rental period |
+| N13 | Demolition, conversion, or repairs that need the unit empty | 120 days, ending on the last day of a rental period |
 
-For full details on each step, see our [complete eviction guide](/blog/evicting-tenant-ontario).
+The rules above are a general guide. Exact periods depend on your type of tenancy, so check the form itself and the [Residential Tenancies Act](https://www.ontario.ca/laws/statute/06r17).
 
-### How long does it take?
+### Unpaid rent (N4) and the new 7-day rule
 
-In London and Middlesex County in 2026, realistic timelines look like this:
+Unpaid rent is the most common reason for eviction. For N4 notices given on or after September 21, 2026, the termination date can be as little as 7 days away, down from 14. The [LTB confirmed this change](https://tribunalsontario.ca/2026/09/21/ltb-operational-update-legislative-changes-at-the-landlord-and-tenant-board-effective-september-21-2026/) and posted an updated N4 form.
 
-- **L1 (non-payment)**: 8–14 weeks from filing to hearing, plus 4–8 weeks for Sheriff enforcement after the order
-- **L2 (behaviour/damage)**: 10–16 weeks depending on complexity
-- **N12 (own use)**: 60-day notice period, then 8–16 weeks at the LTB if disputed
+Here is the part most renters miss. If you pay the full amount on the N4 before the termination date, the notice is void. You stay.
 
-For a detailed breakdown, see [how long does eviction take in Ontario](/blog/how-long-does-eviction-take-ontario).
+Even after the landlord applies to the LTB, paying everything owed (plus the landlord's filing fee) before the Sheriff enforces an order can often stop the eviction. Ask a legal clinic about the exact timing in your case.
+
+### Persistent late payment (N8)
+
+A landlord can't use an N8 after one late payment. From September 21, 2026, the LTB says rent counts as persistently late if it arrives more than 7 days after the due date at least three times in six months.
+
+A payment isn't counted as late if the landlord applied it to another debt, such as older arrears. Keep your own record of every payment and receipt.
+
+### Damage or disturbing others (N5)
+
+A first N5 usually gives you 7 days to stop the behaviour or fix the damage. If you do, the notice is void.
+
+If the same kind of problem happens again within six months, the landlord can give a second notice. You can't void that one by fixing the problem, so take a first N5 seriously.
+
+### Landlord or family moving in (N12)
+
+A landlord who is a person (not a corporation) can end a tenancy if they, their spouse, their child, their parent, their spouse's child or parent, or a caregiver for one of them will genuinely live there for at least a year. A buyer who has signed an agreement to purchase can use the same reason in some buildings.
+
+The notice gives at least 60 days and ends on the last day of a rental period. For a fixed-term lease, it can't end before the term does.
+
+Compensation changed on September 21, 2026. According to the LTB's update, a landlord's-own-use N12 given on or after that date with at least 120 days' notice doesn't require the usual compensation.
+
+With less notice, the landlord generally still owes you one month's rent (or another unit you accept), paid by the termination date. Purchaser N12s are not covered by the 120-day change.
+
+### Renovations, demolition or conversion (N13)
+
+The N13 is for work so major that the unit must be empty, like a demolition or repairs that need a building permit. It gives at least 120 days' notice.
+
+Depending on the building and the reason, you may be owed compensation or have a right to move back in at the same rent. If you want to return, tell the landlord in writing before you move out. The rules here are detailed, so get legal help early.
 
 ---
 
-## Common mistakes landlords make
+## When a landlord can't evict you
 
-**Serving the notice incorrectly.** Wrong form, wrong amount, wrong date, wrong delivery method — any of these can void your notice. The LTB will dismiss the application, and you'll restart from scratch. See our record-keeping guide for [documentation standards](/blog/landlord-record-keeping-ontario).
+Ontario law is clear on these. If any of them describe your situation, you have strong rights.
 
-**Accepting partial rent after serving an N4.** If you accept any rent after serving an N4, it can void the notice under RTA Section 59(2). Track payments carefully and consult a paralegal before accepting partial payment.
+### Your lease ended
 
-**Trying to negotiate outside the LTB.** A verbal agreement with the tenant to leave by a certain date is not enforceable. Use an [N11 (Agreement to Terminate)](/blog/n11-agreement-to-end-tenancy-ontario) if the tenant agrees to vacate — it gives you an enforceable LTB record.
+A one-year lease ending does not end your tenancy. Under the RTA, you usually become a month-to-month tenant on the same terms. The landlord still needs one of the legal reasons above to make you leave.
 
-**Missing the filing window.** For some grounds (N12, N13), there are deadlines for when you must file after serving the notice. Missing those windows can void the process.
+### For no reason, or because they want higher rent
 
-**Not preparing for the hearing.** The LTB hearing is where the eviction is won or lost. Show up with organized evidence: rent ledger, notice copies, certificates of service, photos, and correspondence. Read our [LTB hearing preparation guide](/blog/ltb-hearing-preparation-ontario-landlords) before your first hearing.
+There is no "no-fault" eviction in Ontario. A landlord can't end your tenancy just to find a new tenant who will pay more.
+
+Most rent increases have their own rules and notice. See our guide to the [rent increase rules for 2027](/blog/rent-increase-ontario-2027-tenants).
+
+### Because you asked for repairs or called the City
+
+The LTB must refuse to evict you if the real reason is that you complained to a government body or tried to enforce your rights. This includes asking for repairs or calling a by-law officer.
+
+Keep copies of your repair requests and the dates. Our guide on [what to do when your landlord won't fix repairs](/blog/landlord-wont-fix-repairs-ontario) explains how to document them.
+
+### Because you have a pet
+
+A "no pets" clause in a lease is void in Ontario. A landlord can act only if the pet causes real problems, such as damage, serious allergies for others, or a danger. Condo rules can be different.
+
+### By changing the locks or cutting services
+
+Changing your locks without an LTB order is an illegal lockout, according to the [LTB's lockout brochure](https://tribunalsontario.ca/documents/ltb/Brochures/If%20You%20are%20Locked%20out%20of%20Your%20Unit%20Information%20for%20Tenants.html). So is removing your things. Cutting heat, water or electricity to push you out also breaks the law.
+
+The province lists these as [rental housing offences](https://www.ontario.ca/page/rental-housing-offences). A conviction can bring a fine of up to $50,000 for a person or $250,000 for a corporation. If your heat is off right now, see [no heat in your apartment](/blog/no-heat-in-apartment-ontario).
+
+---
+
+## What to do if you get an eviction notice
+
+Stay calm and move step by step. A notice starts a process. It doesn't end your home.
+
+1. **Read the form.** Note which "N" form it is, the reason, the termination date and any amount owing.
+2. **Check the basics.** Is it an official LTB form? Is the amount right? Are the dates and your name and address correct? Mistakes can matter at a hearing.
+3. **Don't ignore it.** If it's an N4, paying in full before the termination date voids it. If it's an N5, fixing the problem within 7 days usually voids it.
+4. **Don't sign anything yet.** An N11 is an agreement to end your tenancy. You don't have to sign one, and signing can end your right to stay. Get advice first.
+5. **Gather evidence.** Rent receipts, bank records, texts, emails, photos and repair requests. Write a short timeline with dates.
+6. **Get free legal help.** See the contacts below. Do this before any deadline.
+7. **Watch for an LTB hearing notice.** If the landlord applies, you'll get a Notice of Hearing. Go to the hearing. If you don't, the LTB may decide without your side.
+
+### New rule at rent hearings: pay 50% first to raise other issues
+
+From September 21, 2026, the LTB says that if a landlord files for unpaid rent on or after that date, a tenant who wants to raise other issues at the hearing (for example, repairs) must first pay the landlord half the claimed arrears. The payment is due at least 7 days before the hearing and goes directly to the landlord.
+
+Keep proof of that payment. Ask a legal clinic how this rule applies to your case before you pay or skip it.
+
+---
+
+## A worked example (hypothetical)
+
+*This example is made up to show the timeline. It doesn't describe a real tenant.*
+
+Sam rents a one-bedroom on a month-to-month tenancy. Rent is due on the 1st. Sam's hours were cut, and January rent is $600 short.
+
+On January 5, the landlord gives Sam an N4 for $600. Because the notice was given after September 21, 2026, the termination date can be as early as January 12.
+
+| Date | What happens | Sam's options |
+|---|---|---|
+| Jan 5 | N4 given for $600 | Pay $600 by the termination date and the notice is void |
+| Jan 12 | Termination date passes, still unpaid | Sam doesn't have to move out yet |
+| Later | Landlord files an L1 with the LTB | Sam gets a hearing notice; calls legal help |
+| Hearing | Sam asks for a repayment plan | LTB may order a plan or an eviction with conditions |
+| After an order | If Sam pays all arrears plus costs | The eviction can often be stopped before the Sheriff acts |
+
+The point: at every stage, Sam has options. Waiting and doing nothing is the only choice that usually makes things worse.
+
+---
+
+## Common mistakes renters make with eviction notices
+
+- **Moving out by the notice date out of fear.** You don't have to leave until the LTB orders it (unless you choose to).
+- **Signing an N11 without advice.** It ends your tenancy by agreement and is hard to undo.
+- **Skipping the hearing.** Not showing up usually means the landlord's version is the only one heard.
+- **Paying cash with no receipt.** You have a legal right to a receipt on request. Use a method that leaves a record.
+- **Withholding rent over repairs.** This can lead to an N4. Use the LTB's repair process instead.
+- **Waiting too long for help.** Free legal help has the most options before deadlines pass.
+
+If you do decide to leave, our [moving out checklist](/blog/moving-out-checklist-ontario-tenant) covers notice, the walkthrough and getting your deposit back.
+
+---
+
+## Free legal help for tenants in Ontario
+
+You don't need money to get help. Start with these:
+
+- **Legal Aid Ontario:** 1-800-668-8258. They can connect you with your local community legal clinic.
+- **Tenant Duty Counsel:** Free same-day advice at LTB hearings, available through Legal Aid Ontario.
+- **Steps to Justice:** A free [Eviction Solution Explorer](https://stepstojustice.ca/guided-pathways/housing-law-eviction-solution-explorer/) from CLEO that walks you through your options.
+- **LTB forms and guides:** [Tribunals Ontario, Landlord and Tenant Board](https://tribunalsontario.ca/ltb/).
+
+If you may lose your home soon, call 211 to find local housing and emergency supports.
 
 ---
 
 ## FAQ
 
-**Q: Can I evict a tenant without a reason in Ontario?**
-No. Every eviction requires a ground listed in the RTA. Ontario has no "no-fault" eviction mechanism.
+**How long does a landlord have to give you to move out in Ontario?**
+It depends on the reason. It can be 7 days on an N4 for unpaid rent, 60 days for an N12, or 120 days for an N13. Even then, you only have to leave after an LTB order.
 
-**Q: My tenant's lease expired. Can I evict them now?**
-No. A fixed-term lease expiry does not end the tenancy. It automatically becomes month-to-month. You need an RTA ground to end it.
+**Can a landlord evict you in winter in Ontario?**
+There is no winter ban on evictions in Ontario. [Steps to Justice notes](https://stepstojustice.ca/questions/housing-law/what-happens-if-there-is-eviction-order-and-i-dont-move/) that the Sheriff can enforce an eviction order at any time of year. The same legal reasons and LTB process still apply.
 
-**Q: Can I evict a tenant for refusing repairs I offered to do?**
-No. Refusing a landlord's access for repairs — if the landlord gave proper 24-hour written notice — is a separate issue. You would need to serve proper notice of entry and, if access continues to be denied, apply to the LTB for an order. You cannot evict for this alone.
+**Can a landlord evict a tenant without going to the LTB?**
+No. Unless you agree to leave, only an LTB order, enforced by the Sheriff, can make you move.
 
-**Q: Can I evict a tenant for having unauthorized pets?**
-Not directly. A no-pets clause is void under RTA Section 14. You can serve an N5 if the pet is causing damage or disturbing other tenants. You cannot evict simply for having a pet.
+**Can my landlord evict me if they sell the house?**
+A sale alone doesn't end your tenancy. The new owner takes over your lease. A buyer who plans to live there may use an N12 in some cases, with the usual notice and process.
 
-**Q: Can I evict month-to-month tenants more easily than those on a fixed term?**
-No. The grounds for eviction are the same. Month-to-month tenants have the same protections as fixed-term tenants. The only difference is that some notice expiry dates are easier to calculate.
-
-**Q: Can I evict for non-payment if the tenant owes only one month?**
-Yes. Once rent is one day late, you can serve an N4. The amount doesn't matter — one day's late rent is sufficient to start the process. In practice, most landlords wait a few days before serving the notice.
-
-**Q: What if the tenant just refuses to leave after I win at the LTB?**
-File with the Court Enforcement Office (Sheriff). Once you have a valid LTB order, the Sheriff can physically remove the tenant. Do not attempt to remove them yourself.
+**Can I be evicted for having roommates?**
+It depends on your lease and the situation. Our guide to [splitting rent with roommates](/blog/splitting-rent-with-roommates) covers how to set things up so everyone is protected.
 
 ---
 
-## The bottom line
+## Next step
 
-Yes, landlords in Ontario can evict tenants — but only through the LTB, only for RTA-authorized reasons, and only after following every procedural step correctly. Shortcuts don't save time; they add months to the process when the notice gets voided.
+If you've received a notice, call Legal Aid Ontario or a community legal clinic today, and keep paying rent if you can. Most eviction problems are easier to solve early.
 
-If you're managing the eviction process while also managing the rest of the property — rent collection, maintenance, tenant communication — it adds up fast. Prospera Properties handles property management for small landlords (1–5 units) in London, St. Thomas, and Strathroy, Ontario. If you'd like to talk through your situation, [reach out to us](/contact).
-
----
-
-*For current RTA provisions, see the [Ontario Residential Tenancies Act](https://www.ontario.ca/laws/statute/06r17) and the [Landlord and Tenant Board](https://tribunalsontario.ca/ltb/) website.*
+Want practical renting tips for London and Southwestern Ontario? Rentmatch, from Prospera Properties, shares local rental updates and plain-language guides for renters. And if you're planning a move, you can browse [current rentals from Prospera Properties](/homes).

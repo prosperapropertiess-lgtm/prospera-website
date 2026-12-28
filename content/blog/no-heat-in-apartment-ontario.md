@@ -165,6 +165,8 @@ Being cold is miserable. Some quick fixes are dangerous. The City of Toronto's [
 
 Make sure your smoke and carbon monoxide alarms work. If someone feels dizzy, sick or confused and you suspect carbon monoxide, get outside and call **911**.
 
+Cold weather also brings wet, foggy windows. Our guide to [condensation on apartment windows](/blog/condensation-on-apartment-windows) explains what's normal and when to report it.
+
 If your home becomes unsafe to stay in, call 911 for emergencies. To find shelter or housing help in London, call **211**.
 
 ## Common mistakes renters make

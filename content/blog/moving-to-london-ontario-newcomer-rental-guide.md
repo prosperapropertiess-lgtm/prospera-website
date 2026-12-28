@@ -4,6 +4,7 @@ date: "2026-08-07"
 slug: "moving-to-london-ontario-newcomer-rental-guide"
 excerpt: "New to London, Ontario? This guide covers how to rent as a newcomer — no Canadian credit, scam avoidance, documents, tenant rights, and neighbourhoods explained."
 category: "Newcomers"
+audience: renters
 readTime: "11 min read"
 featuredImage: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&h=630&fit=crop&auto=format&q=80"
 seoTitle: "Newcomer Rental Guide: Moving to London Ontario 2026"
@@ -60,8 +61,8 @@ A bank statement showing you have several months of rent saved goes a long way. 
 **3. Provide a letter from your institution**
 If you're a student, a letter from Fanshawe or Western confirming your enrollment and study permit can support your application. Some landlords are very familiar with international students and will accept this instead of a credit check.
 
-**4. Offer to pay a few months upfront**
-Note: in Ontario, a landlord cannot legally demand more than first and last month's rent. However, you can *offer* to prepay additional months voluntarily as a gesture of good faith — some landlords accept this. Never let a landlord demand it as a condition of renting.
+**4. Be careful with offers to pay rent up front**
+In Ontario, the only deposits a landlord can collect are a rent deposit (up to one month, used for your last month) and a refundable key deposit. The rules around paying extra months in advance aren't simple, so talk to a community legal clinic before you offer. Never pay before you've seen the unit and signed a lease. Our guide to [rental credit checks in Ontario](/blog/rental-credit-check-ontario) covers other ways to apply with thin credit.
 
 **5. Work with landlords who are used to newcomers**
 London has many landlords near Fanshawe and Western who have rented to international students for years. They understand the situation. Target properties near those campuses or work with property managers who deal with newcomers regularly.
@@ -72,7 +73,7 @@ London has many landlords near Fanshawe and Western who have rented to internati
 
 ## How to Spot Rental Scams — and Avoid Them
 
-Newcomers and international students are targeted by rental scams more than anyone else. Scammers know you're searching from overseas, you're in a hurry, and you don't know what normal looks like yet.
+Newcomers and international students are frequent targets of rental scams. For the full list of red flags and where to report, see our guide to [rental scams in London, Ontario](/blog/rental-scams-london-ontario). Scammers know you're searching from overseas, you're in a hurry, and you don't know what normal looks like yet.
 
 ### Common scam patterns
 
@@ -218,12 +219,19 @@ A one-bedroom in most London neighbourhoods runs $1,400–$1,750/month. Two-bedr
 
 ---
 
+## Related guides
+
+- [Setting up utilities in London, Ontario](/blog/setting-up-utilities-london-ontario)
+- [Living in London, Ontario without a car](/blog/living-in-london-ontario-without-a-car)
+- [Best neighbourhoods in London, Ontario for renters](/blog/best-neighbourhoods-london-ontario-renters)
+- [Can a landlord evict a tenant in Ontario?](/blog/can-landlord-evict-tenant-ontario-2026)
+
 ## Ready to Find a Place?
 
 If you're looking for a rental in London, St. Thomas, or Strathroy, Prospera Properties manages a small number of well-maintained units. Every property is professionally managed — clear lease, fair process, real answers when you have questions.
 
 <!-- INTERNAL LINK: anchor="view current available rentals" target="/listings" reason="Direct conversion CTA for renters ready to browse" -->
 
-[View current available rentals →](/listings)
+[View current available rentals →](/homes)
 
 Or if nothing is available right now, join our rental alerts and you'll hear from us first when something opens up. Our properties tend to move quickly — see for yourself.

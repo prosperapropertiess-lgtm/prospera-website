@@ -4,6 +4,7 @@ date: "2026-08-01"
 slug: "fanshawe-college-off-campus-housing-guide"
 excerpt: "Moving to Fanshawe College in London, Ontario? This guide covers the best neighbourhoods, average rents, transit tips, and how to apply for a rental safely."
 category: "Renter Guides"
+audience: renters
 readTime: "11 min read"
 featuredImage: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200&h=630&fit=crop&auto=format&q=80"
 seoTitle: "Fanshawe College Off-Campus Housing Guide 2026"
@@ -131,7 +132,7 @@ A co-signer is someone who signs the lease with you and agrees to be responsible
 
 ## What to Watch Out For (Rental Scams and Red Flags)
 
-Unfortunately, students are a common target for rental scams. Here's how to protect yourself:
+Unfortunately, students are a common target for rental scams. Here's how to protect yourself (our full guide to [rental scams in London, Ontario](/blog/rental-scams-london-ontario) has more red flags and reporting steps):
 
 **Never send money before seeing the unit in person.** A landlord who asks you to e-transfer a deposit before you've viewed the property is almost certainly a scammer. Legitimate landlords show you the unit first.
 
@@ -219,10 +220,17 @@ Several LTC routes connect the Fanshawe campus area to downtown. Route 4 (Dundas
 
 ---
 
+## Related guides
+
+- [Best neighbourhoods in London, Ontario for renters](/blog/best-neighbourhoods-london-ontario-renters)
+- [How to split rent with roommates](/blog/splitting-rent-with-roommates)
+- [Living in London, Ontario without a car](/blog/living-in-london-ontario-without-a-car)
+- [Apartment viewing checklist](/blog/apartment-viewing-checklist)
+
 ## Ready to Find Your Place?
 
 August is the busiest month for student rentals in London. If you're still looking, the window is narrow — but units do still come available.
 
 Prospera Properties manages rental homes across London and surrounding areas. If you want to see what's currently available or get notified when a new unit comes open that fits your budget and location, reach out directly. We work with students and newcomers regularly, and we'll give you a straight answer on what's available and what it costs — no runaround.
 
-[View available rentals](/listings) or [contact us](/contact) to get on the notification list.
+[View available rentals](/homes) or [contact us](/contact) to get on the notification list.

@@ -4,6 +4,7 @@ date: "2026-08-03"
 slug: "western-university-off-campus-housing-guide"
 excerpt: "Moving to Western University in London, Ontario? This guide covers the best neighbourhoods, 2026 rent ranges, transit options, and how to apply for a rental safely."
 category: "Renter Guides"
+audience: renters
 readTime: "12 min read"
 featuredImage: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&h=630&fit=crop&auto=format&q=80"
 seoTitle: "Western University Off-Campus Housing Guide 2026"
@@ -150,7 +151,7 @@ A **co-signer** is someone who agrees to be responsible for the rent if you can'
 
 ## Rental Scams to Watch For
 
-Students are a common target for rental fraud. A few things to know:
+Students are a common target for rental fraud. A few things to know (our guide to [rental scams in London, Ontario](/blog/rental-scams-london-ontario) has the full list of red flags):
 
 **Never e-transfer money before seeing the unit in person.** A landlord who asks for a deposit, first month's rent, or any money before you have seen the property is almost certainly running a scam. Legitimate landlords show you the property first.
 
@@ -242,6 +243,13 @@ Basement apartments near Western are common and many are well-maintained. Before
 
 ---
 
+## Related guides
+
+- [Best neighbourhoods in London, Ontario for renters](/blog/best-neighbourhoods-london-ontario-renters)
+- [How to split rent with roommates](/blog/splitting-rent-with-roommates)
+- [Living in London, Ontario without a car](/blog/living-in-london-ontario-without-a-car)
+- [Apartment viewing checklist](/blog/apartment-viewing-checklist)
+
 ## Ready to Find Your Place?
 
 August is one of the busiest months for student rentals near Western. If you're still looking, move quickly — but don't panic. Units do still come available through August and even into September.
@@ -250,4 +258,4 @@ August is one of the busiest months for student rentals near Western. If you're 
 
 Prospera Properties manages rental homes across London and the surrounding area. If you want to see what's currently available or get added to our list so we contact you the moment something opens up near campus, reach out directly. We work with Western students and international students regularly — we'll give you a straight answer on what's available and what you'll need to apply.
 
-[View available rentals in London](/listings) or [tell us what you're looking for](/tenants#find-your-place) and we'll be in touch when something matches.
+[View available rentals in London](/homes) or [contact us](/contact) and tell us what you're looking for.

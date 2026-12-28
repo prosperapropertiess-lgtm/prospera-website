@@ -200,13 +200,13 @@ Pests and mould are common repair complaints. Report them in writing like any ot
 
 **Pests.** Infestations of rodents or vermin are one of the LTB's examples of a unit that may be unfit to live in. Report them early, before they spread. If pest control is booked, follow any prep steps you're given.
 
-**Mould.** The Middlesex-London Health Unit's [indoor safety page](https://www.healthunit.com/community-safety/safetyindoors/) says there are no official safety limits for mould in indoor air, so testing isn't useful. The fix is to find and repair the moisture problem. Mould can cause coughing, wheezing and eye, nose or throat irritation, especially for children, older adults and people with asthma.
+**Mould.** The Middlesex-London Health Unit's [indoor safety page](https://www.healthunit.com/community-safety/safetyindoors/) says there are no official safety limits for mould in indoor air, so testing isn't useful. The fix is to find and repair the moisture problem. If the water shows up on your windows in winter, see our guide to [condensation on apartment windows](/blog/condensation-on-apartment-windows). Mould can cause coughing, wheezing and eye, nose or throat irritation, especially for children, older adults and people with asthma.
 
 **Who to call.** The health unit says rental housing standards problems, including pests, go to your municipal by-law office. For health questions in London or Middlesex County, you can call the health unit at 519-663-5317. St. Thomas residents should check with their municipal office about their local health unit.
 
 ## Worried your landlord will retaliate?
 
-Many renters stay quiet because they fear an eviction notice. The law protects you here.
+Many renters stay quiet because they fear an eviction notice. The law protects you here. (For how eviction works step by step, see [can a landlord evict a tenant in Ontario](/blog/can-landlord-evict-tenant-ontario-2026).)
 
 Under section 83(3) of the Act, the LTB must refuse to evict you if the real reason for the landlord's application is that you:
 

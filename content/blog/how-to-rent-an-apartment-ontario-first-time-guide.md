@@ -4,6 +4,7 @@ date: "2026-08-10"
 slug: "how-to-rent-an-apartment-ontario-first-time-guide"
 excerpt: "Renting your first apartment in Ontario? This step-by-step guide covers applications, documents, lease signing, and your rights — written for London, Ontario renters."
 category: "Renter Guides"
+audience: renters
 readTime: "11 min read"
 featuredImage: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1200&h=630&fit=crop&auto=format&q=80"
 seoTitle: "How to Rent an Apartment in Ontario: First-Timer's Guide"
@@ -73,7 +74,7 @@ Most rentals in London are listed through a handful of platforms:
 
 <!-- INTERNAL LINK: anchor="see listings managed by Prospera Properties" target="/listings" reason="Direct link for renters actively searching" -->
 
-**A note on scams:** If a landlord asks you to send money before you've seen the unit in person, walk away. If the rent seems too good to be true for the area, it probably is. Legitimate landlords will show you the unit before asking for anything.
+**A note on scams:** If a landlord asks you to send money before you've seen the unit in person, walk away. Our guide to [rental scams in London, Ontario](/blog/rental-scams-london-ontario) lists the most common red flags. If the rent seems too good to be true for the area, it probably is. Legitimate landlords will show you the unit before asking for anything.
 
 ---
 
@@ -206,6 +207,13 @@ Report it in writing first (email with a timestamp is best). If the landlord doe
 Budget for first month's rent plus last month's deposit — so for a $1,600/month unit, that's $3,200 upfront. Add moving costs, connection fees for utilities you're taking over, and tenant insurance. Building a one to two month emergency fund before signing is a smart move.
 
 ---
+
+## Related guides
+
+- [Apartment viewing checklist](/blog/apartment-viewing-checklist)
+- [What a rental credit check shows](/blog/rental-credit-check-ontario)
+- [First apartment checklist](/blog/first-apartment-checklist-ontario)
+- [How much rent can you afford?](/blog/how-much-rent-can-i-afford-ontario)
 
 ## Ready to Start Looking?
 

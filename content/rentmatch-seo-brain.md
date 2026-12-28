@@ -25,7 +25,7 @@ Verified from content/blog on 2026-12-26 (word counts via `wc -w`, whole file).
 | 2026-08-04 | best-neighbourhoods-london-ontario-renters | Local living | London | best neighbourhoods London Ontario renters | 2957 | "2026" in title; rent ranges |
 | 2026-08-07 | moving-to-london-ontario-newcomer-rental-guide | Newcomers | London | moving to London Ontario newcomer rental | 2509 | "2026" in title |
 | 2026-08-10 | how-to-rent-an-apartment-ontario-first-time-guide | Finding a rental | Ontario | how to rent an apartment Ontario | 2389 | Standard lease / RTA changes |
-| 2026-09-07 | can-landlord-evict-tenant-ontario-2026 | Rights / eviction | Ontario | can a landlord evict a tenant Ontario | 2055 | "2026" in title; LTB forms/fees |
+| 2026-12-28 (rewritten for renters; orig. 2026-09-07) | can-landlord-evict-tenant-ontario-2026 | Rights / eviction | Ontario | can a landlord evict a tenant Ontario | 2485 | Bill 60 changes (in force 2026-09-21); LTB form versions; slug has "2026" (never change) |
 | 2026-12-26 | rental-scams-london-ontario | Applications and scams | London + Ontario law | rental scams in London Ontario | ~2235 | CAFC reporting URL/phone; OnLand fees; RTA s.106/134 |
 | 2026-12-26 | no-heat-in-apartment-ontario | Repairs and safety | Ontario + London PH-6 | no heat in apartment Ontario | 2046 | Each fall: PH-6, LTB fees, RHEU/Legal Aid numbers |
 | 2026-12-26 | how-much-rent-can-i-afford-ontario | Costs | Ontario | how much rent can I afford | 1984 | CMHC/StatCan definitions; OHRC income rules |
@@ -77,8 +77,17 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 | dehumidifier vs humidifier for apartments | Daily life | Daily life | Canada | Follow-up to condensation post; Health Canada humidifier guidance | 50 | Backlog (may fold into Monday update instead) |
 
 ## EDIT QUEUE (for Monday optimization)
+Updated 2026-12-28. Audit: 20 renter posts, none under 1,500 words (smallest ~2,030). Rows marked DONE stay for history.
+
 | URL | Words | Issue (thin, outdated fact, missing links, checklist gap) | Priority |
 |---|---:|---|---|
+| /blog/western-university-off-campus-housing-guide, /blog/best-neighbourhoods-london-ontario-renters, /blog/moving-to-london-ontario-newcomer-rental-guide | 3385 / 3057 / 2594 | Titles say "(2026)" and body rent ranges are labelled 2026. Refresh rent ranges from a current CMHC/official source, then update title year. Don't just swap the year. | High (next Monday) |
+| Older renter posts (Western, Fanshawe, first-time, newcomer, neighbourhoods) | — | Use em dashes heavily and some long paragraphs (pre-checklist era); checklist items 6/7 partially failing. Do one post per week: split block paragraphs, answer-first intro. | Medium |
+| Older renter posts | — | Featured images not from the seo-instructions library (photo-1502672260, 1600607687, 1616486338, 1560518883, 1484154218). They are valid Unsplash images, so left alone; swap to library URLs only if a share preview breaks. | Low |
+| Older renter posts | — | Hidden `<!-- INTERNAL LINK ... -->` HTML comments still reference /listings and landlord slugs. Invisible to readers; clean up during each post's checklist pass. | Low |
+| /blog/moving-to-london-ontario-newcomer-rental-guide | 2594 | "Legitimate landlords in Ontario do not charge application fees ... it's illegal" is stronger than the verified wording in rental-scams-london-ontario (s.134 bars most fees; treat as red flag). Soften to match. | Medium |
+| /blog/fanshawe-college-off-campus-housing-guide | 2811 | LTC route numbers (4, 10, 27) and travel times unverified since Aug 2026; check against LTC. | Medium |
+| DONE 2026-12-28: can-landlord-evict-tenant-ontario-2026 rewritten for renters; condensation inbound links; scam links in 4 posts; /listings + /tenants links → /homes /contact; audience: renters added to 5 older posts; newcomer prepay advice softened | — | — | Done |
 | /blog/condensation-on-apartment-windows | ~2250 | New 2026-12-27: needs 2+ inbound links (from landlord-wont-fix-repairs-ontario, no-heat-in-apartment-ontario, apartment-viewing-checklist) | High |
 | /blog/can-landlord-evict-tenant-ontario-2026 | 2055 | Listed as tenant-facing but addressed to landlords ("You cannot evict..."); links to 10 landlord-only posts that redirect to www. Rewrite intro/links for renters or log for owner decision. Don't change slug. | High |
 | /blog/how-to-rent-an-apartment-ontario-first-time-guide | 2389 | 0 internal renter links; add link to rental-scams-london-ontario in "A note on scams" | High |
@@ -93,8 +102,14 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 | (landlord, owner only) how-much-rent-increase-allowed-ontario-2026, rent-increase-ontario-guidelines | — | State the 2026 guideline as 2.5%; official figure is 2.1% (news.ontario.ca release 1006132). Landlord files are off-limits to this job; reported to owner. | Owner |
 
 ## Internal linking opportunities
+The first four rows are open as of 2026-12-28. The older rows below them were completed on 2026-12-28 unless the first rows say otherwise.
+
 | From | To | Why useful |
 |---|---|---|
+| rental-scams-london-ontario | apartment-viewing-checklist, rental-credit-check-ontario | Still open: verification and SIN privacy |
+| splitting-rent-with-roommates, how-much-rent-can-i-afford-ontario | can-landlord-evict-tenant-ontario-2026 | Unpaid rent → N4 consequences |
+| moving-out-checklist-ontario-tenant | can-landlord-evict-tenant-ontario-2026 | N11 vs N9 context |
+| first-apartment-checklist-ontario / setting-up-utilities-london-ontario | condensation-on-apartment-windows | Winter living tips (optional) |
 | how-to-rent-an-apartment-ontario-first-time-guide | rental-scams-london-ontario | "A note on scams" paragraph is a natural anchor |
 | moving-to-london-ontario-newcomer-rental-guide | rental-scams-london-ontario | Scam section; newcomers are a main target |
 | western-university-off-campus-housing-guide | rental-scams-london-ontario | "Rental Scams to Watch For" section |
@@ -156,3 +171,16 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 - Checklist: 10/10. Keyword in slug/title/H1/first sentence only; H2 "Is condensation on windows the tenant's or landlord's responsibility?" (variation) with "Window condensation" leading the text below; answer + fix in first screen; quick-answer table, responsibility table, numbered steps, sample message, labelled hypothetical; paragraphs ≤3 sentences (script-checked); excerpt 153 chars; title 61 chars with number + outcome; 0 em dashes; read-aloud pass done (removed an awkward line, softened one legal phrasing).
 - Validation: frontmatter matches PostMeta fields; only the new post + this brain changed; no code touched. Review triggers: Health Canada guide revisions, LTB fee changes, London reporting portal changes.
 - Next ideas: water leak in apartment (winter), bed bugs (renter angle), tenant insurance for renters.
+
+### 2026-12-28 — Optimization run
+- Mode: optimization (Monday, America/Toronto). Worked from fresh origin/main (71ed6d4).
+- Audit: 20 renter posts (17 with `audience: renters` before the run + 3 whitelisted slugs). None under 1,500 words. Word counts: see Published table; older ones now Fanshawe 2811, Western 3385, first-time 2430, newcomer 2594, neighbourhoods 3057.
+- Expansion / rewrite (top EDIT QUEUE item instead of thinnest, since nothing was thin): can-landlord-evict-tenant-ontario-2026, 2055 → 2485 words. Rewritten from landlord voice to renter voice. Old version had outdated or unverified claims: N4 14 days (now 7 for notices given on/after 2026-09-21), N13 "three months or right of first refusal" (wrong as stated), invented London LTB timelines, a "6-month retaliation presumption", "$25,000" fines, and 10 links to landlord posts that 404 on the residents site. New: title "Can a Landlord Evict a Tenant in Ontario? Your Rights, Step by Step" (67 chars), excerpt 154 chars, LEGAL/EVICTION library image, `audience: renters`, date 2026-12-28, quick-answer table, form table, what-to-do steps, hypothetical worked example, common mistakes, free legal help, FAQ. Slug unchanged (contains "2026"; never change).
+- Facts verified 2026-12-28 (WebSearch extracts; tribunalsontario.ca not fetchable from this session): LTB operational update 2026-09-21 (N4 7 days; persistent late = >7 days late 3+ times in 6 months; N12 own-use with ≥120 days' notice no compensation, not purchaser N12s; 50% of claimed arrears paid to landlord ≥7 days before hearing to raise other issues, for landlord applications filed on/after 2026-09-21); ontario.ca/page/rental-housing-offences (fines up to $50,000 individual / $250,000 corporation); LTB lockout brochure; Steps to Justice (N12 landlord must be a person; Sheriff can enforce any time of year; Eviction Solution Explorer; Legal Aid 1-800-668-8258). Not verified, so phrased generally: N6/N7 notice periods, N13 compensation details, exact s.74 void-order timing.
+- Checklist fixes: eviction post now passes 1–10 (keyword in slug/title/H1/first sentence; H2 "How eviction works in Ontario" variation; answer + table above fold; ≤3-sentence paragraphs; 0 em dashes; read-aloud pass done). Newcomer guide: "offer to pay months upfront" advice replaced with the verified, cautious wording used in rental-credit-check-ontario.
+- Broken links fixed (5): /listings → /homes in Fanshawe, Western, newcomer, neighbourhoods; /tenants#find-your-place → /contact in Western and neighbourhoods (residents has /contact and /homes; /listings and /tenants 404 on the residents host). Plus the 10 landlord-slug links removed from the eviction post.
+- `audience: renters` added to 5 older posts (Fanshawe, Western, first-time, newcomer, neighbourhoods). Display unchanged; makes audience explicit.
+- Internal links added (from → to): newcomer → rental-scams, rental-credit-check, setting-up-utilities, living-without-a-car, best-neighbourhoods, can-landlord-evict; Fanshawe → rental-scams, best-neighbourhoods, splitting-rent, living-without-a-car, apartment-viewing-checklist; Western → same five; first-time → rental-scams, apartment-viewing-checklist, rental-credit-check, first-apartment-checklist, how-much-rent; neighbourhoods → living-without-a-car, first-time, how-much-rent, setting-up-utilities; landlord-wont-fix → condensation, can-landlord-evict; no-heat → condensation; apartment-viewing-checklist → condensation; rent-increase-2027 → can-landlord-evict. Total 31. Condensation (published this week) now has 3 inbound links; eviction rewrite has 4.
+- Time-sensitive check: searched all renter posts for "14 days"/N4/compensation; only the eviction post had the old N4 rule. Titles with "(2026)" logged for refresh (rent ranges need a source first).
+- Tools/limits: WebSearch only; WebFetch blocked for tribunalsontario.ca. No GSC, keyword or Ahrefs data (connector failed to connect). No type-check run (content-only change; no deps installed).
+- Left for next week: see EDIT QUEUE (2026 title/rent refresh, application-fee wording in newcomer guide, LTC route check, older-post paragraph cleanup).

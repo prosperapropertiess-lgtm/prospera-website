@@ -83,7 +83,7 @@ This apartment viewing list is built so you can walk through in order. Tick each
 
 - [ ] Windows open, close and lock
 - [ ] Screens are in place if you want them in summer
-- [ ] No drafts, condensation or water stains around windows
+- [ ] No drafts, condensation or water stains around windows (see [what window condensation can mean](/blog/condensation-on-apartment-windows))
 - [ ] Measure the rooms if you have large furniture
 - [ ] Heat source in every room (vent, radiator or baseboard)
 - [ ] Outlets work and aren't loose or scorched
