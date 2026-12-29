@@ -39,6 +39,7 @@ Verified from content/blog on 2026-12-26 (word counts via `wc -w`, whole file).
 | 2026-12-26 | first-apartment-checklist-ontario | Moving in | Ontario | first apartment checklist | 2139 | ServiceOntario address-change rules |
 | 2026-12-26 | moving-out-checklist-ontario-tenant | Moving out | Ontario | moving out checklist Ontario | 2082 | N9 form versions; RTA s.43 |
 | 2026-12-27 | condensation-on-apartment-windows | Repairs and safety / daily life | Ontario + London | condensation on apartment windows | ~2250 body | Health Canada mould guide updates; LTB fees; London rental-concern portal |
+| 2026-12-29 | water-leak-in-apartment-ontario | Repairs and safety / insurance | Ontario + London | water leak in apartment (Ontario) | 2,401 body | London water line 519-661-4739; LTB fees; ESA guidance |
 
 ## Cluster coverage and gaps
 - Finding a rental: first-time guide (Ontario). Gaps: comparing two apartments, tour checklist, best time to rent in London.
@@ -73,14 +74,19 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 | condensation on apartment windows | Fix / who's responsible | Repairs / daily life | Ontario + London | Seasonal (winter); no renter or landlord post on condensation; landlord mould post is landlord-angle | 77 | Published 2026-12-27 |
 | bed bugs in apartment Ontario (tenant) | Fix / rights | Repairs | Ontario + London | Landlord pest-control post exists (landlord angle); renter steps + MLHU guidance | 66 | Backlog — check overlap with pest-control-ontario-rentals |
 | can my landlord enter without notice Ontario (tenant) | Rights | Rights | Ontario | Landlord post landlord-entry-rights-ontario exists; renter intent distinct but high overlap risk | 55 | Hold |
-| water leak in apartment what to do Ontario | Urgent fix | Repairs / insurance | Ontario | Winter burst pipes; ties to tenant insurance topic | 65 | Backlog |
+| water leak in apartment what to do Ontario | Urgent fix | Repairs / insurance | Ontario | Winter burst pipes; ties to tenant insurance topic | 74 | Published 2026-12-29 |
 | dehumidifier vs humidifier for apartments | Daily life | Daily life | Canada | Follow-up to condensation post; Health Canada humidifier guidance | 50 | Backlog (may fold into Monday update instead) |
+| do I need tenant insurance Ontario (renter angle: required by lease? what it covers, sewer backup add-on) | Decide / buy | Costs | Ontario | Now referenced by leak post with no renter insurance guide to link; landlord post is landlord-angle | 74 | Backlog — next strong candidate |
+| frozen pipes in apartment (renter) | Prevent / fix | Repairs / winter | London | London 24/7 water line verified; may be better as Monday expansion of leak post than a new post (cannibalization risk) | 52 | Hold |
+| upstairs neighbour noise / leaks in condo rentals (who to contact: landlord vs condo board) | Rights | Daily life | Ontario | Leak post touches condo-unit chain; needs Condo Act research | 55 | Backlog |
+| renting in St. Thomas Ontario: utilities, by-law contacts, transit | Local guide | Local living | St. Thomas | Still no St. Thomas-specific post; leak post had to fall back to "contact your municipal by-law office" | 62 | Backlog — research St. Thomas property standards contact |
 
 ## EDIT QUEUE (for Monday optimization)
 Updated 2026-12-28. Audit: 20 renter posts, none under 1,500 words (smallest ~2,030). Rows marked DONE stay for history.
 
 | URL | Words | Issue (thin, outdated fact, missing links, checklist gap) | Priority |
 |---|---:|---|---|
+| /blog/water-leak-in-apartment-ontario | 2401 | New 2026-12-29: needs 2+ inbound links (see linking table). LTB brochure and london.ca pages could not be fetched; re-confirm 519-661-4739 and T6 fee wording when a fetch is possible. | High |
 | /blog/western-university-off-campus-housing-guide, /blog/best-neighbourhoods-london-ontario-renters, /blog/moving-to-london-ontario-newcomer-rental-guide | 3385 / 3057 / 2594 | Titles say "(2026)" and body rent ranges are labelled 2026. Refresh rent ranges from a current CMHC/official source, then update title year. Don't just swap the year. | High (next Monday) |
 | Older renter posts (Western, Fanshawe, first-time, newcomer, neighbourhoods) | — | Use em dashes heavily and some long paragraphs (pre-checklist era); checklist items 6/7 partially failing. Do one post per week: split block paragraphs, answer-first intro. | Medium |
 | Older renter posts | — | Featured images not from the seo-instructions library (photo-1502672260, 1600607687, 1616486338, 1560518883, 1484154218). They are valid Unsplash images, so left alone; swap to library URLs only if a share preview breaks. | Low |
@@ -106,6 +112,10 @@ The first four rows are open as of 2026-12-28. The older rows below them were co
 
 | From | To | Why useful |
 |---|---|---|
+| landlord-wont-fix-repairs-ontario | water-leak-in-apartment-ontario | Leak/mould examples; "what your landlord has to fix" section (open, added 2026-12-29) |
+| condensation-on-apartment-windows | water-leak-in-apartment-ontario | "Condensation vs a leak" distinction (open) |
+| no-heat-in-apartment-ontario | water-leak-in-apartment-ontario | Cold unit → frozen pipes (open) |
+| first-apartment-checklist-ontario | water-leak-in-apartment-ontario | "Find your water shut-off" item (open) |
 | rental-scams-london-ontario | apartment-viewing-checklist, rental-credit-check-ontario | Still open: verification and SIN privacy |
 | splitting-rent-with-roommates, how-much-rent-can-i-afford-ontario | can-landlord-evict-tenant-ontario-2026 | Unpaid rent → N4 consequences |
 | moving-out-checklist-ontario-tenant | can-landlord-evict-tenant-ontario-2026 | N11 vs N9 context |
@@ -184,3 +194,20 @@ The first four rows are open as of 2026-12-28. The older rows below them were co
 - Time-sensitive check: searched all renter posts for "14 days"/N4/compensation; only the eviction post had the old N4 rule. Titles with "(2026)" logged for refresh (rent ranges need a source first).
 - Tools/limits: WebSearch only; WebFetch blocked for tribunalsontario.ca. No GSC, keyword or Ahrefs data (connector failed to connect). No type-check run (content-only change; no deps installed).
 - Left for next week: see EDIT QUEUE (2026 title/rent refresh, application-fee wording in newcomer guide, LTC route check, older-post paragraph cleanup).
+
+### 2026-12-29 — Water Leak in Apartment? 7 Steps for Ontario Renters
+- Mode: publishing (Tuesday, America/Toronto). Worked from fresh origin/main (6f3ce5d).
+- Slug: water-leak-in-apartment-ontario · Path: content/blog/water-leak-in-apartment-ontario.md · URL: https://residents.prosperaproperties.co/blog/water-leak-in-apartment-ontario
+- Cluster: Repairs and safety / insurance · Geography: Ontario law + London water emergency and by-law contacts (St. Thomas/Strathroy: general by-law pointer) · Audience: all renters; seasonal (winter burst/frozen pipes).
+- Primary keyword: water leak in apartment (Ontario). Secondary: what to do if ceiling is leaking in apartment; who pays for water damage in a rental Ontario; leak from upstairs apartment; burst pipe apartment; can landlord enter for emergency repair; does tenant insurance cover water damage.
+- Intent / gap: urgent "what do I do now" plus "who pays". Landlord post water-damage-rental-unit-ontario-landlord (2026-12-23, www only) covers the landlord's duties; no renter post covered the tenant's first-hour steps, insurance split or T6 route for leaks. Different audience, host and intent; checked titles/slugs/full text for overlap.
+- Candidates and scores (editorial, no volume data): water leak in apartment 74 (timely, renter-distinct, safety value); tenant insurance for renters 72 (more insurer competition for the keyword); CO alarm rules for renters 66; documents needed to rent 66; bed bugs renter angle 64 (landlord pest post overlap). Picked water leak for timeliness and easier keyword.
+- Research tools and limits: WebSearch only. WebFetch blocked for london.ca and tribunalsontario.ca (DNS refused by session network policy); claims checked through search-result extracts. No GSC, keyword-volume or SERP data; Ahrefs/Similarweb connectors failed to connect. Demand is inferred (seasonal), not measured.
+- Sources (checked 2026-12-29 via search extracts): RTA ontario.ca/laws/statute/06r17 s.20 (maintenance), s.26 (emergency entry without notice), s.27 (24h written notice, 8am–8pm), s.34 (tenant liable for undue damage by wilful/negligent conduct), s.30 remedies (abatement, damaged property, out-of-pocket costs); LTB Maintenance and Repairs brochure (don't withhold rent; T6; 12-month look-back generally; pay rent to Board request); LTB Interpretation Guideline 19 (tenant may stay during entry); Health Canada "Flood cleanup: keep in mind indoor air quality" (dry within 48 hours); ESA flood safety (don't enter if water at outlets/baseboard heaters/furnace/panel; wait for utility; don't use submerged equipment; 1-877-372-7233); london.ca water system page (frozen pipes / 24h water emergency 519-661-4739; City responsible in public right-of-way; tell your landlord); FCAC home insurance page; IBC via search (sewer backup / overland flood usually optional; tenant insurance not legally mandatory). Re-used from earlier verified runs: T6 $53/$48; London by-law 519-661-4660; Legal Aid 1-800-668-8258; RHEU 1-888-772-9277; deposits limited to LMR + refundable key deposit (RTA s.106, O. Reg. 516/06 s.17).
+- Claims deliberately left out: insurance prices, deductibles, ALE limits; repair timelines; whether a landlord can require tenant insurance (not verified this run); Health Canada flooring-removal rule (applies to flood water, too specific for a clean-water leak).
+- Internal links (6): first-apartment-checklist-ontario, can-landlord-evict-tenant-ontario-2026, landlord-wont-fix-repairs-ontario, no-heat-in-apartment-ontario, condensation-on-apartment-windows, moving-out-checklist-ontario-tenant. CTA: /homes (verified route app/residents/homes).
+- Backlink ideas (Monday): rows added to Internal linking opportunities (landlord-wont-fix, condensation, no-heat, first-apartment-checklist → this post).
+- Word count 2,401 body (2,460 incl. frontmatter/markup); 11 min read; category Renter Guides; featured image MAINTENANCE library URL (photo-1581578731548).
+- Checklist: 10/10. Full keyword only in slug/title/H1/first sentence (script-checked: 1 body occurrence); H2 "Why an apartment leak is a big deal" with "A leak in your apartment" leading the text below; first-hour table above the fold; tables, numbered steps, sample message, labelled hypothetical, common mistakes, FAQ; paragraphs ≤3 sentences (script-checked; abbreviations caused false flags only); excerpt 158 chars; title 52 chars with number + audience; 0 em dashes. Read-aloud pass done (fixed a clunky light-switch line, softened "your belongings are covered" to "usually a claim", split four 4-sentence paragraphs).
+- Validation: frontmatter matches PostMeta fields; only the new post + this brain changed; no code touched. Review triggers: LTB fee changes, London water emergency number, ESA guidance, RTA amendments.
+- Next ideas: tenant insurance for renters (renter angle); CO alarm rules for renters; renting in St. Thomas.
