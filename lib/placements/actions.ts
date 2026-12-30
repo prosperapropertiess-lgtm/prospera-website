@@ -173,7 +173,7 @@ export async function draftUpdate(id: string, week: { start: string; end: string
   }
   if (counts) for (const r of logged ?? []) { counts.showings_completed += r.showed_up ? 1 : 0; counts.no_shows += r.showed_up ? 0 : 1; }
   const input = {
-    home: pl.address, asking_rent: pl.asking_rent, week, counts, marketing: metrics.data ?? null, prospects, specialist_session_notes: closings,
+    home: pl.address, asking_rent: pl.asking_rent, week, counts, marketing: metrics ?? null, prospects, specialist_session_notes: closings,
     entered_by_hand_this_week: typed ? { listing_views: typed.views, inquiries: typed.inquiries, qualified_leads: typed.qualified_leads, showings_booked: typed.showings_booked, showings_done: typed.showings_completed, applications: typed.applications, notes: typed.notes } : null,
     showing_reports: (logged ?? []).map((r) => ({ came: r.showed_up, interest: r.interest, held_back_by: r.objections, notes: r.notes })),
   };
