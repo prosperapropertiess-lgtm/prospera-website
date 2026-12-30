@@ -4,7 +4,7 @@ import BalloonBurst from "@/components/fit/BalloonBurst";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CITIES, RENT_RANGES, CONDITIONS, LAUNDRY, AIR, PARKING, HIGHLIGHT_GROUPS, CONCERN_GROUPS, noneFor, isNone,
-  RENT_SOURCE, LAST_RENTED, RENT_FLEXIBILITY, UPDATES, RENTED_BEFORE, OCCUPANCY, neededByOptions, SERVICES, TIMELINES,
+  RENT_SOURCE, RENT_UTILITIES, LAST_RENTED, RENT_FLEXIBILITY, UPDATES, RENTED_BEFORE, OCCUPANCY, neededByOptions, SERVICES, TIMELINES,
 } from "@/lib/fit-form";
 
 const BG = "#F7F5F2";
@@ -20,7 +20,7 @@ interface Answers {
   address: string; city: string;
   condition: string; laundry: string; air: string; parking: string;
   highlights: string[]; highlightsNote: string; concerns: string[]; concernsNote: string;
-  rentRange: string; rentSource: string; lastRented: string; rentFlex: string;
+  rentRange: string; rentUtilities: string; rentSource: string; lastRented: string; rentFlex: string;
   updates: string; occupancy: string; neededBy: string;
   rentedBefore: string; pastNote: string;
   service: string; timeline: string; notes: string;
@@ -30,7 +30,7 @@ const BLANK: Answers = {
   name: "", email: "", phone: "", numProps: "", address: "", city: "",
   condition: "", laundry: "", air: "", parking: "",
   highlights: [], highlightsNote: "", concerns: [], concernsNote: "",
-  rentRange: "", rentSource: "", lastRented: "", rentFlex: "", updates: "", occupancy: "", neededBy: "",
+  rentRange: "", rentUtilities: "", rentSource: "", lastRented: "", rentFlex: "", updates: "", occupancy: "", neededBy: "",
   rentedBefore: "", pastNote: "", service: "", timeline: "", notes: "",
 };
 
@@ -188,7 +188,7 @@ export default function FitForm({ token }: { token?: string }) {
     { key: "place", valid: !!a.laundry && !!a.air && !!a.parking },
     { key: "good", valid: everyGroupAnswered(HIGHLIGHT_GROUPS, a.highlights) },
     { key: "bad", valid: everyGroupAnswered(CONCERN_GROUPS, a.concerns) },
-    { key: "rent", valid: !!a.rentRange && !!a.rentSource && (!rented || !!a.lastRented) && !!a.rentFlex },
+    { key: "rent", valid: !!a.rentRange && !!a.rentUtilities && !!a.rentSource && (!rented || !!a.lastRented) && !!a.rentFlex },
     { key: "updates", valid: !!a.updates },
     { key: "now", valid: a.occupancy === "It's empty" ? !!a.condition : a.occupancy === "Someone lives there now" ? !!a.neededBy : false },
     { key: "history", valid: !!a.rentedBefore },
@@ -227,7 +227,7 @@ export default function FitForm({ token }: { token?: string }) {
           property_address: a.address, property_city: a.city === "Somewhere else" ? "" : a.city,
           property_condition: a.occupancy === "It's empty" ? a.condition : "", laundry: a.laundry, air_conditioning: a.air, parking_spots: a.parking,
           highlights: a.highlights, highlights_note: a.highlightsNote, concerns: a.concerns, concerns_note: a.concernsNote,
-          rent_expectation: a.rentRange, rent_basis: a.rentSource, rent_last_rented: rented ? a.lastRented : "",
+          rent_expectation: a.rentRange, rent_utilities: a.rentUtilities, rent_basis: a.rentSource, rent_last_rented: rented ? a.lastRented : "",
           rent_flexibility: a.rentFlex, approx_monthly_rent: range?.mid ?? null,
           update_frequency: a.updates,
           occupancy_status: a.occupancy,
@@ -295,7 +295,7 @@ export default function FitForm({ token }: { token?: string }) {
     ["The place", `Laundry: ${a.laundry.toLowerCase()}. AC: ${a.air.toLowerCase()}. Parking: ${a.parking}`],
     ["The good", listPicks(a.highlights, a.highlightsNote)],
     ["The not so good", listPicks(a.concerns, a.concernsNote)],
-    ["Rent", `${a.rentRange}. ${a.rentSource}${rented ? ` (${a.lastRented.toLowerCase()})` : ""}. ${a.rentFlex}`],
+    ["Rent", `${a.rentRange}, utilities ${a.rentUtilities.toLowerCase()}. ${a.rentSource}${rented ? ` (${a.lastRented.toLowerCase()})` : ""}. ${a.rentFlex}`],
     ["Updates", a.updates],
     ["Right now", a.occupancy === "It's empty" ? `Empty. Move-in ready: ${a.condition.toLowerCase()}` : `Occupied. New tenant needed: ${a.neededBy.toLowerCase()}`],
     ["Rented before", a.rentedBefore],
@@ -365,6 +365,9 @@ export default function FitForm({ token }: { token?: string }) {
           );
         })}
       </div>
+      <Label>Does that include utilities?</Label>
+      <p style={{ fontSize: 14, color: MUTED, margin: "-4px 0 10px" }}>Hydro, gas and water.</p>
+      {pills(RENT_UTILITIES, a.rentUtilities, "rentUtilities")}
       <Label>Where does that number come from?</Label>
       {pills(RENT_SOURCE, a.rentSource, "rentSource")}
       <AnimatePresence>

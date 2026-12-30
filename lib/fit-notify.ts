@@ -13,7 +13,7 @@ const LABELS: Record<string, string> = {
   update_frequency: "Wants updates", reply_speed: "Usually replies", repair_approval: "Repairs",
   prep_willingness: "Work before renting", rented_before: "Rented before", past_manager_note: "What didn't work last time",
   property_condition: "Move-in ready", air_conditioning: "Air conditioning", parking_spots: "Parking spots",
-  rent_expectation: "Rent in mind", rent_flexibility: "Rent flexibility", condition_notes: "Anything else",
+  rent_expectation: "Rent in mind", rent_utilities: "Utilities in that rent", rent_flexibility: "Rent flexibility", condition_notes: "Anything else",
 };
 const label = (k: string) => LABELS[k] ?? k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 

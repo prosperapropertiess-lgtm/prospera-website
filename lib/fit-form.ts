@@ -39,6 +39,9 @@ export const CONCERN_GROUPS: { title: string; icon: string; options: string[] }[
   { title: "Living there", icon: "location_city", options: ["Busy road or noisy", "Far from a bus route", "Far from shopping"] },
 ];
 
+/** Does the rent they have in mind include utilities? Market prices are usually without them. */
+export const RENT_UTILITIES = ["Not included", "Some included", "All included", "Not sure"] as const;
+
 export const RENT_SOURCE = ["I've rented it for that", "It's what I think it's worth", "I'm not sure"] as const;
 export const LAST_RENTED = ["This year", "1 to 2 years ago", "More than 2 years ago"] as const;
 
@@ -78,7 +81,7 @@ export const FIT_WRITABLE_FIELDS = [
   "property_address", "property_city", "occupancy_status",
   "property_condition", "laundry", "air_conditioning", "parking_spots",
   "highlights", "highlights_note", "concerns", "concerns_note",
-  "rent_expectation", "rent_basis", "rent_last_rented", "rent_flexibility", "approx_monthly_rent",
+  "rent_expectation", "rent_utilities", "rent_basis", "rent_last_rented", "rent_flexibility", "approx_monthly_rent",
   "update_frequency", "tenant_needed_by",
   "rented_before", "past_manager_note",
   "service_type", "timeline", "condition_notes",

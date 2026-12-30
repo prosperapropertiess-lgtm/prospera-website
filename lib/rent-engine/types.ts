@@ -112,7 +112,7 @@ export interface Owner { name: string | null; phone: string | null; email: strin
 export interface FitAnswers {
   property_condition: string | null; laundry: string | null; air_conditioning: string | null; parking_spots: string | null;
   highlights: string[] | null; highlights_note: string | null; concerns: string[] | null; concerns_note: string | null;
-  rent_expectation: string | null; rent_basis: string | null; rent_last_rented: string | null; rent_flexibility: string | null;
+  rent_expectation: string | null; rent_utilities?: string | null; rent_basis: string | null; rent_last_rented: string | null; rent_flexibility: string | null;
   occupancy_status: string | null; tenant_needed_by: string | null; rented_before: string | null; past_manager_note: string | null;
   service_type: string | null; timeline: string | null; condition_notes: string | null; update_frequency: string | null;
   fit_submitted_at: string | null;

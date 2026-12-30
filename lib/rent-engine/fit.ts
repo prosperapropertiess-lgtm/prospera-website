@@ -6,7 +6,7 @@ import type { FitAnswers, Home, Opportunity } from "@/lib/rent-engine/types";
 // When the owner fills in the fit form, it's matched back to that call by email and the
 // engine is pinged, so the price is worked out again with the owner's answers.
 
-const FIT_COLS = "property_condition, laundry, air_conditioning, parking_spots, highlights, highlights_note, concerns, concerns_note, rent_expectation, rent_basis, rent_last_rented, rent_flexibility, occupancy_status, tenant_needed_by, rented_before, past_manager_note, service_type, timeline, condition_notes, update_frequency, fit_submitted_at";
+const FIT_COLS = "property_condition, laundry, air_conditioning, parking_spots, highlights, highlights_note, concerns, concerns_note, rent_expectation, rent_utilities, rent_basis, rent_last_rented, rent_flexibility, occupancy_status, tenant_needed_by, rented_before, past_manager_note, service_type, timeline, condition_notes, update_frequency, fit_submitted_at";
 
 /** The open call (started from the call screen, fit form not in yet) for this email, newest first. */
 export async function openCallForEmail(email: string): Promise<{ id: string } | null> {
@@ -62,6 +62,7 @@ export function opportunity(market: number, confidence: string, expected: number
     else if (gapPct >= -3) signals.push({ tone: "good", text: `Their number (${money(expected)}) is close to the market price of ${money(market)}.` });
     else signals.push({ tone: "good", text: `Their number (${money(expected)}) is below the market price of ${money(market)}. There may be room to ask more.` });
   }
+  if (fit?.rent_utilities && /^(some|all) included/i.test(fit.rent_utilities)) signals.push({ tone: "watch", text: `Their number has utilities in it ("${fit.rent_utilities}"). Take those off before you compare it to the market price.` });
   if (fit?.rent_flexibility) {
     const firm = /my number/i.test(fit.rent_flexibility);
     signals.push({ tone: firm && (gapPct ?? 0) > 3 ? "bad" : firm ? "watch" : "good", text: `On price they said: "${fit.rent_flexibility}".` });
