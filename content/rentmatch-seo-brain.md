@@ -40,6 +40,7 @@ Verified from content/blog on 2026-12-26 (word counts via `wc -w`, whole file).
 | 2026-12-26 | moving-out-checklist-ontario-tenant | Moving out | Ontario | moving out checklist Ontario | 2082 | N9 form versions; RTA s.43 |
 | 2026-12-27 | condensation-on-apartment-windows | Repairs and safety / daily life | Ontario + London | condensation on apartment windows | ~2250 body | Health Canada mould guide updates; LTB fees; London rental-concern portal |
 | 2026-12-29 | water-leak-in-apartment-ontario | Repairs and safety / insurance | Ontario + London | water leak in apartment (Ontario) | 2,401 body | London water line 519-661-4739; LTB fees; ESA guidance |
+| 2026-12-31 | do-i-need-tenant-insurance-ontario | Costs / rights (insurance) | Ontario | do I need tenant insurance (Ontario) | ~2,120 body | Standard lease form revisions (s.11 wording); Steps to Justice insurance pages |
 
 ## Cluster coverage and gaps
 - Finding a rental: first-time guide (Ontario). Gaps: comparing two apartments, tour checklist, best time to rent in London.
@@ -76,16 +77,22 @@ Scores are editorial judgments; no keyword-volume tool was available (Ahrefs/Sim
 | can my landlord enter without notice Ontario (tenant) | Rights | Rights | Ontario | Landlord post landlord-entry-rights-ontario exists; renter intent distinct but high overlap risk | 55 | Hold |
 | water leak in apartment what to do Ontario | Urgent fix | Repairs / insurance | Ontario | Winter burst pipes; ties to tenant insurance topic | 74 | Published 2026-12-29 |
 | dehumidifier vs humidifier for apartments | Daily life | Daily life | Canada | Follow-up to condensation post; Health Canada humidifier guidance | 50 | Backlog (may fold into Monday update instead) |
-| do I need tenant insurance Ontario (renter angle: required by lease? what it covers, sewer backup add-on) | Decide / buy | Costs | Ontario | Now referenced by leak post with no renter insurance guide to link; landlord post is landlord-angle | 74 | Backlog — next strong candidate |
+| do I need tenant insurance Ontario (renter angle: required by lease? what it covers, sewer backup add-on) | Decide / buy | Costs | Ontario | Now referenced by leak post with no renter insurance guide to link; landlord post is landlord-angle | 74 | Published 2026-12-31 |
 | frozen pipes in apartment (renter) | Prevent / fix | Repairs / winter | London | London 24/7 water line verified; may be better as Monday expansion of leak post than a new post (cannibalization risk) | 52 | Hold |
 | upstairs neighbour noise / leaks in condo rentals (who to contact: landlord vs condo board) | Rights | Daily life | Ontario | Leak post touches condo-unit chain; needs Condo Act research | 55 | Backlog |
 | renting in St. Thomas Ontario: utilities, by-law contacts, transit | Local guide | Local living | St. Thomas | Still no St. Thomas-specific post; leak post had to fall back to "contact your municipal by-law office" | 62 | Backlog — research St. Thomas property standards contact |
+| carbon monoxide alarm rules for renters Ontario | Safety / rights | Safety | Ontario | Fire Code CO changes in force 2026-01-01; winter heating season; only a short section in the viewing checklist; landlord fire-safety post is landlord-angle | 70 | Backlog — next candidate |
+| bed bugs in apartment what to do (renter) | Fix / rights | Repairs | Ontario + London (MLHU) | Landlord pest-control post covers duties; renter first steps + prep + T6 route absent | 64 | Backlog |
+| moving in winter Ontario tips (renter) | Plan move | Moving | London | Jan/Feb moves; elevator bookings, snow, utility start; check overlap with first-apartment-checklist | 55 | Backlog |
+| proof of tenant insurance / what to send your landlord | Do | Costs | Ontario | Now covered as a section in do-i-need-tenant-insurance-ontario; don't make a separate post | 30 | Rejected (would cannibalize) |
 
 ## EDIT QUEUE (for Monday optimization)
 Updated 2026-12-28. Audit: 20 renter posts, none under 1,500 words (smallest ~2,030). Rows marked DONE stay for history.
 
 | URL | Words | Issue (thin, outdated fact, missing links, checklist gap) | Priority |
 |---|---:|---|---|
+| /blog/do-i-need-tenant-insurance-ontario | ~2120 | New 2026-12-31: needs 2+ inbound links (see linking table). Section 11/15 wording and Steps to Justice claims checked via search extracts only (ontario.ca, stepstojustice.ca, canada.ca fetch blocked); re-confirm when a fetch is possible. | High |
+| /blog/first-apartment-checklist-ontario | 2181 | Its FAQ "Do I need tenant insurance in Ontario?" overlaps the new dedicated post; shorten the FAQ answer and link to /blog/do-i-need-tenant-insurance-ontario (avoid the exact keyword in the FAQ heading). | High |
 | /blog/water-leak-in-apartment-ontario | 2401 | New 2026-12-29: needs 2+ inbound links (see linking table). LTB brochure and london.ca pages could not be fetched; re-confirm 519-661-4739 and T6 fee wording when a fetch is possible. | High |
 | /blog/western-university-off-campus-housing-guide, /blog/best-neighbourhoods-london-ontario-renters, /blog/moving-to-london-ontario-newcomer-rental-guide | 3385 / 3057 / 2594 | Titles say "(2026)" and body rent ranges are labelled 2026. Refresh rent ranges from a current CMHC/official source, then update title year. Don't just swap the year. | High (next Monday) |
 | Older renter posts (Western, Fanshawe, first-time, newcomer, neighbourhoods) | — | Use em dashes heavily and some long paragraphs (pre-checklist era); checklist items 6/7 partially failing. Do one post per week: split block paragraphs, answer-first intro. | Medium |
@@ -112,6 +119,11 @@ The first four rows are open as of 2026-12-28. The older rows below them were co
 
 | From | To | Why useful |
 |---|---|---|
+| first-apartment-checklist-ontario | do-i-need-tenant-insurance-ontario | "Tenant insurance" section and FAQ (open, added 2026-12-31) |
+| water-leak-in-apartment-ontario | do-i-need-tenant-insurance-ontario | Insurance section / "Call your tenant insurance company" step (open) |
+| how-much-rent-can-i-afford-ontario | do-i-need-tenant-insurance-ontario | "A note on insurance" paragraph (open) |
+| splitting-rent-with-roommates | do-i-need-tenant-insurance-ontario | Roommates each need a policy (open) |
+| moving-out-checklist-ontario-tenant | do-i-need-tenant-insurance-ontario | Cancel/transfer policy on move-out (optional) |
 | landlord-wont-fix-repairs-ontario | water-leak-in-apartment-ontario | Leak/mould examples; "what your landlord has to fix" section (open, added 2026-12-29) |
 | condensation-on-apartment-windows | water-leak-in-apartment-ontario | "Condensation vs a leak" distinction (open) |
 | no-heat-in-apartment-ontario | water-leak-in-apartment-ontario | Cold unit → frozen pipes (open) |
@@ -211,3 +223,20 @@ The first four rows are open as of 2026-12-28. The older rows below them were co
 - Checklist: 10/10. Full keyword only in slug/title/H1/first sentence (script-checked: 1 body occurrence); H2 "Why an apartment leak is a big deal" with "A leak in your apartment" leading the text below; first-hour table above the fold; tables, numbered steps, sample message, labelled hypothetical, common mistakes, FAQ; paragraphs ≤3 sentences (script-checked; abbreviations caused false flags only); excerpt 158 chars; title 52 chars with number + audience; 0 em dashes. Read-aloud pass done (fixed a clunky light-switch line, softened "your belongings are covered" to "usually a claim", split four 4-sentence paragraphs).
 - Validation: frontmatter matches PostMeta fields; only the new post + this brain changed; no code touched. Review triggers: LTB fee changes, London water emergency number, ESA guidance, RTA amendments.
 - Next ideas: tenant insurance for renters (renter angle); CO alarm rules for renters; renting in St. Thomas.
+
+### 2026-12-31 — Do I Need Tenant Insurance in Ontario? A Renter's Checklist
+- Mode: publishing (Thursday, America/Toronto). Worked from fresh origin/main (a48afe6).
+- Slug: do-i-need-tenant-insurance-ontario · Path: content/blog/do-i-need-tenant-insurance-ontario.md · URL: https://residents.prosperaproperties.co/blog/do-i-need-tenant-insurance-ontario
+- Cluster: Costs / rights (insurance) · Geography: Ontario · Audience: all renters (roommates and students sections).
+- Primary keyword: do I need tenant insurance (Ontario). Secondary: is tenant insurance mandatory in Ontario; can a landlord require tenant insurance; what does tenant insurance cover; tenant insurance with roommates; does my landlord's insurance cover my belongings; how much tenant insurance do I need; renters insurance vs tenant insurance.
+- Intent / gap: decision question ("must I / should I"). Landlord post landlord-insurance-vs-tenant-insurance-ontario (www only) targets landlords and the "vs" comparison; renter posts only mention insurance in passing (first-apartment FAQ is a 2–3 line answer; logged for Monday trim + link). Checked slugs/titles/full text for overlap.
+- Candidates and scores (editorial, no volume data): tenant insurance renter angle 74 (repeatedly logged gap; three renter posts reference it without a guide; insurer-heavy SERP but question-form keyword); CO alarm rules for renters 70; bed bugs renter angle 64; renting in St. Thomas 62 (local facts not yet researchable); moving in winter 55.
+- Research tools and limits: WebSearch only. WebFetch blocked by network policy for ontario.ca, stepstojustice.ca, canada.ca and ibc.ca; claims checked via search-result extracts. No GSC, keyword-volume or SERP-position data (Ahrefs/Similarweb connectors failed to connect). Demand inferred, not measured.
+- Sources (checked 2026-12-31 via search extracts): Ontario guide to the standard lease (ontario.ca/page/guide-ontarios-standard-lease) and Form 2229E: s.11 two options (no requirement / liability insurance at all times), proof on request; s.15 additional terms can't override form or RTA. Steps to Justice "Do I need tenant insurance?" and step 1/2/4 pages: landlord can require liability, not contents; not required if not agreed at start. Settlement.org: law doesn't require it. RTA s.34 (undue damage, wilful/negligent, incl. guests/occupants; reused from 2026-12-29 verification). FCAC home insurance page: ACV vs replacement cost, deductible definition. IBC via search: sewer backup/overland flood typically optional; neither product mandatory. Insurer pages (Desjardins, Economical, Vancity) via search: contents/liability/ALE structure, special-item limits; roommates usually need own policy (multiple insurer sources).
+- Claims deliberately left out: any premium price or "average cost"; whether failure to insure is eviction grounds (RTA silent; framed as lease breach + only LTB can order eviction); students' coverage under parents' policy stated only as "varies; ask the insurer".
+- Internal links (4 posts + 2 routes): first-apartment-checklist-ontario, water-leak-in-apartment-ontario, splitting-rent-with-roommates, how-much-rent-can-i-afford-ontario; /tools/move-in-budget and /homes (verified routes in app/residents). Shortfall: no more relevant renter posts on insurance.
+- Backlink ideas (Monday): rows added to Internal linking opportunities (first-apartment, water-leak, how-much-rent, splitting-rent → this post).
+- Word count ~2,120 body; 10 min read; category Renter Guides; featured image CONTRACT/LEASE library URL (photo-1450101499163).
+- Checklist: 10/10. Full keyword only in slug/title/H1/first sentence (script-checked: 2 file occurrences = title + first sentence); H2 "Is tenant insurance mandatory in Ontario?" with "Tenant insurance isn't required..." leading the text below; answer table above the fold; tables, numbered steps, question list, labelled hypothetical (arithmetic checked: 1,200−500=700; 500−500=0), common mistakes, FAQ; paragraphs ≤3 sentences (script-checked, 3 split); excerpt 144 chars; title 59 chars with "Renter's Checklist" click reason; 0 em dashes. Read-aloud pass done (reworded the "new rule partway through" line; softened eviction FAQ wording).
+- Validation: frontmatter matches PostMeta fields; only the new post + this brain changed; no code touched. Review triggers: standard lease revisions, Steps to Justice page changes.
+- Next ideas: CO alarm rules for renters; bed bugs renter angle; renting in St. Thomas (needs local transit/by-law facts).
