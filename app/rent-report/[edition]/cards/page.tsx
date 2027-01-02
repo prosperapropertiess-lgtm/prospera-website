@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { loadFindings } from "@/lib/market/findings";
 
-export const dynamic = "force-dynamic";
+// Cached for an hour: the report only changes when the weekly market sync runs.
+export const revalidate = 3600;
 export const metadata: Metadata = { title: { absolute: "Newsletter cards | London Rent Report" }, robots: { index: false } };
 
 // This week's findings as ready-made images for the email newsletter:

@@ -57,8 +57,8 @@ async function photon(q: string, lat: number, lng: number, radiusKm: number, tag
   const dLat = radiusKm / 111, dLng = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
   const bbox = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map((n) => n.toFixed(5)).join(",");
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&bbox=${bbox}&lat=${lat}&lon=${lng}&limit=15${tag ? `&osm_tag=${tag}` : ""}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(6_000) })
       .catch((e) => { console.error("[nearby] photon error:", e?.message); return null; });
     if (res && !res.ok) console.error("[nearby] photon HTTP", res.status, q);
     if (res?.ok) {
@@ -87,7 +87,8 @@ async function inBatches<T, R>(items: T[], size: number, fn: (t: T) => Promise<R
 export async function fetchNearby(lat: number, lng: number): Promise<Nearby | null> {
   // Nearest store of each well-known brand.
   const brandHit = async (brand: string, radius: number): Promise<Hit | null> => {
-    const hits = await photon(brand, lat, lng, radius);
+    // One store the free service can't find shouldn't throw away every other result.
+    const hits = await photon(brand, lat, lng, radius).catch(() => [] as Hit[]);
     const b = brand.toLowerCase().replace(/[^a-z0-9]/g, "");
     return hits.find((h) => (h.key === "shop" || h.key === "amenity") && h.name.toLowerCase().replace(/[^a-z0-9]/g, "").includes(b)) ?? null;
   };
@@ -107,7 +108,7 @@ export async function fetchNearby(lat: number, lng: number): Promise<Nearby | nu
       () => photon("hospital", lat, lng, 8, "amenity:hospital"),
       () => photon("Western University", lat, lng, 15, "amenity:university"),
       () => photon("Fanshawe College", lat, lng, 15, "amenity:college"),
-    ], 1, (f) => f());
+    ], 1, (f) => f().catch(() => [] as Hit[]));
     const uniq = (hs: Hit[]) => hs.filter((h, i) => hs.findIndex((x) => x.name === h.name) === i);
     const realSchools = uniq(schools.filter((h) => !/adult|continuing|education centre|driving|dance|music|language/i.test(h.name)));
     const realParks = uniq(parks);
@@ -120,6 +121,8 @@ export async function fetchNearby(lat: number, lng: number): Promise<Nearby | nu
     if (w) places.push({ cat: "campus", name: "Western University", km: w.km });
     if (f) places.push({ cat: "campus", name: "Fanshawe College", km: f.km });
 
+    // Nothing found at all means the service was down: return null so it's tried again tomorrow.
+    if (!places.length) return null;
     return {
       lat, lng, places, source: "openstreetmap",
       counts: { schools: realSchools.filter((h) => h.km <= 1.2).length, parks: realParks.filter((h) => h.km <= 1.2).length, busStops: 0 },

@@ -4,7 +4,8 @@ import { loadReport } from "@/lib/market/report";
 import ReportView from "../ReportView";
 import { reportMetadata } from "../meta";
 
-export const dynamic = "force-dynamic";
+// Cached for an hour: the report only changes when the weekly market sync runs.
+export const revalidate = 3600;
 
 export async function generateMetadata({ params }: { params: Promise<{ edition: string }> }): Promise<Metadata> {
   const { edition } = await params;
