@@ -92,13 +92,16 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
     : balance <= 0.005 ? "covered"
     : rentPaid > 0 ? "partial" : "unpaid";
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  const latestP = [...byPeriod.keys()].sort().pop();
+  const latestDue = latestP ? cents(byPeriod.get(latestP)!.due) : null;
   const home = src.homes.get(t.propertyId)?.address ?? "";
   const city = src.homes.get(t.propertyId)?.city ?? "London";
 
   const data: TenantStatementData = {
     period, monthLabel: labelOf(period), monthName: MONTHS[m - 1], tenantName: t.name, greeting: firstName(t.name) || "there", home, city,
     rentDue: rentDue == null ? null : cents(rentDue), rentPaid: cents(rentPaid), datePaid, status, balance, history,
-    nextDue: { date: next, amount: t.monthlyRent ?? (rentDue == null ? null : cents(rentDue)) },
+    // The latest rent row is the truth (it includes any increase); the tenant record is the fallback.
+    nextDue: { date: next, amount: latestDue ?? t.monthlyRent ?? null },
     leaseEnd: t.leaseEnd, portalUrl,
   };
 
@@ -122,6 +125,7 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
   if (unlinked) warnings.push({ level: "amber", text: `${unlinked} rent row${unlinked === 1 ? "" : "s"} for this home ${unlinked === 1 ? "isn't" : "aren't"} linked to any tenant in Notion. If ${unlinked === 1 ? "it's" : "they're"} this tenant's, set the Tenant field.` });
   if (balance > 0.005) warnings.push({ level: "amber", text: `The email tells them they owe $${balance.toFixed(2)}. Check that's right.` });
   if (balance < -0.005) warnings.push({ level: "amber", text: `The email tells them they have $${(-balance).toFixed(2)} in credit. Check that's right before sending.` });
+  if (latestDue != null && t.monthlyRent != null && Math.abs(latestDue - t.monthlyRent) > 0.005) warnings.push({ level: "amber", text: `Rent rows say $${latestDue.toFixed(2)} a month but the tenant record in Notion says $${t.monthlyRent.toFixed(2)}. The email uses $${latestDue.toFixed(2)}. Update whichever is wrong.` });
   if (!home) warnings.push({ level: "amber", text: "This tenant isn't linked to a home in Notion." });
 
   return { data, warnings, homeLines: defaultHomeLines(t, src, period) };
