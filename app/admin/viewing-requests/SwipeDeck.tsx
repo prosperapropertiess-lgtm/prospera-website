@@ -26,6 +26,9 @@ export interface DeckReq {
   priority: "call_today" | "maybe" | "not_now" | null;
   review_reason: string | null;
   created_at: string;
+  heat?: "hot" | "warm" | "cold";
+  score?: number;
+  tags?: { text: string; good: boolean }[];
 }
 
 interface Slot {
@@ -36,9 +39,7 @@ interface Slot {
 }
 
 const TZ = "America/Toronto";
-const PRI: Record<string, { label: string; tone: Tone }> = { call_today: { label: "Strong", tone: "green" }, maybe: { label: "Maybe", tone: "amber" }, not_now: { label: "Not now", tone: "grey" } };
-// Not sorted yet goes first: those are the newest requests and nobody has seen them.
-const ORDER = [null, "call_today", "maybe", "not_now"];
+const HEAT: Record<string, { label: string; tone: Tone }> = { hot: { label: "Hot", tone: "green" }, warm: { label: "Warm", tone: "amber" }, cold: { label: "Cold", tone: "grey" } };
 const fDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "short", month: "long", day: "numeric", timeZone: "UTC" });
 const fTime = (iso: string) => new Date(iso).toLocaleTimeString("en-CA", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).replace(/\./g, "");
 const fDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" });
@@ -60,7 +61,7 @@ export default function SwipeDeck({ requests, focusId, onChanged }: { requests: 
   const queue = useMemo(() => requests
     .filter((r) => r.status === "new" || r.status === "contacted")
     .sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId)
-      || ORDER.indexOf(a.priority) - ORDER.indexOf(b.priority) || a.created_at.localeCompare(b.created_at)), [requests, focusId]);
+      || (b.score ?? 0) - (a.score ?? 0) || a.created_at.localeCompare(b.created_at)), [requests, focusId]);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [gone, setGone] = useState<string[]>([]);
   const deck = useMemo(() => {
@@ -195,19 +196,23 @@ function Card({ r }: { r: DeckReq }) {
   const late = r.move_in_date > targetMoveIn(home?.available_date);
   const rows = describeAnswers(r.answers ?? {});
   const get = (id: string) => rows.find((x) => x.id === id)?.answer;
-  const p = r.priority ? PRI[r.priority] : null;
+  const p = r.heat ? HEAT[r.heat] : null;
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <div style={{ background: C.navy, color: "#fff", padding: "22px 24px 18px" }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
-          {p ? <Badge tone={p.tone}>{p.label}</Badge> : <Badge>Not sorted yet</Badge>}
+          {p && <Badge tone={p.tone}>{p.label}</Badge>}
           <span style={{ fontSize: 12, opacity: 0.6 }}>{new Date(r.created_at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</span>
         </div>
         <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>{r.full_name}</div>
         <div style={{ fontSize: 14, opacity: 0.75, marginTop: 6 }}>{home?.address} · {money(home?.price ?? 0)}/mo</div>
       </div>
       <div style={{ padding: "16px 22px", overflowY: "auto", flex: 1 }}>
-        {r.review_reason && <div style={{ fontSize: 14, color: C.text, background: C.greyBg, borderRadius: 10, padding: "10px 12px", marginBottom: 14, lineHeight: 1.5 }}>{r.review_reason}</div>}
+        {!!r.tags?.length && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+            {r.tags.map((t) => <span key={t.text} style={{ fontSize: 13, fontWeight: 600, borderRadius: 999, padding: "4px 10px", background: t.good ? C.greenBg : C.amberBg, color: t.good ? C.green : C.amber }}>{t.text}</span>)}
+          </div>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
           <Tile k="Move in" v={r.move_in_date <= new Date().toLocaleDateString("en-CA", { timeZone: TZ }) ? "As soon as possible" : fDate(r.move_in_date)} warn={late ? "later than hoped" : undefined} />
           <Tile k="People" v={String(r.occupants)} />

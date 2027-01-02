@@ -1,10 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Page, PageHeader, Card, Badge, Button, Tabs, EmptyState, Loading, ErrorNote, SuccessNote, C, money, ago, shortDate, type Tone,
+  Page, PageHeader, Card, Badge, Button, Tabs, EmptyState, Loading, ErrorNote, SuccessNote, C, money, ago, shortDate,
 } from "@/components/admin/kit";
 import { incomeLabel, creditLabel, describeAnswers, type Answers, type PublicHome } from "@/lib/viewing-requests";
 import SwipeDeck, { BookSheet } from "./SwipeDeck";
+import type { Heat, HeatTag } from "@/lib/lead-heat";
 
 type Status = "new" | "contacted" | "viewing_booked" | "not_a_fit" | "closed";
 type Priority = "call_today" | "maybe" | "not_now" | null;
@@ -27,21 +28,18 @@ interface Req {
   priority: Priority;
   review_reason: string | null;
   created_at: string;
+  staff_note: string | null;
+  person: string;
+  heat: Heat;
+  score: number;
+  tags: HeatTag[];
   showing: { starts_at: string; status: string; specialist: string | null } | null;
 }
 
-const PRIORITY: Record<Exclude<Priority, null>, { label: string; tone: Tone }> = {
-  call_today: { label: "Call today", tone: "green" },
-  maybe: { label: "Maybe", tone: "amber" },
-  not_now: { label: "Not now", tone: "grey" },
-};
-// Not sorted yet goes first: those are the newest requests and nobody has seen them.
-const ORDER: Priority[] = [null, "call_today", "maybe", "not_now"];
-
 export default function ViewingRequestsPage() {
   const [reqs, setReqs] = useState<Req[] | null>(null);
-  const [tab, setTab] = useState<"todo" | "contacted" | "booked" | "done">("todo");
-  const [mode, setMode] = useState<"swipe" | "list">("swipe");
+  const [tab, setTab] = useState<"leads" | "booked" | "done">("leads");
+  const [mode, setMode] = useState<"board" | "swipe">("board");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,29 +61,28 @@ export default function ViewingRequestsPage() {
     return () => clearTimeout(t);
   }, []);
 
-  // A linked request that's already handled isn't in the deck: open its tab in the list instead.
+  // A linked request that's already handled isn't on the board: open its tab instead.
   useEffect(() => {
     const r = focusId && reqs?.find((x) => x.id === focusId);
     if (!r || r.status === "new" || r.status === "contacted") return;
-    const t = setTimeout(() => { setMode("list"); setTab(r.status === "viewing_booked" ? "booked" : "done"); }, 0);
+    const t = setTimeout(() => setTab(r.status === "viewing_booked" ? "booked" : "done"), 0);
     return () => clearTimeout(t);
   }, [focusId, reqs]);
 
-  async function setStatus(r: Req, status: Status) {
-    setBusy(r.id);
-    const res = await fetch(`/api/admin/viewing-requests/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-    if (!res.ok) setError("That didn't save. Try again.");
-    await load();
-    setBusy(null);
+  async function patch(ids: string[], status: Status) {
+    const results = await Promise.all(ids.map((id) => fetch(`/api/admin/viewing-requests/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) })));
+    if (results.some((r) => !r.ok)) setError("That didn't save. Try again.");
   }
 
-  async function reviewNow() {
-    setBusy("review"); setError(null); setNotice(null);
-    const res = await fetch("/api/admin/viewing-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "review" }) });
-    const d = await res.json().catch(() => ({}));
-    if (res.ok) { setNotice(d.reviewed ? `Sorted ${d.reviewed} new ${d.reviewed === 1 ? "request" : "requests"}.` : "Nothing new to sort."); await load(); }
-    else setError(d.error ?? "Couldn't sort them. Try again.");
-    setBusy(null);
+  async function setStatus(r: Req, status: Status) {
+    setBusy(r.id); await patch([r.id], status); await load(); setBusy(null);
+  }
+
+  async function setLead(l: Lead, status: Status) {
+    setBusy(l.key); setError(null); setNotice(null);
+    await patch(l.reqs.map((r) => r.id), status);
+    if (status === "not_a_fit") setNotice(`${l.name}: moved to Closed. Nobody was contacted.`);
+    await load(); setBusy(null);
   }
 
   async function sendApplication(r: Req) {
@@ -98,57 +95,157 @@ export default function ViewingRequestsPage() {
   }
 
   const list = reqs ?? [];
-  const byTab = {
-    todo: list.filter((r) => r.status === "new"),
-    contacted: list.filter((r) => r.status === "contacted"),
-    booked: list.filter((r) => r.status === "viewing_booked"),
-    done: list.filter((r) => r.status === "not_a_fit" || r.status === "closed"),
-  };
-  const shown = byTab[tab];
-  const unsorted = byTab.todo.filter((r) => !r.priority).length;
+  const open = list.filter((r) => r.status === "new" || r.status === "contacted");
+  const leads = useMemo(() => toLeads(open), [open]);
+  const booked = list.filter((r) => r.status === "viewing_booked");
+  const done = list.filter((r) => r.status === "not_a_fit" || r.status === "closed");
+  const col = (h: Heat) => leads.filter((l) => l.heat === h).sort((a, b) => Number(b.reqs.some((r) => r.id === focusId)) - Number(a.reqs.some((r) => r.id === focusId)) || b.score - a.score || a.oldest.localeCompare(b.oldest));
+  const deck = useMemo(() => [...open].sort((a, b) => b.score - a.score), [open]);
 
   return (
-    <Page width={1240}>
+    <Page width={1320}>
       <PageHeader
         title="Viewing Requests"
-        subtitle="People who filled in the viewing form. Claude sorts new ones every morning at 8am and emails you who to call."
-        actions={<Button onClick={reviewNow} disabled={busy === "review" || unsorted === 0}>{busy === "review" ? "Sorting…" : `Sort new ones now${unsorted ? ` (${unsorted})` : ""}`}</Button>}
+        subtitle="Hot, warm and cold come from income vs rent, credit, move-in date and how long they've waited. Homes that are rented and repeat requests close on their own. You decide who to call."
       />
       {error && <ErrorNote>{error}</ErrorNote>}
       {notice && <div style={{ marginBottom: 16 }}><SuccessNote>{notice}</SuccessNote></div>}
 
-      <div style={{ display: "inline-flex", background: C.surface, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: 3, marginBottom: 20 }}>
-        {(["swipe", "list"] as const).map((m) => (
-          <button key={m} onClick={() => setMode(m)} style={{ border: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600, padding: "7px 18px", borderRadius: 999, background: mode === m ? C.navy : "transparent", color: mode === m ? "#fff" : C.navy }}>
-            {m === "swipe" ? "Swipe" : "List"}
-          </button>
-        ))}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+        <Tabs value={tab} onChange={setTab} options={[
+          { value: "leads", label: "Leads", count: leads.length },
+          { value: "booked", label: "Viewing booked", count: booked.length },
+          { value: "done", label: "Closed", count: done.length },
+        ]} />
+        {tab === "leads" && (
+          <div style={{ display: "inline-flex", background: "#EFEBE5", borderRadius: 12, padding: 3 }}>
+            {(["board", "swipe"] as const).map((m) => (
+              <button key={m} onClick={() => setMode(m)} style={{ border: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600, padding: "7px 16px", borderRadius: 9, background: mode === m ? C.surface : "transparent", color: mode === m ? C.navy : C.muted, boxShadow: mode === m ? "0 1px 2px rgba(31,47,58,.10)" : "none" }}>
+                {m === "board" ? "Board" : "One at a time"}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {mode === "swipe" ? (reqs ? <SwipeDeck requests={reqs} focusId={focusId} onChanged={load} /> : <Loading />) : (<>
-      <Tabs value={tab} onChange={setTab} options={[
-        { value: "todo", label: "To call", count: byTab.todo.length },
-        { value: "contacted", label: "Contacted", count: byTab.contacted.length },
-        { value: "booked", label: "Viewing booked", count: byTab.booked.length },
-        { value: "done", label: "Closed", count: byTab.done.length },
-      ]} />
-
-      {!reqs ? <Loading /> : shown.length === 0 ? (
-        <EmptyState title={tab === "todo" ? "No one waiting for a call" : "Nothing here yet"} body={tab === "todo" ? "New requests show up here as soon as someone sends the form." : undefined} />
+      {!reqs ? <Loading /> : tab === "leads" ? (
+        mode === "swipe" ? <SwipeDeck requests={deck} focusId={focusId} onChanged={load} /> : leads.length === 0 ? (
+          <EmptyState title="No one waiting for a call" body="New requests show up here as soon as someone sends the form." />
+        ) : (
+          <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", alignItems: "start" }}>
+            {(["hot", "warm", "cold"] as Heat[]).map((h) => (
+              <section key={h}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "0 4px 10px" }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 99, background: HEAT[h].dot, display: "inline-block", alignSelf: "center" }} />
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.navy }}>{HEAT[h].label}</h2>
+                  <span style={{ fontSize: 14, color: C.muted }}>{col(h).length}</span>
+                  <span style={{ fontSize: 13, color: C.faint, marginLeft: "auto" }}>{HEAT[h].hint}</span>
+                </div>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {col(h).map((l) => (
+                    <LeadCard key={l.key} l={l} busy={busy === l.key} focus={l.reqs.some((r) => r.id === focusId)}
+                      onBook={(r) => setBooking(r)} onCalled={() => setLead(l, "contacted")} onNotFit={() => setLead(l, "not_a_fit")} />
+                  ))}
+                  {col(h).length === 0 && <div style={{ fontSize: 14, color: C.faint, padding: "18px 4px" }}>No one here.</div>}
+                </div>
+              </section>
+            ))}
+          </div>
+        )
+      ) : (tab === "booked" ? booked : done).length === 0 ? (
+        <EmptyState title="Nothing here yet" />
       ) : (
-        <div style={{ display: "grid", gap: 12, marginTop: 12, gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", alignItems: "start" }}>
-          {(tab === "todo" ? [...shown].sort((a, b) => ORDER.indexOf(a.priority) - ORDER.indexOf(b.priority)) : shown)
-            .sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId)).map((r) => (
+        <div style={{ display: "grid", gap: 12, marginTop: 4, gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", alignItems: "start" }}>
+          {(tab === "booked" ? booked : done).sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId)).map((r) => (
             <RequestCard key={r.id} r={r} busy={busy === r.id} onStatus={(s) => setStatus(r, s)} onBook={() => setBooking(r)} onApply={() => sendApplication(r)} />
           ))}
         </div>
       )}
-      </>)}
       {booking && (
         <BookSheet r={booking} onClose={() => setBooking(null)}
-          onBooked={async (text) => { setBooking(null); setNotice(`${text} Reminders go out 24 hours and 2 hours before.`); setTab("booked"); await load(); }} />
+          onBooked={async (text) => { setBooking(null); setNotice(`${text} Reminders go out 24 hours and 2 hours before.`); await load(); }} />
       )}
     </Page>
+  );
+}
+
+const HEAT: Record<Heat, { label: string; hint: string; dot: string }> = {
+  hot: { label: "Hot", hint: "Call these first", dot: C.burgundy },
+  warm: { label: "Warm", hint: "Worth a call", dot: C.amber },
+  cold: { label: "Cold", hint: "Long shot or gone quiet", dot: C.borderStrong },
+};
+
+interface Lead { key: string; name: string; phone: string; email: string | null; reqs: Req[]; heat: Heat; score: number; tags: HeatTag[]; oldest: string; newest: string; called: boolean }
+
+// One lead per person: their open requests together, scored by their best one.
+function toLeads(open: Req[]): Lead[] {
+  const m = new Map<string, Req[]>();
+  for (const r of open) m.set(r.person, [...(m.get(r.person) ?? []), r]);
+  return [...m.entries()].map(([key, rs]) => {
+    const sorted = [...rs].sort((a, b) => b.score - a.score);
+    const best = sorted[0];
+    const byDate = [...rs].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    return { key, name: best.full_name, phone: best.phone, email: rs.find((r) => r.email)?.email ?? null, reqs: sorted, heat: best.heat, score: best.score, tags: best.tags, oldest: byDate[0].created_at, newest: byDate[byDate.length - 1].created_at, called: rs.some((r) => r.status === "contacted") };
+  });
+}
+
+function LeadCard({ l, busy, focus, onBook, onCalled, onNotFit }: { l: Lead; busy: boolean; focus: boolean; onBook: (r: Req) => void; onCalled: () => void; onNotFit: () => void }) {
+  const [open, setOpen] = useState(false);
+  const best = l.reqs[0];
+  const details = describeAnswers(best.answers ?? {}).filter((x) => x.id !== "income" && x.id !== "credit");
+  return (
+    <div style={{ background: C.surface, borderRadius: 14, padding: 16, boxShadow: focus ? `0 0 0 2px ${C.navy}` : "0 1px 2px rgba(31,47,58,.06), 0 0 0 1px rgba(31,47,58,.06)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: C.navy }}>{l.name}</div>
+          <div style={{ fontSize: 13, color: C.muted }}>Sent {ago(l.newest)}{l.reqs.length > 1 ? ` · ${l.reqs.length} homes` : ""}</div>
+        </div>
+        {l.called && <Badge tone="blue">Called</Badge>}
+      </div>
+
+      <div style={{ marginTop: 10, display: "grid", gap: 4 }}>
+        {l.reqs.map((r) => (
+          <div key={r.id} style={{ fontSize: 14, color: C.text, display: "flex", justifyContent: "space-between", gap: 8 }}>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.property_snapshot.address}</span>
+            <span style={{ color: C.muted, whiteSpace: "nowrap" }}>{money(r.property_snapshot.price)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+        {l.tags.map((t) => (
+          <span key={t.text} style={{ fontSize: 13, fontWeight: 600, borderRadius: 999, padding: "3px 10px", background: t.good ? C.greenBg : C.amberBg, color: t.good ? C.green : C.amber }}>{t.text}</span>
+        ))}
+      </div>
+
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 8 }}>
+        Move-in {shortDate(best.move_in_date)} · {best.occupants} {best.occupants === 1 ? "person" : "people"} · {incomeLabel(best.income_range)}/mo · credit {creditLabel(best.credit_range)}
+      </div>
+
+      <button type="button" onClick={() => setOpen(!open)} style={{ marginTop: 6, background: "none", border: 0, padding: 0, color: C.navy, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: "inherit", textDecoration: "underline" }}>
+        {open ? "Hide details" : "Details"}
+      </button>
+      {open && (
+        <div style={{ marginTop: 6 }}>
+          {best.review_reason && <div style={{ fontSize: 13, color: C.text, background: C.greyBg, borderRadius: 10, padding: "8px 12px", marginBottom: 6 }}>{best.review_reason}</div>}
+          {details.map((x) => (
+            <div key={x.id} style={{ display: "flex", gap: 10, justifyContent: "space-between", padding: "5px 0", borderBottom: `1px solid ${C.border}`, fontSize: 13 }}>
+              <span style={{ color: C.muted }}>{x.question}</span>
+              <span style={{ color: C.navy, fontWeight: 600, textAlign: "right" }}>{x.answer}</span>
+            </div>
+          ))}
+          {l.email && <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{l.email}</div>}
+        </div>
+      )}
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+        <Button size="sm" href={`tel:${l.phone}`}>Call</Button>
+        <Button size="sm" href={`sms:${l.phone}`}>Text</Button>
+        <Button size="sm" variant="primary" disabled={busy || !best.property_id} onClick={() => onBook(best)}>Book viewing</Button>
+        {!l.called && <Button size="sm" variant="ghost" disabled={busy} onClick={onCalled}>Mark called</Button>}
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onNotFit}>Not a fit</Button>
+      </div>
+    </div>
   );
 }
 
@@ -172,7 +269,6 @@ function RequestCard({ r, busy, onStatus, onBook, onApply }: { r: Req; busy: boo
           </div>
           <div style={{ fontSize: 13, color: C.faint }}>Sent {ago(r.created_at)}{r.rentmatch_opt_in ? " · RentMatch" : ""}</div>
         </div>
-        {r.status === "new" && (r.priority ? <Badge tone={PRIORITY[r.priority].tone}>{PRIORITY[r.priority].label}</Badge> : <Badge tone="blue">Not sorted</Badge>)}
       </div>
 
       {r.showing && (
@@ -183,6 +279,7 @@ function RequestCard({ r, busy, onStatus, onBook, onApply }: { r: Req; busy: boo
       )}
       {!r.showing && r.status === "viewing_booked" && <div style={{ marginTop: 10, fontSize: 13, color: C.amber }}>Marked booked, but not on the showing calendar. Use Book viewing to add it.</div>}
 
+      {r.staff_note && (r.status === "closed" || r.status === "not_a_fit") && <div style={{ marginTop: 10, fontSize: 13, color: C.muted }}>{r.staff_note}</div>}
       {r.review_reason && r.status === "new" && (
         <div style={{ marginTop: 10, fontSize: 14, color: C.text, background: C.greyBg, borderRadius: 10, padding: "8px 12px", display: "-webkit-box", WebkitLineClamp: open ? undefined : 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.review_reason}</div>
       )}
