@@ -50,13 +50,17 @@ const OPENERS = [
 function headline(d: TenantStatementData): { title: string; lede: string; preview: string } {
   const paidOn = d.datePaid ? ` on ${longDay(d.datePaid)}` : "";
   if (d.status === "paid") {
-    const lede = `Your ${d.monthName} rent of ${money(d.rentDue!)} arrived${paidOn}. You're all set for the month.`;
+    const lede = d.balance < -0.005
+      ? `Your ${d.monthName} rent of ${money(d.rentDue!)} arrived${paidOn}. You're all set for the month, with ${money(-d.balance)} in credit.`
+      : `Your ${d.monthName} rent of ${money(d.rentDue!)} arrived${paidOn}. You're all set for the month.`;
     return { title: `Thank you, ${d.greeting}.`, lede, preview: `Rent received${paidOn}. Here's your ${d.monthName} update.` };
   }
   if (d.status === "covered") {
     return {
       title: `Thank you, ${d.greeting}.`,
-      lede: `We received ${money(d.rentPaid)}${paidOn}. You're all set for ${d.monthName}.`,
+      lede: d.balance < -0.005
+        ? `We received ${money(d.rentPaid)}${paidOn}, and your credit with us covered the rest. You're all set for ${d.monthName}, with ${money(-d.balance)} still in credit.`
+        : `We received ${money(d.rentPaid)}${paidOn}, and your credit with us covered the rest. You're all set for ${d.monthName}.`,
       preview: `Payment received${paidOn}. Here's your ${d.monthName} update.`,
     };
   }
@@ -90,8 +94,8 @@ const section = (title: string, inner: string) => `
   <tr><td class="px" style="padding:44px 44px 0">${eyebrow(title)}${inner}</td></tr>`;
 
 function balanceBlock(d: TenantStatementData): string {
-  const owing = d.balance > 0.005;
-  const label = owing ? "Balance owing" : "Your balance";
+  const owing = d.balance > 0.005, credit = d.balance < -0.005;
+  const label = owing ? "Balance owing" : credit ? "Credit on your account" : "Your balance";
   const chip = owing ? "Due now" : "&#10003;&nbsp; All caught up";
   const stat = (k: string, v: string, sub?: string) => `
     <td class="cell" valign="top" style="padding:0 14px 0 0;width:33%">
@@ -107,7 +111,7 @@ function balanceBlock(d: TenantStatementData): string {
           <td style="font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#9DA9B3">${label}</td>
           <td align="right"><span style="display:inline-block;font-family:${SANS};font-size:12px;font-weight:600;color:${L.onDark};background:rgba(250,248,245,.1);border-radius:999px;padding:6px 13px">${chip}</span></td>
         </tr></table>
-        <div class="big" style="font-family:${SERIF};font-size:56px;line-height:1;font-weight:600;letter-spacing:-.03em;color:${L.onDark};padding:18px 0 26px">${money(Math.max(d.balance, 0))}</div>
+        <div class="big" style="font-family:${SERIF};font-size:56px;line-height:1;font-weight:600;letter-spacing:-.03em;color:${L.onDark};padding:18px 0 26px">${money(Math.abs(d.balance))}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid rgba(250,248,245,.14);font-size:1px;line-height:1px;height:1px">&nbsp;</td></tr></table>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="stack" style="margin-top:20px"><tr>
           ${stat(`${d.monthName} rent`, d.rentDue == null ? "—" : money(d.rentDue))}

@@ -45,7 +45,7 @@ export interface EffortFacts { repairsDone: string[]; repairsUnderway: string[];
 // ── The books (Notion today) ─────────────────────────────────────────────
 
 export interface SourceTenant { id: string; name: string; email: string; propertyId: string; monthlyRent: number | null; leaseEnd: string | null; status: string }
-export interface SourceRent { tenantId: string | null; propertyId: string; month: string; year: number | null; due: number | null; paid: number | null; datePaid: string | null; status: string }
+export interface SourceRent { tenantId: string | null; propertyId: string; month: string; year: number | null; due: number | null; paid: number | null; datePaid: string | null; status: string; kind?: "rent" | "adjust" }
 export interface SourceRepair { propertyId: string; issue: string; status: string; reported: string | null; completed: string | null }
 export interface SourceWork { date: string; property: string; entry: string }
 export interface Source { tenants: SourceTenant[]; homes: Map<string, { address: string; city: string }>; rent: SourceRent[]; repairs: SourceRepair[]; unmatched: { property: string; entry: string }[]; work: SourceWork[] }
@@ -71,16 +71,16 @@ export async function loadSource(): Promise<Source> {
     const entry = text(p, "Entry");
     const debit = num(p, "Debit") ?? 0, credit = num(p, "Credit") ?? 0;
     const date = dateStart(p, "Date");
-    // Moving a credit the tenant already has onto a month isn't a new charge or payment: the balance already
-    // nets it. Counting it would double it (a $30 "credit applied" line showed up as $30 more rent).
-    if (/\bcredit applied\b|\bapplied against\b/i.test(`${entry} ${text(p, "Description")}`)) continue;
     const hit = names.find((n) => entry.toLowerCase().includes(n.key));
     if (!hit) { unmatched.push({ property: text(p, "Property"), entry }); continue; }
     // The month the line is for, from the entry ("January 2027 rent received — …"), else its date.
     const m = entry.match(new RegExp(`(${MONTHS.join("|")})\\s+(\\d{4})`, "i"));
     const month = m ? MONTHS.find((x) => x.toLowerCase() === m[1].toLowerCase())! : date ? MONTHS[Number(date.slice(5, 7)) - 1] : "";
     const year = m ? Number(m[2]) : date ? Number(date.slice(0, 4)) : null;
-    rent.push({ tenantId: hit.t.id, propertyId: hit.t.propertyId, month, year, due: debit, paid: credit, datePaid: credit > 0 ? date : null, status: "" });
+    // Rent lines fill the month's "rent" and "paid" figures. Everything else on the account (credits applied,
+    // credits recognized, fees) still counts toward the balance, exactly as the ledger adds up.
+    const kind = /\brent (earned|received)\b/i.test(entry) ? "rent" : "adjust";
+    rent.push({ tenantId: hit.t.id, propertyId: hit.t.propertyId, month, year, due: debit, paid: credit, datePaid: credit > 0 && kind === "rent" ? date : null, status: "", kind });
   }
   return {
     tenants: tenants.map((t) => ({ id: t.id, name: t.name, email: t.email, propertyId: t.propertyId, monthlyRent: t.monthlyRent, leaseEnd: t.leaseEnd, status: t.status })),
@@ -111,16 +111,17 @@ export function isActive(t: SourceTenant) { return !/ended|former|moved out|past
 export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl: string | null): { data: TenantStatementData; warnings: Warning[]; homeLines: string[]; effort: EffortFacts } {
   const [y, m] = period.split("-").map(Number);
   const mine = src.rent.filter((r) => r.tenantId === t.id).map((r) => ({ ...r, period: periodOf(r) })).filter((r) => r.period && r.period <= period);
-  const thisMonth = mine.filter((r) => r.period === period);
+  const rentLines = mine.filter((r) => r.kind !== "adjust");
+  const thisMonth = rentLines.filter((r) => r.period === period);
   const rentDue = thisMonth.length ? thisMonth.reduce((s, r) => s + (r.due ?? 0), 0) : null;
   const rentPaid = thisMonth.reduce((s, r) => s + (r.paid ?? 0), 0);
   const datePaid = thisMonth.map((r) => r.datePaid).filter(Boolean).sort().pop() ?? null;
+  // The balance is the ledger's balance on this tenant's account, every line counted.
   const booksBalance = cents(mine.reduce((s, r) => s + (r.due ?? 0) - (r.paid ?? 0), 0));
-  // House rule: credits are held internally and not raised with tenants. They only ever see money owed.
-  const balance = Math.max(booksBalance, 0);
+  const balance = booksBalance;
 
   const byPeriod = new Map<string, { due: number; paid: number }>();
-  for (const r of mine) {
+  for (const r of rentLines) {
     const cur = byPeriod.get(r.period!) ?? { due: 0, paid: 0 };
     byPeriod.set(r.period!, { due: cur.due + (r.due ?? 0), paid: cur.paid + (r.paid ?? 0) });
   }
