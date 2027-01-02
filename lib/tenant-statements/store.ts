@@ -98,7 +98,9 @@ export async function findMonthEvents(period: string): Promise<{ found: number; 
   return { found: events.length, cities: list };
 }
 
-const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// "St. Thomas" and "St Thomas" are the same place.
+const cityKey = (c: string) => c.toLowerCase().replace(/[^a-z]/g, "").replace(/^saint/, "st");
+const sameCity = (a: string, b: string) => cityKey(a) === cityKey(b);
 
 export async function render(row: StatementRow, month?: MonthRow) {
   const m = month ?? await getMonth(row.period);
