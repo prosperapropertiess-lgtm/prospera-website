@@ -271,8 +271,8 @@ function Row({ r, rev, open, onToggle, onChanged, onError, onNotice }: { r: Stat
         </span>
         <span style={{ fontSize: 14, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.home || "No home linked"}</span>
         <span style={{ textAlign: "right" }}>
-          <span style={{ display: "block", fontWeight: 700, color: d.balance > 0.005 ? C.burgundy : C.navy, fontVariantNumeric: "tabular-nums" }}>{d.balance < -0.005 ? `${money(-d.balance)} credit` : money(d.balance)}</span>
-          <span style={{ display: "block", fontSize: 12, color: C.faint }}>balance</span>
+          <span style={{ display: "block", fontWeight: 700, color: d.balance > 0.005 ? C.burgundy : C.navy, fontVariantNumeric: "tabular-nums" }}>{d.balance > 0.005 ? money(d.balance) : "All set"}</span>
+          <span style={{ display: "block", fontSize: 12, color: C.faint }}>{d.balance > 0.005 ? "owing" : (d.booksBalance ?? 0) < -0.005 ? `books: ${money(-(d.booksBalance ?? 0))} credit, not shown` : "balance"}</span>
         </span>
         <span style={{ display: "flex", gap: 6, justifyContent: "flex-end", minWidth: 150, flexWrap: "wrap" }}>
           {r.status === "sent" ? <Badge tone="green">Sent {shortDate(r.sent_at)}</Badge> : r.status === "skipped" ? <Badge tone="grey">Not sending</Badge> : fix ? <Badge tone="red">Fix first</Badge> : <Badge tone={pay.tone}>{pay.label}</Badge>}
@@ -325,7 +325,7 @@ function Detail({ r, rev, onChanged, onError, onNotice }: { r: StatementRow; rev
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           <Fig k={`${r.data.monthName} rent`} v={r.data.rentDue == null ? "—" : money(r.data.rentDue)} />
           <Fig k="Paid" v={`${money(r.data.rentPaid)}${r.data.datePaid ? ` · ${shortDate(r.data.datePaid)}` : ""}`} />
-          <Fig k="Balance" v={money(r.data.balance)} />
+          <Fig k="Tenant sees" v={r.data.balance > 0.005 ? `${money(r.data.balance)} owing` : "All set"} />
         </div>
         {draft ? (
           <>

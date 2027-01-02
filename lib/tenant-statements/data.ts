@@ -31,7 +31,8 @@ export interface TenantStatementData {
   rentPaid: number;           // this month
   datePaid: string | null;
   status: "paid" | "covered" | "partial" | "unpaid" | "none";   // covered = short this month, but earlier credit covers it
-  balance: number;            // everything owing up to and including this month; negative = credit
+  balance: number;            // what the tenant sees: money owed, never less than 0 (credits aren't raised with tenants)
+  booksBalance: number;       // the real running balance from the books; negative = credit (Ebin only)
   history: HistoryRow[];      // up to the last 6 months, newest first
   nextDue: { date: string; amount: number | null };
   leaseEnd: string | null;
@@ -114,19 +115,23 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
   const rentDue = thisMonth.length ? thisMonth.reduce((s, r) => s + (r.due ?? 0), 0) : null;
   const rentPaid = thisMonth.reduce((s, r) => s + (r.paid ?? 0), 0);
   const datePaid = thisMonth.map((r) => r.datePaid).filter(Boolean).sort().pop() ?? null;
-  const balance = cents(mine.reduce((s, r) => s + (r.due ?? 0) - (r.paid ?? 0), 0));
+  const booksBalance = cents(mine.reduce((s, r) => s + (r.due ?? 0) - (r.paid ?? 0), 0));
+  // House rule: credits are held internally and not raised with tenants. They only ever see money owed.
+  const balance = Math.max(booksBalance, 0);
 
   const byPeriod = new Map<string, { due: number; paid: number }>();
   for (const r of mine) {
     const cur = byPeriod.get(r.period!) ?? { due: 0, paid: 0 };
     byPeriod.set(r.period!, { due: cur.due + (r.due ?? 0), paid: cur.paid + (r.paid ?? 0) });
   }
+  // When earlier overpayments cover a short month, that month reads as paid (the tenant owes nothing).
   const history = [...byPeriod.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6)
-    .map(([p, v]) => ({ label: labelOf(p), due: cents(v.due), paid: cents(v.paid), status: rowStatus(v.due, v.paid) }));
+    .map(([p, v]) => ({ label: labelOf(p), due: cents(v.due), paid: cents(v.paid), status: rowStatus(v.due, v.paid) }))
+    .map((h) => (booksBalance <= 0.005 && h.status === "partial" ? { ...h, status: "paid" as const } : h));
 
   const status: TenantStatementData["status"] = rentDue == null ? "none"
     : rentPaid >= rentDue - 0.005 ? "paid"
-    : balance <= 0.005 ? "covered"
+    : booksBalance <= 0.005 ? "covered"
     : rentPaid > 0 ? "partial" : "unpaid";
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
   const latestP = [...byPeriod.keys()].sort().pop();
@@ -136,7 +141,7 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
 
   const data: TenantStatementData = {
     period, monthLabel: labelOf(period), monthName: MONTHS[m - 1], tenantName: t.name, greeting: firstName(t.name) || "there", home, city,
-    rentDue: rentDue == null ? null : cents(rentDue), rentPaid: cents(rentPaid), datePaid, status, balance, history,
+    rentDue: rentDue == null ? null : cents(rentDue), rentPaid: cents(rentPaid), datePaid, status, balance, booksBalance, history,
     // The latest rent row is the truth (it includes any increase); the tenant record is the fallback.
     nextDue: { date: next, amount: latestDue ?? t.monthlyRent ?? null },
     leaseEnd: t.leaseEnd, portalUrl,
@@ -163,7 +168,7 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
   const unlinked = homeKey ? src.unmatched.filter((u) => u.property && (norm(u.property).startsWith(homeKey) || homeKey.startsWith(norm(u.property).slice(0, 10)))).length : 0;
   if (unlinked) warnings.push({ level: "amber", text: `${unlinked} rent line${unlinked === 1 ? "" : "s"} in the General Ledger for this home ${unlinked === 1 ? "doesn't" : "don't"} name a tenant, so ${unlinked === 1 ? "it isn't" : "they aren't"} counted. Put the tenant's full name in the entry.` });
   if (balance > 0.005) warnings.push({ level: "amber", text: `The email tells them they owe $${balance.toFixed(2)}. Check that's right.` });
-  if (balance < -0.005) warnings.push({ level: "amber", text: `The email tells them they have $${(-balance).toFixed(2)} in credit. Check that's right before sending.` });
+
   if (latestDue != null && t.monthlyRent != null && Math.abs(latestDue - t.monthlyRent) > 0.005) warnings.push({ level: "amber", text: `The books charge $${latestDue.toFixed(2)} a month but the tenant record in Notion says $${t.monthlyRent.toFixed(2)}. The email uses $${latestDue.toFixed(2)}. Update whichever is wrong.` });
   if (!home) warnings.push({ level: "amber", text: "This tenant isn't linked to a home in Notion." });
 

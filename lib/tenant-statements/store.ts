@@ -22,6 +22,8 @@ export interface StatementRow {
   data: TenantStatementData; warnings: Warning[]; home_lines: string[]; home_edited: boolean; note: string | null;
   status: "draft" | "sent" | "skipped"; sent_at: string | null; updated_at: string;
 }
+
+
 export interface MonthRow { period: string; note: string | null; tips: string[]; events: LocalEvent[]; events_found_at: string | null }
 
 export function currentPeriod(now = new Date()): string {
@@ -124,9 +126,10 @@ const sameCity = (a: string, b: string) => cityKey(a) === cityKey(b);
 export async function render(row: StatementRow, month?: MonthRow) {
   const m = month ?? await getMonth(row.period);
   const events = (m.events ?? []).filter((e) => e.on && sameCity(e.city, row.data.city || "London")).slice(0, 3);
+  const data = row.data;
   return {
-    subject: statementSubject(row.data),
-    html: statementHTML({ data: row.data, homeLines: row.home_lines ?? [], note: row.note, monthNote: m.note, tips: m.tips ?? [], events }),
+    subject: statementSubject(data),
+    html: statementHTML({ data, homeLines: row.home_lines ?? [], note: row.note, monthNote: m.note, tips: m.tips ?? [], events }),
   };
 }
 
