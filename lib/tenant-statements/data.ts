@@ -21,6 +21,7 @@ export interface TenantStatementData {
   tenantName: string;
   greeting: string;           // first names
   home: string;               // address line shown in the email
+  city: string;               // for local events
   rentDue: number | null;     // this month
   rentPaid: number;           // this month
   datePaid: string | null;
@@ -37,14 +38,14 @@ export interface TenantStatementData {
 export interface SourceTenant { id: string; name: string; email: string; propertyId: string; monthlyRent: number | null; leaseEnd: string | null; status: string }
 export interface SourceRent { tenantId: string | null; propertyId: string; month: string; year: number | null; due: number | null; paid: number | null; datePaid: string | null; status: string }
 export interface SourceRepair { propertyId: string; issue: string; status: string; reported: string | null; completed: string | null }
-export interface Source { tenants: SourceTenant[]; homes: Map<string, string>; rent: SourceRent[]; repairs: SourceRepair[] }
+export interface Source { tenants: SourceTenant[]; homes: Map<string, { address: string; city: string }>; rent: SourceRent[]; repairs: SourceRepair[] }
 
 export async function loadSource(): Promise<Source> {
   const [tenants, props, rent] = await Promise.all([fetchAllTenants(), fetchAllProperties(), fetchAllRent()]);
   const repairs = await fetchMaintenanceForProperties(props.map((p) => p.id));
   return {
     tenants: tenants.map((t) => ({ id: t.id, name: t.name, email: t.email, propertyId: t.propertyId, monthlyRent: t.monthlyRent, leaseEnd: t.leaseEnd, status: t.status })),
-    homes: new Map(props.map((p) => [p.id, p.address || p.name])),
+    homes: new Map(props.map((p) => [p.id, { address: p.address || p.name, city: p.city || "London" }])),
     rent: rent.map((r) => ({ tenantId: r.tenantId, propertyId: r.propertyId, month: r.month, year: r.year, due: r.amountDue, paid: r.amountPaid, datePaid: r.datePaid, status: r.paymentStatus })),
     repairs: repairs.map((m) => ({ propertyId: m.propertyId, issue: m.issue, status: m.status, reported: m.dateReported, completed: m.dateCompleted })),
   };
@@ -88,10 +89,11 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
 
   const status: TenantStatementData["status"] = rentDue == null ? "none" : rentPaid >= rentDue - 0.005 ? "paid" : rentPaid > 0 ? "partial" : "unpaid";
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const home = src.homes.get(t.propertyId) ?? "";
+  const home = src.homes.get(t.propertyId)?.address ?? "";
+  const city = src.homes.get(t.propertyId)?.city ?? "London";
 
   const data: TenantStatementData = {
-    period, monthLabel: labelOf(period), monthName: MONTHS[m - 1], tenantName: t.name, greeting: firstName(t.name) || "there", home,
+    period, monthLabel: labelOf(period), monthName: MONTHS[m - 1], tenantName: t.name, greeting: firstName(t.name) || "there", home, city,
     rentDue: rentDue == null ? null : cents(rentDue), rentPaid: cents(rentPaid), datePaid, status, balance, history,
     nextDue: { date: next, amount: t.monthlyRent ?? (rentDue == null ? null : cents(rentDue)) },
     leaseEnd: t.leaseEnd, portalUrl,

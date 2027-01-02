@@ -10,6 +10,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { buildFor, isActive, loadSource, type TenantStatementData, type Warning } from "./data";
 import { statementHTML, statementSubject } from "./email";
 import { tipsFor } from "./tips";
+import { findEvents, type LocalEvent } from "./events";
 
 const EBIN = "prosperapropertiess@gmail.com";
 const FROM = "Ebin at Prospera <hello@prosperaproperties.co>";
@@ -20,7 +21,7 @@ export interface StatementRow {
   data: TenantStatementData; warnings: Warning[]; home_lines: string[]; home_edited: boolean; note: string | null;
   status: "draft" | "sent" | "skipped"; sent_at: string | null; updated_at: string;
 }
-export interface MonthRow { period: string; note: string | null; tips: string[] }
+export interface MonthRow { period: string; note: string | null; tips: string[]; events: LocalEvent[]; events_found_at: string | null }
 
 export function currentPeriod(now = new Date()): string {
   const t = new Date(now.toLocaleString("en-US", { timeZone: "America/Toronto" }));
@@ -28,18 +29,26 @@ export function currentPeriod(now = new Date()): string {
 }
 
 export async function getMonth(period: string): Promise<MonthRow> {
-  const { data } = await db().from("tenant_statement_months").select("period, note, tips").eq("period", period).maybeSingle();
+  const { data } = await db().from("tenant_statement_months").select("period, note, tips, events, events_found_at").eq("period", period).maybeSingle();
   if (data) return data as MonthRow;
   const row = { period, note: null, tips: tipsFor(period) };
   await db().from("tenant_statement_months").upsert(row, { onConflict: "period", ignoreDuplicates: true });
-  return row;
+  return { ...row, events: [], events_found_at: null };
 }
 
-export async function saveMonth(period: string, patch: { note?: string | null; tips?: string[] }) {
-  await getMonth(period);
+export async function saveMonth(period: string, patch: { note?: string | null; tips?: string[]; events?: LocalEvent[] }) {
+  const cur = await getMonth(period);
   const p: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.note !== undefined) p.note = patch.note?.trim() ? patch.note.trim().slice(0, 2000) : null;
   if (patch.tips) p.tips = patch.tips.map((t) => t.trim()).filter(Boolean).slice(0, 4);
+  // Only switch events on/off or reword them; the found facts (date, link) can't be changed from the page.
+  if (patch.events) {
+    const edits = new Map(patch.events.map((e) => [e.id, e]));
+    p.events = (cur.events ?? []).filter((e) => edits.has(e.id)).map((e) => {
+      const x = edits.get(e.id)!;
+      return { ...e, on: !!x.on, title: String(x.title ?? e.title).slice(0, 120), blurb: String(x.blurb ?? e.blurb).slice(0, 220) };
+    });
+  }
   await db().from("tenant_statement_months").update(p).eq("period", period);
 }
 
@@ -73,11 +82,25 @@ export async function saveDrafts(period: string): Promise<{ built: number; left:
   return { built: rows.length, left };
 }
 
+/** Search the web for events in every city this month's tenants live in. Replaces the month's list. */
+export async function findMonthEvents(period: string): Promise<{ found: number; cities: string[] }> {
+  const { data } = await db().from("tenant_statements").select("data").eq("period", period);
+  const cities = [...new Set((data ?? []).map((r) => String((r.data as { city?: string })?.city ?? "").trim()).filter(Boolean))];
+  const list = cities.length ? cities : ["London"];
+  const events = await findEvents(period, list);
+  await getMonth(period);
+  await db().from("tenant_statement_months").update({ events, events_found_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("period", period);
+  return { found: events.length, cities: list };
+}
+
+const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 export async function render(row: StatementRow, month?: MonthRow) {
   const m = month ?? await getMonth(row.period);
+  const events = (m.events ?? []).filter((e) => e.on && sameCity(e.city, row.data.city || "London")).slice(0, 3);
   return {
     subject: statementSubject(row.data),
-    html: statementHTML({ data: row.data, homeLines: row.home_lines ?? [], note: row.note, monthNote: m.note, tips: m.tips ?? [] }),
+    html: statementHTML({ data: row.data, homeLines: row.home_lines ?? [], note: row.note, monthNote: m.note, tips: m.tips ?? [], events }),
   };
 }
 

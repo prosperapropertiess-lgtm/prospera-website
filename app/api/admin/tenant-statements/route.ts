@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { currentPeriod, getMonth, saveDrafts, saveMonth, sendReady } from "@/lib/tenant-statements/store";
+import { currentPeriod, findMonthEvents, getMonth, saveDrafts, saveMonth, sendReady } from "@/lib/tenant-statements/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -23,14 +23,15 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ period, periods, month, statements: rows ?? [] });
 }
 
-// POST { action: "build", period } | { action: "month", period, note?, tips? } | { action: "send_ready", period }
+// POST { action: "build" | "find_events" | "send_ready", period } | { action: "month", period, note?, tips?, events? }
 export async function POST(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   if (!PERIOD.test(b.period ?? "")) return NextResponse.json({ error: "Pick a month." }, { status: 400 });
   try {
     if (b.action === "build") return NextResponse.json({ ok: true, ...(await saveDrafts(b.period)) });
-    if (b.action === "month") { await saveMonth(b.period, { note: b.note, tips: Array.isArray(b.tips) ? b.tips.map(String) : undefined }); return NextResponse.json({ ok: true }); }
+    if (b.action === "month") { await saveMonth(b.period, { note: b.note, tips: Array.isArray(b.tips) ? b.tips.map(String) : undefined, events: Array.isArray(b.events) ? b.events : undefined }); return NextResponse.json({ ok: true }); }
+    if (b.action === "find_events") return NextResponse.json({ ok: true, ...(await findMonthEvents(b.period)) });
     if (b.action === "send_ready") return NextResponse.json({ ok: true, ...(await sendReady(b.period)) });
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (err) {

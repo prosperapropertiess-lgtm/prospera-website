@@ -4,6 +4,7 @@ import {
   Page, PageHeader, Card, Badge, Button, Tabs, EmptyState, Loading, ErrorNote, SuccessNote, C, money, shortDate, inputStyle, type Tone,
 } from "@/components/admin/kit";
 import type { StatementRow, MonthRow } from "@/lib/tenant-statements/store";
+import type { LocalEvent } from "@/lib/tenant-statements/events";
 
 type Filter = "ready" | "fix" | "sent" | "skipped";
 
@@ -102,6 +103,9 @@ export default function TenantStatementsPage() {
       ) : (
         <>
           <MonthCard key={month.period} month={month} onSave={async (patch) => { await post({ action: "month", ...patch }); setMonth({ ...month, ...patch } as MonthRow); }} />
+          <EventsCard key={`ev-${month.period}-${month.events_found_at ?? ""}`} month={month}
+            onFind={async () => { const d = await post({ action: "find_events" }); await load(period); return d as { found: number; cities: string[] }; }}
+            onSave={async (events) => { await post({ action: "month", events }); setMonth({ ...month, events }); }} />
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "28px 0 4px" }}>
             <Tabs value={filter} onChange={(v) => { setFilter(v); setOpen(null); }} options={[
@@ -164,6 +168,57 @@ function MonthCard({ month, onSave }: { month: MonthRow; onSave: (p: { note?: st
           ))}
         </div>
       </div>
+    </Card>
+  );
+}
+
+// Local events, found on the web for the cities our tenants live in. Each tenant sees up to 3 from their own city.
+function EventsCard({ month, onFind, onSave }: { month: MonthRow; onFind: () => Promise<{ found: number; cities: string[] }>; onSave: (e: LocalEvent[]) => Promise<void> }) {
+  const [events, setEvents] = useState<LocalEvent[]>(month.events ?? []);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const cities = [...new Set(events.map((e) => e.city))];
+  async function find() {
+    if (events.length && !confirm("Replace this month's events with a fresh search?")) return;
+    setBusy(true); setErr(null); setMsg("Searching the web. This takes about a minute…");
+    try { const d = await onFind(); setMsg(`Found ${d.found} events in ${d.cities.join(", ")}. Check each one, then switch off any you don't want.`); }
+    catch (e) { setErr((e as Error).message); setMsg(null); }
+    setBusy(false);
+  }
+  async function update(next: LocalEvent[]) { setEvents(next); await onSave(next).catch((e) => setErr((e as Error).message)); }
+  const fmt = (e: LocalEvent) => new Date(`${e.date}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) + (e.endDate ? ` – ${new Date(`${e.endDate}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" })}` : "");
+  return (
+    <Card style={{ marginTop: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: C.navy }}>Around town</div>
+          <div style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>
+            {events.length ? `${events.filter((e) => e.on).length} of ${events.length} switched on. Each tenant sees up to 3 from their own city.` : "Find real local events for the weeks after statements go out. Each one links to where it was found."}
+          </div>
+        </div>
+        <Button onClick={find} disabled={busy}>{busy ? "Searching…" : events.length ? "Search again" : "Find local events"}</Button>
+      </div>
+      {msg && <div style={{ fontSize: 14, color: C.text, marginTop: 12 }}>{msg}</div>}
+      {err && <div style={{ fontSize: 14, color: C.red, marginTop: 12 }}>{err}</div>}
+      {cities.map((city) => (
+        <div key={city} style={{ marginTop: 16 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>{city}</div>
+          <div style={{ display: "grid", gap: 8 }}>
+            {events.filter((e) => e.city === city).map((e) => (
+              <label key={e.id} style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 12, alignItems: "start", padding: "10px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: e.on ? "#fff" : C.greyBg, opacity: e.on ? 1 : 0.6, cursor: "pointer" }}>
+                <input type="checkbox" checked={e.on} onChange={(x) => update(events.map((y) => (y.id === e.id ? { ...y, on: x.target.checked } : y)))} style={{ marginTop: 4 }} />
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontWeight: 600, color: C.navy }}>{e.title}{e.free ? <span style={{ fontSize: 12, color: C.muted }}> · free</span> : null}</span>
+                  <span style={{ display: "block", fontSize: 13, color: C.muted }}>{fmt(e)}{e.time ? ` · ${e.time}` : ""}{e.place ? ` · ${e.place}` : ""}</span>
+                  {e.blurb && <span style={{ display: "block", fontSize: 14, color: C.text, marginTop: 3 }}>{e.blurb}</span>}
+                  <a href={e.url} target="_blank" rel="noreferrer" onClick={(x) => x.stopPropagation()} style={{ fontSize: 13, color: C.navy, fontWeight: 600 }}>Check the source →</a>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
     </Card>
   );
 }
