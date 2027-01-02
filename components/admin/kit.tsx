@@ -29,15 +29,15 @@ export const C = {
 export const font = "var(--font-poppins), -apple-system, sans-serif";
 
 export function Page({ children, width = 1200 }: { children: ReactNode; width?: number }) {
-  return <div style={{ maxWidth: width, margin: "0 auto", padding: "40px 32px 80px" }}>{children}</div>;
+  return <div style={{ maxWidth: width, margin: "0 auto", padding: "32px clamp(16px, 3vw, 40px) 96px" }}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 28 }}>
       <div>
-        <h1 style={{ fontSize: 30, fontWeight: 700, color: C.navy, letterSpacing: "-0.02em", margin: 0 }}>{title}</h1>
-        {subtitle && <p style={{ fontSize: 15, color: C.muted, margin: "6px 0 0" }}>{subtitle}</p>}
+        <h1 style={{ fontSize: 28, fontWeight: 700, color: C.navy, letterSpacing: "-0.025em", margin: 0, lineHeight: 1.2 }}>{title}</h1>
+        {subtitle && <p style={{ fontSize: 15, color: C.muted, margin: "6px 0 0", maxWidth: 680, lineHeight: 1.5 }}>{subtitle}</p>}
       </div>
       {actions && <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{actions}</div>}
     </div>
@@ -55,7 +55,7 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 
 export function Card({ children, padding = 24, style }: { children: ReactNode; padding?: number; style?: CSSProperties }) {
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding, ...style }}>
+    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding, boxShadow: "0 1px 2px rgba(31,47,58,.04)", ...style }}>
       {children}
     </div>
   );
@@ -108,8 +108,8 @@ export function Button({
   disabled?: boolean; type?: "button" | "submit"; target?: string;
 }) {
   const style = { ...buttonStyle(variant, size), ...(disabled ? { opacity: 0.5, cursor: "not-allowed" } : {}) };
-  if (href) return <Link href={href} target={target} style={style}>{children}</Link>;
-  return <button type={type} onClick={onClick} disabled={disabled} style={style}>{children}</button>;
+  if (href) return <Link href={href} target={target} style={style} className="adm-btn">{children}</Link>;
+  return <button type={type} onClick={onClick} disabled={disabled} style={style} className="adm-btn">{children}</button>;
 }
 
 export type Tone = "green" | "amber" | "red" | "blue" | "grey";
@@ -132,7 +132,7 @@ export function Badge({ children, tone = "grey" }: { children: ReactNode; tone?:
 
 export function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[] }) {
   return (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+    <div style={{ display: "inline-flex", gap: 2, flexWrap: "wrap", marginBottom: 16, padding: 3, borderRadius: 12, background: "#EFEBE5" }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -140,11 +140,12 @@ export function Tabs<T extends string>({ value, onChange, options }: { value: T;
             key={o.value}
             onClick={() => onChange(o.value)}
             style={{
-              fontFamily: font, fontSize: 14, fontWeight: 600, padding: "8px 16px", borderRadius: 999, cursor: "pointer",
-              background: on ? C.navy : C.surface, color: on ? "#fff" : C.navy, border: `1px solid ${on ? C.navy : C.borderStrong}`,
+              fontFamily: font, fontSize: 14, fontWeight: 600, padding: "7px 14px", borderRadius: 9, cursor: "pointer",
+              background: on ? C.surface : "transparent", color: on ? C.navy : C.muted, border: "1px solid transparent",
+              boxShadow: on ? "0 1px 2px rgba(31,47,58,.10), 0 0 0 1px rgba(31,47,58,.06)" : "none",
             }}
           >
-            {o.label}{o.count != null && <span style={{ opacity: 0.6, marginLeft: 6 }}>{o.count}</span>}
+            {o.label}{o.count != null && <span style={{ marginLeft: 6, fontVariantNumeric: "tabular-nums", color: on ? C.muted : C.faint }}>{o.count}</span>}
           </button>
         );
       })}

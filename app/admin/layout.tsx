@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import React from "react";
 import { poppins } from "@/app/fonts";
-import AdminTopBar from "./AdminTopBar";
+import Shell from "@/components/admin/Shell";
 
 // Fallback title for any admin route without its own more specific
 // layout.tsx (e.g. the homepage, and deep dynamic detail pages that
@@ -33,8 +33,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         .adm-main .text-xs { font-size: 13px; }
         .adm-main .font-light { font-weight: 400; }
       `}</style>
-      <AdminTopBar />
-      <main className="adm-main">{children}</main>
+      <Shell>{children}</Shell>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   const db = getSupabaseAdmin();
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
 
-  const [apps, leads, repairs, listings, moveIns] = await Promise.all([
+  const [apps, leads, repairs, listings, moveIns, toCall, ownerDrafts, tenantDrafts, stmtDrafts] = await Promise.all([
     db.from("applications")
       .select("id, tenant_name, status, ai_summary, created_at, properties(address, title)")
       .in("status", ["pending", "processing", "reviewed"])
@@ -33,6 +33,10 @@ export async function GET(req: NextRequest) {
     db.from("move_in_sessions")
       .select("id", { count: "exact", head: true })
       .is("finished_at", null),
+    db.from("viewing_requests").select("id", { count: "exact", head: true }).in("status", ["new", "contacted"]),
+    db.from("owner_updates").select("id", { count: "exact", head: true }).eq("status", "draft"),
+    db.from("tenant_statements").select("id", { count: "exact", head: true }).eq("status", "draft"),
+    db.from("owner_statements").select("id", { count: "exact", head: true }).eq("status", "draft"),
   ]);
 
   const statuses = (listings.data ?? []).map((p) => p.status);
@@ -46,6 +50,15 @@ export async function GET(req: NextRequest) {
     published: statuses.filter((s) => s === "published").length,
     drafts: statuses.filter((s) => s !== "published").length,
     moveInsInProgress: moveIns.count ?? 0,
+    // Small numbers for the sidebar: things waiting on Ebin.
+    badges: {
+      "/admin/viewing-requests": toCall.count ?? 0,
+      "/admin/applications": apps.data?.length ?? 0,
+      "/admin/maintenance": repairs.count ?? 0,
+      "/admin/owner-updates": ownerDrafts.count ?? 0,
+      "/admin/tenant-statements": tenantDrafts.count ?? 0,
+      "/admin/statements": stmtDrafts.count ?? 0,
+    },
     errors: [apps, leads, repairs, listings, moveIns].map((r) => r.error?.message).filter(Boolean),
   });
 }

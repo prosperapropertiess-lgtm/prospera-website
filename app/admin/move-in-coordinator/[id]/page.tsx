@@ -270,7 +270,7 @@ export default function MoveInCoordinatorPage() {
         }
       `}</style>
       {/* Header — sticky, always-reachable progress + save state */}
-      <div style={{ position: "sticky", top: 0, zIndex: 10, backgroundColor: SURFACE, borderBottom: `1px solid ${BORDER}` }}>
+      <div style={{ position: "sticky", top: 56, zIndex: 10, backgroundColor: SURFACE, borderBottom: `1px solid ${BORDER}` }}>
         <div style={{ maxWidth: 1240, margin: "0 auto", padding: "14px 24px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 18 }}>
