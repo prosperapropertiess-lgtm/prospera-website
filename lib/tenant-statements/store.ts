@@ -11,6 +11,7 @@ import { buildFor, isActive, loadSource, type TenantStatementData, type Warning 
 import { statementHTML, statementSubject } from "./email";
 import { tipsFor } from "./tips";
 import { findEvents, type LocalEvent } from "./events";
+import { draftEffort } from "./effort";
 
 const EBIN = "prosperapropertiess@gmail.com";
 const FROM = "Ebin at Prospera <hello@prosperaproperties.co>";
@@ -57,6 +58,16 @@ async function portalTokens(): Promise<Map<string, string>> {
   return new Map((data ?? []).filter((r) => r.notion_tenant_id && r.token).map((r) => [r.notion_tenant_id as string, r.token as string]));
 }
 
+// Runs at most `size` at a time, so 500 tenants don't fire 500 AI calls at once.
+async function inPool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await fn(items[i]); }
+  }));
+  return out;
+}
+
 /** Build or rebuild a month's drafts from the books. Sent and skipped ones are left alone; Ebin's edits are kept. */
 export async function saveDrafts(period: string): Promise<{ built: number; left: number }> {
   const [src, tokens, month] = await Promise.all([loadSource(), portalTokens(), getMonth(period)]);
@@ -65,11 +76,19 @@ export async function saveDrafts(period: string): Promise<{ built: number; left:
   const prev = new Map((existing ?? []).map((r) => [r.tenant_key, r]));
   let left = 0;
   const rows = [];
-  for (const t of src.tenants.filter(isActive)) {
+  const built = await inPool(src.tenants.filter(isActive), 8, async (t) => {
     const p = prev.get(t.id);
-    if (p && p.status !== "draft") { left++; continue; }
+    if (p && p.status !== "draft") return null;
     const token = tokens.get(t.id);
-    const { data, warnings, homeLines } = buildFor(t, src, period, token ? `https://www.prosperaproperties.co/tenants/${token}` : null);
+    const b = buildFor(t, src, period, token ? `https://www.prosperaproperties.co/tenants/${token}` : null);
+    // Warm "what we took care of" lines from real records, unless Ebin already wrote his own.
+    const drafted = p?.home_edited ? null : await draftEffort(b.effort, b.data.monthName);
+    return { t, p, ...b, homeLines: drafted ?? b.homeLines };
+  });
+  left = built.filter((x) => x === null).length;
+  for (const x of built) {
+    if (!x) continue;
+    const { t, p, data, warnings, homeLines } = x;
     rows.push({
       period, tenant_key: t.id, tenant_name: t.name, emails: t.email?.trim() ? [t.email.trim().toLowerCase()] : [], property: data.home || null,
       data, warnings, home_lines: p?.home_edited ? (p.home_lines ?? []) : homeLines, status: "draft", updated_at: new Date().toISOString(),

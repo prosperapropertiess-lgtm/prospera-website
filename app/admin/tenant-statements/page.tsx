@@ -330,8 +330,8 @@ function Detail({ r, rev, onChanged, onError, onNotice }: { r: StatementRow; rev
         {draft ? (
           <>
             <label style={{ display: "grid", gap: 6 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: C.navy }}>At their home this month <span style={{ fontWeight: 400, color: C.muted }}>· one per line</span></span>
-              <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={4} placeholder="e.g. The furnace tune-up is booked for Jan 14, between 9 and 12." style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }} />
+              <span style={{ fontSize: 14, fontWeight: 600, color: C.navy }}>What we took care of <span style={{ fontWeight: 400, color: C.muted }}>· one per line, drafted from the repair log and the books</span></span>
+              <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={4} placeholder="e.g. We had the furnace serviced, so it's ready for the cold." style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }} />
             </label>
             <label style={{ display: "grid", gap: 6 }}>
               <span style={{ fontSize: 14, fontWeight: 600, color: C.navy }}>A personal line <span style={{ fontWeight: 400, color: C.muted }}>(optional)</span></span>

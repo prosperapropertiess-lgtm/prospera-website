@@ -10,6 +10,8 @@
 import { DB, queryDatabase, text, num, dateStart, fetchAllTenants, fetchAllProperties, fetchMaintenanceForProperties } from "@/lib/notion";
 
 const RENT_OWED = 1100;
+// Owner-fund lines that are money moves, not work done at the home.
+const NOT_WORK = /\b(rent|management fee|payout|owner funds|deposit|placement fee|reversal|refund|transfer|reclass)\b/i;
 
 export const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -36,12 +38,16 @@ export interface TenantStatementData {
   portalUrl: string | null;
 }
 
+/** What Prospera did at the home recently, in raw form. Only used to draft the "What we took care of" lines; never shown as-is. */
+export interface EffortFacts { repairsDone: string[]; repairsUnderway: string[]; work: { date: string; what: string }[]; leaseEnd: string | null }
+
 // ── The books (Notion today) ─────────────────────────────────────────────
 
 export interface SourceTenant { id: string; name: string; email: string; propertyId: string; monthlyRent: number | null; leaseEnd: string | null; status: string }
 export interface SourceRent { tenantId: string | null; propertyId: string; month: string; year: number | null; due: number | null; paid: number | null; datePaid: string | null; status: string }
 export interface SourceRepair { propertyId: string; issue: string; status: string; reported: string | null; completed: string | null }
-export interface Source { tenants: SourceTenant[]; homes: Map<string, { address: string; city: string }>; rent: SourceRent[]; repairs: SourceRepair[]; unmatched: { property: string; entry: string }[] }
+export interface SourceWork { date: string; property: string; entry: string }
+export interface Source { tenants: SourceTenant[]; homes: Map<string, { address: string; city: string }>; rent: SourceRent[]; repairs: SourceRepair[]; unmatched: { property: string; entry: string }[]; work: SourceWork[] }
 
 export async function loadSource(): Promise<Source> {
   const [tenants, props, ledger] = await Promise.all([fetchAllTenants(), fetchAllProperties(), queryDatabase(DB.generalLedger)]);
@@ -52,8 +58,15 @@ export async function loadSource(): Promise<Source> {
 
   const rent: SourceRent[] = [];
   const unmatched: { property: string; entry: string }[] = [];
+  const work: SourceWork[] = [];
   for (const p of ledger) {
-    if (num(p, "Account Number") !== RENT_OWED) continue;
+    // Work paid for at a home (repairs, supplies, contractors, permits): proof of effort for the tenant's update.
+    const acct = num(p, "Account Number");
+    if (acct !== RENT_OWED) {
+      const entry = text(p, "Entry"), date = dateStart(p, "Date"), property = text(p, "Property").trim();
+      if (acct === 2120 && (num(p, "Debit") ?? 0) > 0 && date && property && !NOT_WORK.test(entry)) work.push({ date, property, entry });
+      continue;
+    }
     const entry = text(p, "Entry");
     const debit = num(p, "Debit") ?? 0, credit = num(p, "Credit") ?? 0;
     const date = dateStart(p, "Date");
@@ -67,7 +80,7 @@ export async function loadSource(): Promise<Source> {
   }
   return {
     tenants: tenants.map((t) => ({ id: t.id, name: t.name, email: t.email, propertyId: t.propertyId, monthlyRent: t.monthlyRent, leaseEnd: t.leaseEnd, status: t.status })),
-    homes, rent, unmatched,
+    homes, rent, unmatched, work,
     repairs: repairs.map((m) => ({ propertyId: m.propertyId, issue: m.issue, status: m.status, reported: m.dateReported, completed: m.dateCompleted })),
   };
 }
@@ -91,7 +104,7 @@ function rowStatus(due: number, paid: number): HistoryRow["status"] {
 export function isActive(t: SourceTenant) { return !/ended|former|moved out|past/i.test(t.status); }
 
 /** Facts for one tenant and month, plus what Ebin should check before sending. */
-export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl: string | null): { data: TenantStatementData; warnings: Warning[]; homeLines: string[] } {
+export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl: string | null): { data: TenantStatementData; warnings: Warning[]; homeLines: string[]; effort: EffortFacts } {
   const [y, m] = period.split("-").map(Number);
   const mine = src.rent.filter((r) => r.tenantId === t.id).map((r) => ({ ...r, period: periodOf(r) })).filter((r) => r.period && r.period <= period);
   const thisMonth = mine.filter((r) => r.period === period);
@@ -151,7 +164,7 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
   if (latestDue != null && t.monthlyRent != null && Math.abs(latestDue - t.monthlyRent) > 0.005) warnings.push({ level: "amber", text: `The books charge $${latestDue.toFixed(2)} a month but the tenant record in Notion says $${t.monthlyRent.toFixed(2)}. The email uses $${latestDue.toFixed(2)}. Update whichever is wrong.` });
   if (!home) warnings.push({ level: "amber", text: "This tenant isn't linked to a home in Notion." });
 
-  return { data, warnings, homeLines: defaultHomeLines(t, src, period) };
+  return { data, warnings, homeLines: defaultHomeLines(t, src, period), effort: effortFor(t, src, period, home) };
 }
 
 // Costs and quotes are between us and the owner, never the tenant.
@@ -160,6 +173,25 @@ const FRIENDLY: Record<string, string> = {
   "Quote Requested": "being arranged", "Quote Received": "being arranged", "Sent to Owner": "being arranged", "Owner Approved": "approved and being booked",
   "Work Scheduled": "booked in", "In Progress": "underway", "On Hold": "paused for now",
 };
+
+/** Recent work at this tenant's home: since the start of last month. Lines naming another tenant are left out. */
+function effortFor(t: SourceTenant, src: Source, period: string, home: string): EffortFacts {
+  const [y, m] = period.split("-").map(Number);
+  const from = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);
+  const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const homeStreet = key(home).match(/^\d+[a-z]{4}/)?.[0] ?? key(home).slice(0, 8);
+  const others = src.tenants.filter((x) => x.id !== t.id && x.name.trim()).map((x) => x.name.trim().toLowerCase());
+  const mine = src.repairs.filter((r) => r.propertyId === t.propertyId);
+  return {
+    repairsDone: mine.filter((r) => r.status === "Done" && r.completed && r.completed >= from).map((r) => clean(r.issue)).filter(Boolean),
+    repairsUnderway: mine.filter((r) => r.status !== "Done").map((r) => `${clean(r.issue)} (${FRIENDLY[r.status] ?? "on our list"})`).filter((x) => !x.startsWith(" (")),
+    work: src.work
+      .filter((w) => w.date >= from && homeStreet && key(w.property).startsWith(homeStreet.slice(0, 6)) && !others.some((o) => w.entry.toLowerCase().includes(o)))
+      .map((w) => ({ date: w.date, what: clean(w.entry) }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    leaseEnd: t.leaseEnd,
+  };
+}
 
 /** The starting "At your home this month" lines. Ebin can change every one before sending. */
 function defaultHomeLines(t: SourceTenant, src: Source, period: string): string[] {
