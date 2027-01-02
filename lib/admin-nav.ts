@@ -28,6 +28,7 @@ export const PROPERTY_MGMT_DESTINATIONS: AdminDestination[] = [
   { href: "/admin/management", name: "Management Onboarding", icon: "how_to_reg" },
   { href: "/admin/tenants", name: "Tenants", icon: "key" },
   { href: "/admin/statements", name: "Owner Statements", icon: "receipt_long" },
+  { href: "/admin/owner-updates", name: "Owner Updates", icon: "mark_email_read" },
   { href: "/admin/maintenance", name: "Maintenance", icon: "handyman" },
   { href: "/admin/messages", name: "Messages", icon: "forum" },
   { href: "/admin/documents", name: "Documents", icon: "folder" },
