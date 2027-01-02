@@ -70,6 +70,9 @@ export async function loadSource(): Promise<Source> {
     const entry = text(p, "Entry");
     const debit = num(p, "Debit") ?? 0, credit = num(p, "Credit") ?? 0;
     const date = dateStart(p, "Date");
+    // Moving a credit the tenant already has onto a month isn't a new charge or payment: the balance already
+    // nets it. Counting it would double it (a $30 "credit applied" line showed up as $30 more rent).
+    if (/\bcredit applied\b|\bapplied against\b/i.test(`${entry} ${text(p, "Description")}`)) continue;
     const hit = names.find((n) => entry.toLowerCase().includes(n.key));
     if (!hit) { unmatched.push({ property: text(p, "Property"), entry }); continue; }
     // The month the line is for, from the entry ("January 2027 rent received — …"), else its date.
