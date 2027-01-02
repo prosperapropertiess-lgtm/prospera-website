@@ -24,6 +24,7 @@ export default function TenantStatementsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [rev, setRev] = useState(0); // bumps when the shared note, tips or events change, so open previews refresh
 
   const load = useCallback(async (p: string | null) => {
     const res = await fetch(`/api/admin/tenant-statements${p ? `?period=${p}` : ""}`);
@@ -99,9 +100,9 @@ export default function TenantStatementsPage() {
       {!rows || !month ? <Loading /> : (<>
           <EventsCard key={`ev-${month.period}-${month.events_found_at ?? ""}`} month={month}
             onFind={async () => { const d = await post({ action: "find_events" }); await load(period); return d as { found: number; cities: string[] }; }}
-            onSave={async (events) => { await post({ action: "month", events }); setMonth({ ...month, events }); }} />
+            onSave={async (events) => { await post({ action: "month", events }); setMonth({ ...month, events }); setRev((v) => v + 1); }} />
           <div style={{ height: 20 }} />
-          <MonthCard key={month.period} month={month} onSave={async (patch) => { await post({ action: "month", ...patch }); setMonth({ ...month, ...patch } as MonthRow); }} />
+          <MonthCard key={month.period} month={month} onSave={async (patch) => { await post({ action: "month", ...patch }); setMonth({ ...month, ...patch } as MonthRow); setRev((v) => v + 1); }} />
       </>)}
 
       {rows && month && rows.length === 0 && (
@@ -131,7 +132,7 @@ export default function TenantStatementsPage() {
           ) : (
             <Card padding={0}>
               {shown.map((r) => (
-                <Row key={r.id} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)}
+                <Row key={r.id} r={r} rev={rev} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)}
                   onChanged={() => load(period)} onError={setError} onNotice={setNotice} />
               ))}
             </Card>
@@ -148,20 +149,26 @@ function MonthCard({ month, onSave }: { month: MonthRow; onSave: (p: { note?: st
   const [note, setNote] = useState(month.note ?? "");
   const [tips, setTips] = useState<string[]>([...(month.tips ?? []), "", "", "", ""].slice(0, 4));
   const [saved, setSaved] = useState<string | null>(null);
-  async function save(patch: { note?: string | null; tips?: string[] }) { await onSave(patch); setSaved("Saved"); setTimeout(() => setSaved(null), 1500); }
+  const [saving, setSaving] = useState(false);
+  const dirty = note !== (month.note ?? "") || JSON.stringify(tips.map((t) => t.trim()).filter(Boolean)) !== JSON.stringify((month.tips ?? []).filter(Boolean));
+  async function save() { setSaving(true); await onSave({ note, tips }); setSaving(false); setSaved("Saved. It's in every tenant's email now."); }
   return (
     <Card>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
         <div>
           <div style={{ fontSize: 17, fontWeight: 700, color: C.navy }}>This month, for everyone</div>
-          <div style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>Shows in every tenant&apos;s email. Changes save when you click away.</div>
+          <div style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>Shows in every tenant&apos;s email.</div>
         </div>
-        {saved && <span style={{ fontSize: 13, color: C.green, fontWeight: 600 }}>{saved}</span>}
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {!dirty && saved && <span style={{ fontSize: 13, color: C.green, fontWeight: 600 }}>{saved}</span>}
+          {dirty && <span style={{ fontSize: 13, color: C.amber, fontWeight: 600 }}>Not saved yet</span>}
+          <Button variant="primary" disabled={!dirty || saving} onClick={save}>{saving ? "Saving…" : "Save"}</Button>
+        </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20, marginTop: 16 }}>
         <label style={{ display: "grid", gap: 6, alignContent: "start" }}>
           <span style={{ fontSize: 14, fontWeight: 600, color: C.navy }}>A note for everyone <span style={{ fontWeight: 400, color: C.muted }}>(optional)</span></span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (month.note ?? "") && save({ note })} rows={5}
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5}
             placeholder="e.g. Our office is closed Feb 16 for Family Day. For emergencies, call as usual." style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }} />
         </label>
         <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
@@ -170,7 +177,7 @@ function MonthCard({ month, onSave }: { month: MonthRow; onSave: (p: { note?: st
             <div key={i} style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <span style={{ width: 22, fontSize: 14, fontWeight: 300, color: C.faint, fontVariantNumeric: "tabular-nums" }}>{String(i + 1).padStart(2, "0")}</span>
               <input value={t} onChange={(e) => setTips(tips.map((x, j) => (j === i ? e.target.value : x)))}
-                onBlur={() => save({ tips })} placeholder="Add a tip" style={{ ...inputStyle, flex: 1 }} />
+                placeholder="Add a tip" style={{ ...inputStyle, flex: 1 }} />
             </div>
           ))}
         </div>
@@ -193,7 +200,20 @@ function EventsCard({ month, onFind, onSave }: { month: MonthRow; onFind: () => 
     catch (e) { setErr((e as Error).message); setMsg(null); }
     setBusy(false);
   }
-  async function update(next: LocalEvent[]) { setEvents(next); await onSave(next).catch((e) => setErr((e as Error).message)); }
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const dirty = JSON.stringify(events.map((e) => [e.id, e.on])) !== JSON.stringify((month.events ?? []).map((e) => [e.id, e.on]));
+  function update(next: LocalEvent[]) { setEvents(next); setSaved(null); }
+  async function save() {
+    setSaving(true); setErr(null);
+    try {
+      await onSave(events);
+      const on = events.filter((e) => e.on);
+      const per = [...new Set(on.map((e) => e.city))].map((c) => `${Math.min(on.filter((e) => e.city === c).length, 3)} in ${c}`).join(", ");
+      setSaved(on.length ? `Saved. Tenants will see ${per}. Open a tenant below to see it in their email.` : "Saved. No events will show in the emails.");
+    } catch (e) { setErr((e as Error).message); }
+    setSaving(false);
+  }
   const fmt = (e: LocalEvent) => new Date(`${e.date}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) + (e.endDate ? ` – ${new Date(`${e.endDate}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" })}` : "");
   return (
     <Card>
@@ -206,8 +226,16 @@ function EventsCard({ month, onFind, onSave }: { month: MonthRow; onFind: () => 
         </div>
         <Button onClick={find} disabled={busy}>{busy ? "Searching…" : events.length ? "Search again" : "Find local events"}</Button>
       </div>
-      {msg && <div style={{ fontSize: 14, color: C.text, marginTop: 12 }}>{msg}</div>}
+      {msg && !saved && <div style={{ fontSize: 14, color: C.text, marginTop: 12 }}>{msg}</div>}
       {err && <div style={{ fontSize: 14, color: C.red, marginTop: 12 }}>{err}</div>}
+      {events.length > 0 && (
+        <div style={{ position: "sticky", top: 64, zIndex: 5, marginTop: 14, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "10px 14px", borderRadius: 12, background: dirty ? C.amberBg : saved ? C.greenBg : C.greyBg }}>
+          <span style={{ flex: 1, minWidth: 200, fontSize: 14, fontWeight: 600, color: dirty ? C.amber : saved ? C.green : C.muted }}>
+            {dirty ? "You have changes that aren't saved yet." : saved ?? "All changes saved."}
+          </span>
+          <Button variant="primary" disabled={!dirty || saving} onClick={save}>{saving ? "Saving…" : "Save events"}</Button>
+        </div>
+      )}
       {cities.map((city) => (
         <div key={city} style={{ marginTop: 16 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>{city}</div>
@@ -230,7 +258,7 @@ function EventsCard({ month, onFind, onSave }: { month: MonthRow; onFind: () => 
   );
 }
 
-function Row({ r, open, onToggle, onChanged, onError, onNotice }: { r: StatementRow; open: boolean; onToggle: () => void; onChanged: () => void; onError: (e: string | null) => void; onNotice: (n: string | null) => void }) {
+function Row({ r, rev, open, onToggle, onChanged, onError, onNotice }: { r: StatementRow; rev: number; open: boolean; onToggle: () => void; onChanged: () => void; onError: (e: string | null) => void; onNotice: (n: string | null) => void }) {
   const d = r.data;
   const pay = PAY[d.status];
   const fix = needsFix(r);
@@ -250,12 +278,12 @@ function Row({ r, open, onToggle, onChanged, onError, onNotice }: { r: Statement
           {r.status === "sent" ? <Badge tone="green">Sent {shortDate(r.sent_at)}</Badge> : r.status === "skipped" ? <Badge tone="grey">Not sending</Badge> : fix ? <Badge tone="red">Fix first</Badge> : <Badge tone={pay.tone}>{pay.label}</Badge>}
         </span>
       </button>
-      {open && <Detail r={r} onChanged={onChanged} onError={onError} onNotice={onNotice} />}
+      {open && <Detail r={r} rev={rev} onChanged={onChanged} onError={onError} onNotice={onNotice} />}
     </div>
   );
 }
 
-function Detail({ r, onChanged, onError, onNotice }: { r: StatementRow; onChanged: () => void; onError: (e: string | null) => void; onNotice: (n: string | null) => void }) {
+function Detail({ r, rev, onChanged, onError, onNotice }: { r: StatementRow; rev: number; onChanged: () => void; onError: (e: string | null) => void; onNotice: (n: string | null) => void }) {
   const [lines, setLines] = useState((r.home_lines ?? []).join("\n"));
   const [note, setNote] = useState(r.note ?? "");
   const [html, setHtml] = useState<string | null>(null);
@@ -268,7 +296,7 @@ function Detail({ r, onChanged, onError, onNotice }: { r: StatementRow; onChange
     const res = await fetch(`/api/admin/tenant-statements/${r.id}`);
     if (res.ok) setHtml((await res.json()).html);
   }, [r.id]);
-  useEffect(() => { const t = setTimeout(preview, 0); return () => clearTimeout(t); }, [preview]);
+  useEffect(() => { const t = setTimeout(preview, 0); return () => clearTimeout(t); }, [preview, rev]);
 
   async function act(action: string, extra: Record<string, unknown> = {}) {
     const res = await fetch(`/api/admin/tenant-statements/${r.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
