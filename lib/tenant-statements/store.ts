@@ -61,7 +61,7 @@ async function portalTokens(): Promise<Map<string, string>> {
 export async function saveDrafts(period: string): Promise<{ built: number; left: number }> {
   const [src, tokens, month] = await Promise.all([loadSource(), portalTokens(), getMonth(period)]);
   void month;
-  const { data: existing } = await db().from("tenant_statements").select("tenant_key, status, home_edited").eq("period", period);
+  const { data: existing } = await db().from("tenant_statements").select("tenant_key, status, home_edited, home_lines").eq("period", period);
   const prev = new Map((existing ?? []).map((r) => [r.tenant_key, r]));
   let left = 0;
   const rows = [];
@@ -72,7 +72,7 @@ export async function saveDrafts(period: string): Promise<{ built: number; left:
     const { data, warnings, homeLines } = buildFor(t, src, period, token ? `https://www.prosperaproperties.co/tenants/${token}` : null);
     rows.push({
       period, tenant_key: t.id, tenant_name: t.name, emails: t.email?.trim() ? [t.email.trim().toLowerCase()] : [], property: data.home || null,
-      data, warnings, ...(p?.home_edited ? {} : { home_lines: homeLines }), status: "draft", updated_at: new Date().toISOString(),
+      data, warnings, home_lines: p?.home_edited ? (p.home_lines ?? []) : homeLines, status: "draft", updated_at: new Date().toISOString(),
     });
   }
   for (let i = 0; i < rows.length; i += 200) {
