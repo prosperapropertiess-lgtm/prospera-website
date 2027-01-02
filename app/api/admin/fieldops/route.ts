@@ -38,13 +38,14 @@ export async function GET(req: NextRequest) {
       sb().from("fo_earnings").select("amount").eq("status", "pending"),
       sb().from("agents").select("id, name, activated_at, is_active").eq("role", "specialist"),
       sb().from("fo_messages").select("id, template, recipient, error, created_at, appointment_id").eq("status", "failed").gte("created_at", monthAgo).order("created_at", { ascending: false }).limit(20),
-      sb().from("viewing_requests").select("id, full_name, priority, status, property_id, property_snapshot, email, created_at").in("status", ["new", "contacted"]).order("created_at", { ascending: false }).limit(50),
+      sb().from("viewing_requests").select("id, full_name, phone, priority, status, property_id, property_snapshot, email, created_at, reviewed_at, review_reason, move_in_date, occupants, income_range, credit_range, answers, properties(available, status)").in("status", ["new", "contacted"]).order("created_at", { ascending: false }).limit(50),
     ]);
+    // Showings done in the last 14 days where no application has gone out yet.
+    const { data: followUps } = await sb().from("fo_appointments").select("id, starts_at, tenant_name, tenant_email, property_id, properties(address), agents(name), fo_checklists(outcome, interest)")
+      .eq("status", "completed").gte("starts_at", new Date(now.getTime() - 14 * 864e5).toISOString()).order("starts_at", { ascending: false });
     const past = recent.data ?? [];
     const overdue = (upcoming.data ?? []).filter((a) => new Date(a.ends_at).getTime() < now.getTime() - 2 * 3_600_000 || (a.status !== "in_progress" && new Date(a.ends_at).getTime() < now.getTime()));
     const unacked = (upcoming.data ?? []).filter((a) => !a.acknowledged_at && a.agent_id && new Date(a.starts_at).getTime() - now.getTime() < 24 * 3_600_000);
-    const tokenIds = new Set((invites.data ?? []).map((t) => t.id));
-    const bookedFromInvites = new Set(past.concat([]).filter((a) => a.booking_token_id && tokenIds.has(a.booking_token_id)).map((a) => a.booking_token_id));
     const done = past.filter((a) => ["completed", "followed_up"].includes(a.status)).length;
     const noShow = past.filter((a) => a.status === "no_show").length;
     const invitedRequestIds = new Set((invites.data ?? []).map((t) => t.viewing_request_id).filter(Boolean));
@@ -57,10 +58,15 @@ export async function GET(req: NextRequest) {
         unassigned: (upcoming.data ?? []).filter((a) => a.status === "reassignment_pending" || !a.agent_id),
         failedMessages: msgs.data ?? [],
       },
-      awaiting: (reqs.data ?? []).filter((r) => !invitedRequestIds.has(r.id)).map((r) => ({ ...r, bookable: !!r.property_id && bookable.has(r.property_id) })),
+      awaiting: (reqs.data ?? []).filter((r) => !invitedRequestIds.has(r.id)).map((r) => {
+        const p = (Array.isArray(r.properties) ? r.properties[0] : r.properties) as { available: boolean | null; status: string | null } | null;
+        const { properties: _p, ...rest } = r; void _p;
+        return { ...rest, bookable: !!r.property_id && bookable.has(r.property_id), homeGone: !!p && (p.available === false || p.status === "rented") };
+      }),
+      followUps: followUps ?? [],
       funnel: {
         invited: (invites.data ?? []).length,
-        booked: bookedFromInvites.size,
+        booked: past.filter((a) => a.status !== "cancelled").length,
         attended: done,
         noShow,
         leases: past.filter((a) => a.lease_signed_at).length,

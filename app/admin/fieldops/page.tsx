@@ -47,7 +47,7 @@ function FieldOps() {
     <Page width={1240}>
       <PageHeader
         title="Showings"
-        subtitle="Tenants book real open times. The right specialist is assigned automatically. You can see and change everything here."
+        subtitle="Call people who asked to see a home, book a time, and follow up after the showing."
         actions={<Button variant="primary" onClick={() => setBooking(true)}>Book a viewing</Button>}
       />
       <Tabs value={tab} onChange={(v) => setParam("tab", v === "overview" ? null : v)} options={TABS} />
