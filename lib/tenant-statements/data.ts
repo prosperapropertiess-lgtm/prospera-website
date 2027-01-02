@@ -2,11 +2,14 @@
  * Tenant statements: the facts for each tenant's monthly note.
  *
  * Everything here is worked out by code from the books. No AI touches the
- * numbers. The source today is Notion (Tenants + Rent Tracker + Maintenance);
- * `loadSource` is the only place that knows that, so moving the books to
- * Supabase later means replacing one function.
+ * numbers. Money comes from the General Ledger (the accountant's books, the same
+ * ones owner statements use): account 1100 is rent owed by tenants, so a debit is
+ * rent charged and a credit is rent received. Tenants and repairs come from Notion.
+ * `loadSource` is the only place that knows where data lives.
  */
-import { fetchAllTenants, fetchAllProperties, fetchAllRent, fetchMaintenanceForProperties } from "@/lib/notion";
+import { DB, queryDatabase, text, num, dateStart, fetchAllTenants, fetchAllProperties, fetchMaintenanceForProperties } from "@/lib/notion";
+
+const RENT_OWED = 1100;
 
 export const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -38,15 +41,33 @@ export interface TenantStatementData {
 export interface SourceTenant { id: string; name: string; email: string; propertyId: string; monthlyRent: number | null; leaseEnd: string | null; status: string }
 export interface SourceRent { tenantId: string | null; propertyId: string; month: string; year: number | null; due: number | null; paid: number | null; datePaid: string | null; status: string }
 export interface SourceRepair { propertyId: string; issue: string; status: string; reported: string | null; completed: string | null }
-export interface Source { tenants: SourceTenant[]; homes: Map<string, { address: string; city: string }>; rent: SourceRent[]; repairs: SourceRepair[] }
+export interface Source { tenants: SourceTenant[]; homes: Map<string, { address: string; city: string }>; rent: SourceRent[]; repairs: SourceRepair[]; unmatched: { property: string; entry: string }[] }
 
 export async function loadSource(): Promise<Source> {
-  const [tenants, props, rent] = await Promise.all([fetchAllTenants(), fetchAllProperties(), fetchAllRent()]);
+  const [tenants, props, ledger] = await Promise.all([fetchAllTenants(), fetchAllProperties(), queryDatabase(DB.generalLedger)]);
   const repairs = await fetchMaintenanceForProperties(props.map((p) => p.id));
+  const homes = new Map(props.map((p) => [p.id, { address: p.address || p.name, city: p.city || "London" }]));
+  const names = tenants.filter((t) => t.name.trim()).map((t) => ({ t, key: t.name.trim().toLowerCase() }))
+    .sort((a, b) => b.key.length - a.key.length); // longest first, so "Ben Carol" beats "Ben"
+
+  const rent: SourceRent[] = [];
+  const unmatched: { property: string; entry: string }[] = [];
+  for (const p of ledger) {
+    if (num(p, "Account Number") !== RENT_OWED) continue;
+    const entry = text(p, "Entry");
+    const debit = num(p, "Debit") ?? 0, credit = num(p, "Credit") ?? 0;
+    const date = dateStart(p, "Date");
+    const hit = names.find((n) => entry.toLowerCase().includes(n.key));
+    if (!hit) { unmatched.push({ property: text(p, "Property"), entry }); continue; }
+    // The month the line is for, from the entry ("January 2027 rent received — …"), else its date.
+    const m = entry.match(new RegExp(`(${MONTHS.join("|")})\\s+(\\d{4})`, "i"));
+    const month = m ? MONTHS.find((x) => x.toLowerCase() === m[1].toLowerCase())! : date ? MONTHS[Number(date.slice(5, 7)) - 1] : "";
+    const year = m ? Number(m[2]) : date ? Number(date.slice(0, 4)) : null;
+    rent.push({ tenantId: hit.t.id, propertyId: hit.t.propertyId, month, year, due: debit, paid: credit, datePaid: credit > 0 ? date : null, status: "" });
+  }
   return {
     tenants: tenants.map((t) => ({ id: t.id, name: t.name, email: t.email, propertyId: t.propertyId, monthlyRent: t.monthlyRent, leaseEnd: t.leaseEnd, status: t.status })),
-    homes: new Map(props.map((p) => [p.id, { address: p.address || p.name, city: p.city || "London" }])),
-    rent: rent.map((r) => ({ tenantId: r.tenantId, propertyId: r.propertyId, month: r.month, year: r.year, due: r.amountDue, paid: r.amountPaid, datePaid: r.datePaid, status: r.paymentStatus })),
+    homes, rent, unmatched,
     repairs: repairs.map((m) => ({ propertyId: m.propertyId, issue: m.issue, status: m.status, reported: m.dateReported, completed: m.dateCompleted })),
   };
 }
@@ -107,7 +128,7 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
 
   const warnings: Warning[] = [];
   if (!t.email?.trim()) warnings.push({ level: "red", text: "No email for this tenant in Notion." });
-  if (rentDue == null) warnings.push({ level: "red", text: `No ${MONTHS[m - 1]} rent row for this tenant in Notion's Rent Tracker. Add it, then rebuild.` });
+  if (rentDue == null) warnings.push({ level: "red", text: `No ${MONTHS[m - 1]} rent charge for this tenant in the General Ledger yet. Post it, then rebuild.` });
   if (status === "paid" && !datePaid) warnings.push({ level: "amber", text: "Marked paid but there's no Date Paid. The email won't say when it came in." });
   // The balance is only as good as the rows behind it: a missing month makes it wrong.
   const periods = [...byPeriod.keys()].sort();
@@ -119,13 +140,15 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
       if (!byPeriod.has(p)) missing.push(labelOf(p));
       cm++; if (cm > 12) { cm = 1; cy++; }
     }
-    if (missing.length) warnings.push({ level: "red", text: `No rent rows linked to this tenant for ${missing.join(", ")}. The balance only adds up the months that are there, so it's likely wrong. Add or link those rows in Notion, then rebuild.` });
+    if (missing.length) warnings.push({ level: "red", text: `No rent lines in the General Ledger for this tenant for ${missing.join(", ")}. The balance only adds up the months that are there, so it's likely wrong. Post them, then rebuild.` });
   }
-  const unlinked = src.rent.filter((r) => !r.tenantId && r.propertyId && r.propertyId === t.propertyId).length;
-  if (unlinked) warnings.push({ level: "amber", text: `${unlinked} rent row${unlinked === 1 ? "" : "s"} for this home ${unlinked === 1 ? "isn't" : "aren't"} linked to any tenant in Notion. If ${unlinked === 1 ? "it's" : "they're"} this tenant's, set the Tenant field.` });
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const homeKey = norm(home).slice(0, 10);
+  const unlinked = homeKey ? src.unmatched.filter((u) => u.property && (norm(u.property).startsWith(homeKey) || homeKey.startsWith(norm(u.property).slice(0, 10)))).length : 0;
+  if (unlinked) warnings.push({ level: "amber", text: `${unlinked} rent line${unlinked === 1 ? "" : "s"} in the General Ledger for this home ${unlinked === 1 ? "doesn't" : "don't"} name a tenant, so ${unlinked === 1 ? "it isn't" : "they aren't"} counted. Put the tenant's full name in the entry.` });
   if (balance > 0.005) warnings.push({ level: "amber", text: `The email tells them they owe $${balance.toFixed(2)}. Check that's right.` });
   if (balance < -0.005) warnings.push({ level: "amber", text: `The email tells them they have $${(-balance).toFixed(2)} in credit. Check that's right before sending.` });
-  if (latestDue != null && t.monthlyRent != null && Math.abs(latestDue - t.monthlyRent) > 0.005) warnings.push({ level: "amber", text: `Rent rows say $${latestDue.toFixed(2)} a month but the tenant record in Notion says $${t.monthlyRent.toFixed(2)}. The email uses $${latestDue.toFixed(2)}. Update whichever is wrong.` });
+  if (latestDue != null && t.monthlyRent != null && Math.abs(latestDue - t.monthlyRent) > 0.005) warnings.push({ level: "amber", text: `The books charge $${latestDue.toFixed(2)} a month but the tenant record in Notion says $${t.monthlyRent.toFixed(2)}. The email uses $${latestDue.toFixed(2)}. Update whichever is wrong.` });
   if (!home) warnings.push({ level: "amber", text: "This tenant isn't linked to a home in Notion." });
 
   return { data, warnings, homeLines: defaultHomeLines(t, src, period) };

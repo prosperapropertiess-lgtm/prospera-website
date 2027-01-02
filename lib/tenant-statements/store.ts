@@ -86,6 +86,11 @@ export async function saveDrafts(period: string): Promise<{ built: number; left:
 export async function findMonthEvents(period: string): Promise<{ found: number; cities: string[] }> {
   const { data } = await db().from("tenant_statements").select("data").eq("period", period);
   const cities = [...new Set((data ?? []).map((r) => String((r.data as { city?: string })?.city ?? "").trim()).filter(Boolean))];
+  // No statements built yet: use the cities of every active tenant's home.
+  if (!cities.length) {
+    const src = await loadSource();
+    for (const t of src.tenants.filter(isActive)) { const c = src.homes.get(t.propertyId)?.city?.trim(); if (c && !cities.includes(c)) cities.push(c); }
+  }
   const list = cities.length ? cities : ["London"];
   const events = await findEvents(period, list);
   await getMonth(period);

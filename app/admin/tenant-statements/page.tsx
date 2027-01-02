@@ -96,17 +96,24 @@ export default function TenantStatementsPage() {
       {error && <ErrorNote>{error}</ErrorNote>}
       {notice && <div style={{ marginBottom: 16 }}><SuccessNote>{notice}</SuccessNote></div>}
 
-      {!rows || !month ? <Loading /> : rows.length === 0 ? (
-        <EmptyState title={`No statements for ${period ? monthName(period) : "this month"} yet`}
-          body="Build them from Notion's Tenants and Rent Tracker. You'll check each one before it goes anywhere."
-          action={<Button variant="primary" onClick={build} disabled={!!busy}>{busy === "build" ? "Building…" : "Build statements"}</Button>} />
-      ) : (
-        <>
-          <MonthCard key={month.period} month={month} onSave={async (patch) => { await post({ action: "month", ...patch }); setMonth({ ...month, ...patch } as MonthRow); }} />
+      {!rows || !month ? <Loading /> : (<>
           <EventsCard key={`ev-${month.period}-${month.events_found_at ?? ""}`} month={month}
             onFind={async () => { const d = await post({ action: "find_events" }); await load(period); return d as { found: number; cities: string[] }; }}
             onSave={async (events) => { await post({ action: "month", events }); setMonth({ ...month, events }); }} />
+          <div style={{ height: 20 }} />
+          <MonthCard key={month.period} month={month} onSave={async (patch) => { await post({ action: "month", ...patch }); setMonth({ ...month, ...patch } as MonthRow); }} />
+      </>)}
 
+      {rows && month && rows.length === 0 && (
+        <div style={{ marginTop: 28 }}>
+          <EmptyState title={`No statements for ${period ? monthName(period) : "this month"} yet`}
+            body="Build them from the General Ledger and Notion's tenant list. You'll check each one before it goes anywhere."
+            action={<Button variant="primary" onClick={build} disabled={!!busy}>{busy === "build" ? "Building…" : "Build statements"}</Button>} />
+        </div>
+      )}
+
+      {rows && month && rows.length > 0 && (
+        <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "28px 0 4px" }}>
             <Tabs value={filter} onChange={(v) => { setFilter(v); setOpen(null); }} options={[
               { value: "ready", label: "Ready", count: groups.ready.length },
@@ -189,7 +196,7 @@ function EventsCard({ month, onFind, onSave }: { month: MonthRow; onFind: () => 
   async function update(next: LocalEvent[]) { setEvents(next); await onSave(next).catch((e) => setErr((e as Error).message)); }
   const fmt = (e: LocalEvent) => new Date(`${e.date}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) + (e.endDate ? ` – ${new Date(`${e.endDate}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" })}` : "");
   return (
-    <Card style={{ marginTop: 20 }}>
+    <Card>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <div>
           <div style={{ fontSize: 17, fontWeight: 700, color: C.navy }}>Around town</div>
