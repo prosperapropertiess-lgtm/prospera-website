@@ -404,6 +404,25 @@ export async function fetchRentForMonth(month: string, year: number): Promise<Re
   }));
 }
 
+/** Every Rent Tracker row. Tenant statements need all of them to work out a running balance. */
+export async function fetchAllRent(): Promise<(RentEntry & { dueDate: string | null })[]> {
+  const pages = await queryDatabase(DB.rentTracker);
+  return pages.map(p => ({
+    id: pageId(p),
+    entry: text(p, "Entry"),
+    propertyId: relations(p, "Property")[0] ?? "",
+    tenantId: relations(p, "Tenant")[0] ?? null,
+    month: text(p, "Month"),
+    year: num(p, "Year"),
+    amountDue: num(p, "Amount Due"),
+    amountPaid: num(p, "Amount Paid"),
+    datePaid: dateStart(p, "Date Paid"),
+    dueDate: dateStart(p, "Due Date"),
+    paymentStatus: text(p, "Payment Status"),
+    notes: text(p, "Notes"),
+  }));
+}
+
 export async function fetchRentForYear(year: number): Promise<RentEntry[]> {
   const pages = await queryDatabase(DB.rentTracker, {
     property: "Year",

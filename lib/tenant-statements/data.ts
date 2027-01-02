@@ -1,0 +1,135 @@
+/**
+ * Tenant statements: the facts for each tenant's monthly note.
+ *
+ * Everything here is worked out by code from the books. No AI touches the
+ * numbers. The source today is Notion (Tenants + Rent Tracker + Maintenance);
+ * `loadSource` is the only place that knows that, so moving the books to
+ * Supabase later means replacing one function.
+ */
+import { fetchAllTenants, fetchAllProperties, fetchAllRent, fetchMaintenanceForProperties } from "@/lib/notion";
+
+export const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+export interface Warning { level: "red" | "amber"; text: string }
+
+export interface HistoryRow { label: string; due: number; paid: number; status: "paid" | "partial" | "unpaid" | "credit" }
+
+export interface TenantStatementData {
+  period: string;             // YYYY-MM
+  monthLabel: string;         // January 2027
+  monthName: string;          // January
+  tenantName: string;
+  greeting: string;           // first names
+  home: string;               // address line shown in the email
+  rentDue: number | null;     // this month
+  rentPaid: number;           // this month
+  datePaid: string | null;
+  status: "paid" | "partial" | "unpaid" | "none";
+  balance: number;            // everything owing up to and including this month; negative = credit
+  history: HistoryRow[];      // up to the last 6 months, newest first
+  nextDue: { date: string; amount: number | null };
+  leaseEnd: string | null;
+  portalUrl: string | null;
+}
+
+// ── The books (Notion today) ─────────────────────────────────────────────
+
+export interface SourceTenant { id: string; name: string; email: string; propertyId: string; monthlyRent: number | null; leaseEnd: string | null; status: string }
+export interface SourceRent { tenantId: string | null; propertyId: string; month: string; year: number | null; due: number | null; paid: number | null; datePaid: string | null; status: string }
+export interface SourceRepair { propertyId: string; issue: string; status: string; reported: string | null; completed: string | null }
+export interface Source { tenants: SourceTenant[]; homes: Map<string, string>; rent: SourceRent[]; repairs: SourceRepair[] }
+
+export async function loadSource(): Promise<Source> {
+  const [tenants, props, rent] = await Promise.all([fetchAllTenants(), fetchAllProperties(), fetchAllRent()]);
+  const repairs = await fetchMaintenanceForProperties(props.map((p) => p.id));
+  return {
+    tenants: tenants.map((t) => ({ id: t.id, name: t.name, email: t.email, propertyId: t.propertyId, monthlyRent: t.monthlyRent, leaseEnd: t.leaseEnd, status: t.status })),
+    homes: new Map(props.map((p) => [p.id, p.address || p.name])),
+    rent: rent.map((r) => ({ tenantId: r.tenantId, propertyId: r.propertyId, month: r.month, year: r.year, due: r.amountDue, paid: r.amountPaid, datePaid: r.datePaid, status: r.paymentStatus })),
+    repairs: repairs.map((m) => ({ propertyId: m.propertyId, issue: m.issue, status: m.status, reported: m.dateReported, completed: m.dateCompleted })),
+  };
+}
+
+// ── Working it out ───────────────────────────────────────────────────────
+
+const periodOf = (r: SourceRent) => {
+  const m = MONTHS.indexOf(r.month);
+  return m >= 0 && r.year ? `${r.year}-${String(m + 1).padStart(2, "0")}` : null;
+};
+const labelOf = (period: string) => { const [y, m] = period.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
+const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? full;
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+function rowStatus(due: number, paid: number): HistoryRow["status"] {
+  if (paid > due + 0.005) return "credit";
+  if (paid >= due - 0.005) return "paid";
+  return paid > 0 ? "partial" : "unpaid";
+}
+
+export function isActive(t: SourceTenant) { return !/ended|former|moved out|past/i.test(t.status); }
+
+/** Facts for one tenant and month, plus what Ebin should check before sending. */
+export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl: string | null): { data: TenantStatementData; warnings: Warning[]; homeLines: string[] } {
+  const [y, m] = period.split("-").map(Number);
+  const mine = src.rent.filter((r) => r.tenantId === t.id).map((r) => ({ ...r, period: periodOf(r) })).filter((r) => r.period && r.period <= period);
+  const thisMonth = mine.filter((r) => r.period === period);
+  const rentDue = thisMonth.length ? thisMonth.reduce((s, r) => s + (r.due ?? 0), 0) : null;
+  const rentPaid = thisMonth.reduce((s, r) => s + (r.paid ?? 0), 0);
+  const datePaid = thisMonth.map((r) => r.datePaid).filter(Boolean).sort().pop() ?? null;
+  const balance = cents(mine.reduce((s, r) => s + (r.due ?? 0) - (r.paid ?? 0), 0));
+
+  const byPeriod = new Map<string, { due: number; paid: number }>();
+  for (const r of mine) {
+    const cur = byPeriod.get(r.period!) ?? { due: 0, paid: 0 };
+    byPeriod.set(r.period!, { due: cur.due + (r.due ?? 0), paid: cur.paid + (r.paid ?? 0) });
+  }
+  const history = [...byPeriod.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6)
+    .map(([p, v]) => ({ label: labelOf(p), due: cents(v.due), paid: cents(v.paid), status: rowStatus(v.due, v.paid) }));
+
+  const status: TenantStatementData["status"] = rentDue == null ? "none" : rentPaid >= rentDue - 0.005 ? "paid" : rentPaid > 0 ? "partial" : "unpaid";
+  const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  const home = src.homes.get(t.propertyId) ?? "";
+
+  const data: TenantStatementData = {
+    period, monthLabel: labelOf(period), monthName: MONTHS[m - 1], tenantName: t.name, greeting: firstName(t.name) || "there", home,
+    rentDue: rentDue == null ? null : cents(rentDue), rentPaid: cents(rentPaid), datePaid, status, balance, history,
+    nextDue: { date: next, amount: t.monthlyRent ?? (rentDue == null ? null : cents(rentDue)) },
+    leaseEnd: t.leaseEnd, portalUrl,
+  };
+
+  const warnings: Warning[] = [];
+  if (!t.email?.trim()) warnings.push({ level: "red", text: "No email for this tenant in Notion." });
+  if (rentDue == null) warnings.push({ level: "red", text: `No ${MONTHS[m - 1]} rent row for this tenant in Notion's Rent Tracker. Add it, then rebuild.` });
+  if (status === "paid" && !datePaid) warnings.push({ level: "amber", text: "Marked paid but there's no Date Paid. The email won't say when it came in." });
+  if (balance > 0.005) warnings.push({ level: "amber", text: `The email tells them they owe $${balance.toFixed(2)}. Check that's right.` });
+  if (!home) warnings.push({ level: "amber", text: "This tenant isn't linked to a home in Notion." });
+
+  return { data, warnings, homeLines: defaultHomeLines(t, src, period) };
+}
+
+// Costs and quotes are between us and the owner, never the tenant.
+const clean = (s: string) => s.replace(/\$\s?[\d,]+(\.\d+)?k?/gi, "").replace(/\b(quote|owner approval|sent to owner)\b.*$/i, "").replace(/\s*[—–-]\s*$/, "").replace(/\s{2,}/g, " ").trim();
+const FRIENDLY: Record<string, string> = {
+  "Quote Requested": "being arranged", "Quote Received": "being arranged", "Sent to Owner": "being arranged", "Owner Approved": "approved and being booked",
+  "Work Scheduled": "booked in", "In Progress": "underway", "On Hold": "paused for now",
+};
+
+/** The starting "At your home this month" lines. Ebin can change every one before sending. */
+function defaultHomeLines(t: SourceTenant, src: Source, period: string): string[] {
+  const out: string[] = [];
+  const start = `${period}-01`, end = `${period}-31`;
+  for (const r of src.repairs.filter((x) => x.propertyId === t.propertyId)) {
+    const issue = clean(r.issue);
+    if (!issue) continue;
+    if (r.status === "Done" && r.completed && r.completed >= start && r.completed <= end) out.push(`Fixed: ${issue}.`);
+    else if (r.status !== "Done") out.push(`${issue}: ${FRIENDLY[r.status] ?? "on our list"}.`);
+  }
+  if (t.leaseEnd) {
+    const days = (Date.parse(t.leaseEnd) - Date.parse(start)) / 864e5;
+    if (days >= 0 && days <= 75) {
+      const d = new Date(`${t.leaseEnd}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", day: "numeric", timeZone: "UTC" });
+      out.push(`Your lease term ends on ${d}. You don't need to do anything yet. We'll be in touch before then about next steps.`);
+    }
+  }
+  return out;
+}
