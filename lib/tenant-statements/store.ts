@@ -146,7 +146,8 @@ export async function sendOne(id: string, month?: MonthRow): Promise<void> {
   const { data: claimed } = await db().from("tenant_statements").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", id).eq("status", "draft").select("id");
   if (!claimed?.length) throw new Error("This one isn't a draft any more.");
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from: FROM, replyTo: EBIN, to: r.emails, subject, html,
+    // Ebin gets a copy of every statement while the system is new.
+    from: FROM, replyTo: EBIN, to: r.emails, cc: [EBIN], subject, html,
     headers: { "X-Entity-Ref-ID": `tenant-statement-${r.period}-${r.tenant_key}` },
   });
   if (error) {

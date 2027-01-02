@@ -89,7 +89,8 @@ export async function sendLogged(o: { placementId: string | null; kind: string; 
     const { data } = await db().from("placement_emails").insert({ placement_id: o.placementId, kind: o.kind, recipient: o.to, subject: o.subject, html: o.html, idempotency_key: o.key }).select("id").single();
     id = data!.id;
   }
-  return deliver(id!, o.cc);
+  // Ebin is copied on every owner email unless the caller already chose who to copy.
+  return deliver(id!, o.cc ?? [ADMIN_EMAIL]);
 }
 
 export async function deliver(emailId: string, cc?: string[]) {
