@@ -5,9 +5,9 @@ _This file is updated by the SEO agent every time a post is published. It tracks
 ---
 
 ## Last Updated
-2027-01-01
+2027-01-02
 
-## Posts Written: 156 total
+## Posts Written: 157 total
 
 ### MONEY keywords (8)
 - property-management-london-ontario ✅
@@ -706,3 +706,6 @@ Pages currently competing for the same query — do not add new blog posts targe
   (2) Tier 2 commercial links: all 5 top Tier 2 posts already link to /pricing or /services/tenant-placement — no change needed.
   (3) Technical fix: #1 /pricing meta title confirmed already fixed in app/pricing/page.tsx. #2 (residential-property-management-london-ontario 301) needs code — exact next.config.ts insertion documented in the Recommended Next Posts list above. No code changed.
   - Next edit-queue target: landlord-entry-rights-ontario (~1,373 words). Remaining pending: abandoned-tenancy-ontario, pet-policies-ontario-rentals, tenant-screening-red-flags (now ~1,502).
+
+- 2027-01-02: Published hoarding-tenant-ontario-landlord — NEW GAP (grep for "hoard" across content/blog returned zero files). Targets "hoarding tenant Ontario," "tenant hoarding rental unit Ontario landlord," "can I evict a tenant for hoarding Ontario." Core angle: act in order — inspect with 24h written notice, fix fire risk first, talk and accommodate under the Human Rights Code, written staged plan, N5 only if help fails (N7 only for serious safety), and show accommodation efforts at the LTB (s.83). Sources read this run: OHRC Policy on human rights and rental housing, section VI duty to accommodate (three undue-hardship factors only; inconvenience is not a factor; offer help before punitive action); Ontario Fire Code O. Reg. 213/07 Sentences 2.4.1.1.(1) (combustible accumulation) and 2.7.1.7.(1) (egress kept free of obstructions). The RTA page on ontario.ca could NOT be fetched this run (client error); RTA points (ss. 20, 26, 27, 33, 34, 62, 64, 83; 24h/8am–8pm entry; N5 20-day/7-day/6-month rules) match what existing repo posts already state but were not re-verified. No fees, costs or LTB outcome statistics were used. Internal links: landlord-entry-rights-ontario, fire-safety-ontario-landlords, ontario-human-rights-code-landlords, n5-notice-ontario, l2-application-ontario-landlord-guide. ~2,470 words.
+  - Follow-up (optimization pass): link to this post from pest-control-ontario-rentals, n5-notice-ontario (damage section), fire-safety-ontario-landlords (combustibles/egress) and ontario-human-rights-code-landlords (duty to accommodate examples).
