@@ -25,7 +25,7 @@ export interface TenantStatementData {
   rentDue: number | null;     // this month
   rentPaid: number;           // this month
   datePaid: string | null;
-  status: "paid" | "partial" | "unpaid" | "none";
+  status: "paid" | "covered" | "partial" | "unpaid" | "none";   // covered = short this month, but earlier credit covers it
   balance: number;            // everything owing up to and including this month; negative = credit
   history: HistoryRow[];      // up to the last 6 months, newest first
   nextDue: { date: string; amount: number | null };
@@ -87,7 +87,10 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
   const history = [...byPeriod.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6)
     .map(([p, v]) => ({ label: labelOf(p), due: cents(v.due), paid: cents(v.paid), status: rowStatus(v.due, v.paid) }));
 
-  const status: TenantStatementData["status"] = rentDue == null ? "none" : rentPaid >= rentDue - 0.005 ? "paid" : rentPaid > 0 ? "partial" : "unpaid";
+  const status: TenantStatementData["status"] = rentDue == null ? "none"
+    : rentPaid >= rentDue - 0.005 ? "paid"
+    : balance <= 0.005 ? "covered"
+    : rentPaid > 0 ? "partial" : "unpaid";
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
   const home = src.homes.get(t.propertyId)?.address ?? "";
   const city = src.homes.get(t.propertyId)?.city ?? "London";
@@ -103,7 +106,22 @@ export function buildFor(t: SourceTenant, src: Source, period: string, portalUrl
   if (!t.email?.trim()) warnings.push({ level: "red", text: "No email for this tenant in Notion." });
   if (rentDue == null) warnings.push({ level: "red", text: `No ${MONTHS[m - 1]} rent row for this tenant in Notion's Rent Tracker. Add it, then rebuild.` });
   if (status === "paid" && !datePaid) warnings.push({ level: "amber", text: "Marked paid but there's no Date Paid. The email won't say when it came in." });
+  // The balance is only as good as the rows behind it: a missing month makes it wrong.
+  const periods = [...byPeriod.keys()].sort();
+  if (periods.length) {
+    const missing: string[] = [];
+    let [cy, cm] = periods[0].split("-").map(Number);
+    while (`${cy}-${String(cm).padStart(2, "0")}` < period) {
+      const p = `${cy}-${String(cm).padStart(2, "0")}`;
+      if (!byPeriod.has(p)) missing.push(labelOf(p));
+      cm++; if (cm > 12) { cm = 1; cy++; }
+    }
+    if (missing.length) warnings.push({ level: "red", text: `No rent rows linked to this tenant for ${missing.join(", ")}. The balance only adds up the months that are there, so it's likely wrong. Add or link those rows in Notion, then rebuild.` });
+  }
+  const unlinked = src.rent.filter((r) => !r.tenantId && r.propertyId && r.propertyId === t.propertyId).length;
+  if (unlinked) warnings.push({ level: "amber", text: `${unlinked} rent row${unlinked === 1 ? "" : "s"} for this home ${unlinked === 1 ? "isn't" : "aren't"} linked to any tenant in Notion. If ${unlinked === 1 ? "it's" : "they're"} this tenant's, set the Tenant field.` });
   if (balance > 0.005) warnings.push({ level: "amber", text: `The email tells them they owe $${balance.toFixed(2)}. Check that's right.` });
+  if (balance < -0.005) warnings.push({ level: "amber", text: `The email tells them they have $${(-balance).toFixed(2)} in credit. Check that's right before sending.` });
   if (!home) warnings.push({ level: "amber", text: "This tenant isn't linked to a home in Notion." });
 
   return { data, warnings, homeLines: defaultHomeLines(t, src, period) };

@@ -11,7 +11,7 @@ type Filter = "ready" | "fix" | "sent" | "skipped";
 const monthName = (p: string) => { const [y, m] = p.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("en-CA", { month: "long", year: "numeric" }); };
 const needsFix = (r: StatementRow) => r.warnings.some((w) => w.level === "red") || !r.emails.length;
 const PAY: Record<string, { label: string; tone: Tone }> = {
-  paid: { label: "Paid", tone: "green" }, partial: { label: "Part paid", tone: "amber" }, unpaid: { label: "Not paid", tone: "red" }, none: { label: "No rent row", tone: "grey" },
+  paid: { label: "Paid", tone: "green" }, covered: { label: "Paid with credit", tone: "green" }, partial: { label: "Part paid", tone: "amber" }, unpaid: { label: "Not paid", tone: "red" }, none: { label: "No rent row", tone: "grey" },
 };
 
 export default function TenantStatementsPage() {

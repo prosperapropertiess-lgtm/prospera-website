@@ -37,7 +37,7 @@ export interface RenderInput {
 }
 
 export function statementSubject(d: TenantStatementData): string {
-  if (d.status === "paid") return `Thanks for ${d.monthName}'s rent, ${d.greeting}. Here's your statement`;
+  if (d.status === "paid" || d.status === "covered") return `Thanks for ${d.monthName}'s rent, ${d.greeting}. Here's your statement`;
   return `Your ${d.monthName} statement, ${d.home}`;
 }
 
@@ -48,6 +48,15 @@ function headline(d: TenantStatementData): { title: string; lede: string; previe
       ? `Your ${d.monthName} rent of ${money(d.rentDue!)} came in${paidOn}. You also have ${money(-d.balance)} in credit with us.`
       : `Your ${d.monthName} rent of ${money(d.rentDue!)} came in${paidOn}. You're all caught up.`;
     return { title: `Thank you, ${d.greeting}.`, lede, preview: `Rent received${paidOn}. Your ${d.monthName} statement, plus what's on around town.` };
+  }
+  if (d.status === "covered") {
+    const rest = Math.max((d.rentDue ?? 0) - d.rentPaid, 0);
+    const left = -d.balance;
+    return {
+      title: `Thank you, ${d.greeting}.`,
+      lede: `We received ${money(d.rentPaid)}${paidOn}. Your credit with us covered the other ${money(rest)}${left > 0.005 ? `, and you still have ${money(left)} in credit` : ", so you're all caught up"}.`,
+      preview: `Payment received${paidOn}. Your ${d.monthName} statement, plus what's on around town.`,
+    };
   }
   if (d.status === "partial") {
     return {
