@@ -39,7 +39,7 @@ interface Req {
 export default function ViewingRequestsPage() {
   const [reqs, setReqs] = useState<Req[] | null>(null);
   const [tab, setTab] = useState<"leads" | "booked" | "done">("leads");
-  const [mode, setMode] = useState<"board" | "swipe">("board");
+  const [mode, setMode] = useState<"homes" | "board" | "swipe">("homes");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -119,9 +119,9 @@ export default function ViewingRequestsPage() {
         ]} />
         {tab === "leads" && (
           <div style={{ display: "inline-flex", background: "#EFEBE5", borderRadius: 12, padding: 3 }}>
-            {(["board", "swipe"] as const).map((m) => (
+            {(["homes", "board", "swipe"] as const).map((m) => (
               <button key={m} onClick={() => setMode(m)} style={{ border: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600, padding: "7px 16px", borderRadius: 9, background: mode === m ? C.surface : "transparent", color: mode === m ? C.navy : C.muted, boxShadow: mode === m ? "0 1px 2px rgba(31,47,58,.10)" : "none" }}>
-                {m === "board" ? "Board" : "One at a time"}
+                {m === "homes" ? "By home" : m === "board" ? "Hot / Warm / Cold" : "One at a time"}
               </button>
             ))}
           </div>
@@ -131,6 +131,27 @@ export default function ViewingRequestsPage() {
       {!reqs ? <Loading /> : tab === "leads" ? (
         mode === "swipe" ? <SwipeDeck requests={deck} focusId={focusId} onChanged={load} /> : leads.length === 0 ? (
           <EmptyState title="No one waiting for a call" body="New requests show up here as soon as someone sends the form." />
+        ) : mode === "homes" ? (
+          <div style={{ display: "grid", gap: 28 }}>
+            {byHome(open).map((g) => (
+              <section key={g.key}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", padding: "0 4px 10px", borderBottom: `1px solid ${C.borderStrong}`, marginBottom: 12 }}>
+                  <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.navy }}>{g.address}</h2>
+                  <span style={{ fontSize: 15, color: C.muted }}>{money(g.price)}/mo</span>
+                  <span style={{ fontSize: 14, color: C.muted, marginLeft: "auto" }}>
+                    {g.leads.length} {g.leads.length === 1 ? "lead" : "leads"}
+                    {(["hot", "warm", "cold"] as Heat[]).map((h) => { const n = g.leads.filter((l) => l.heat === h).length; return n ? ` · ${n} ${HEAT[h].label.toLowerCase()}` : ""; }).join("")}
+                  </span>
+                </div>
+                <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", alignItems: "start" }}>
+                  {g.leads.map((l) => (
+                    <LeadCard key={l.key} l={l} home busy={busy === l.key} focus={l.reqs.some((r) => r.id === focusId)}
+                      onBook={(r) => setBooking(r)} onCalled={() => setLead(l, "contacted")} onNotFit={() => setLead(l, "not_a_fit")} />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         ) : (
           <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", alignItems: "start" }}>
             {(["hot", "warm", "cold"] as Heat[]).map((h) => (
@@ -175,7 +196,7 @@ const HEAT: Record<Heat, { label: string; hint: string; dot: string }> = {
   cold: { label: "Cold", hint: "Long shot or gone quiet", dot: C.borderStrong },
 };
 
-interface Lead { key: string; name: string; phone: string; email: string | null; reqs: Req[]; heat: Heat; score: number; tags: HeatTag[]; oldest: string; newest: string; called: boolean }
+interface Lead { also?: string[]; key: string; name: string; phone: string; email: string | null; reqs: Req[]; heat: Heat; score: number; tags: HeatTag[]; oldest: string; newest: string; called: boolean }
 
 // One lead per person: their open requests together, scored by their best one.
 function toLeads(open: Req[]): Lead[] {
@@ -189,7 +210,28 @@ function toLeads(open: Req[]): Lead[] {
   });
 }
 
-function LeadCard({ l, busy, focus, onBook, onCalled, onNotFit }: { l: Lead; busy: boolean; focus: boolean; onBook: (r: Req) => void; onCalled: () => void; onNotFit: () => void }) {
+// One section per home, hottest first. A person who asked about 3 homes shows under each,
+// with the other homes named, so "Not a fit" here only closes this home's request.
+function byHome(open: Req[]) {
+  const people = new Map<string, Req[]>();
+  for (const r of open) people.set(r.person, [...(people.get(r.person) ?? []), r]);
+  const homes = new Map<string, { key: string; address: string; price: number; leads: Lead[] }>();
+  for (const r of open) {
+    const key = r.property_id ?? r.property_snapshot.address;
+    const g = homes.get(key) ?? { key, address: r.property_snapshot.address, price: r.property_snapshot.price, leads: [] };
+    const others = (people.get(r.person) ?? []).filter((x) => x.id !== r.id);
+    g.leads.push({ key: r.id, name: r.full_name, phone: r.phone, email: r.email ?? others.find((x) => x.email)?.email ?? null, reqs: [r], heat: r.heat, score: r.score, tags: r.tags, oldest: r.created_at, newest: r.created_at, called: r.status === "contacted", also: others.map((x) => x.property_snapshot.address) });
+    homes.set(key, g);
+  }
+  const rank = { hot: 0, warm: 1, cold: 2 };
+  const out = [...homes.values()];
+  for (const g of out) g.leads.sort((a, b) => b.score - a.score || a.oldest.localeCompare(b.oldest));
+  // Homes with the most hot leads first, then the most leads.
+  return out.sort((a, b) => b.leads.filter((l) => l.heat === "hot").length - a.leads.filter((l) => l.heat === "hot").length || b.leads.length - a.leads.length || a.address.localeCompare(b.address))
+    .map((g) => ({ ...g, leads: g.leads.sort((a, b) => rank[a.heat] - rank[b.heat] || b.score - a.score) }));
+}
+
+function LeadCard({ l, home, busy, focus, onBook, onCalled, onNotFit }: { l: Lead; home?: boolean; busy: boolean; focus: boolean; onBook: (r: Req) => void; onCalled: () => void; onNotFit: () => void }) {
   const [open, setOpen] = useState(false);
   const best = l.reqs[0];
   const details = describeAnswers(best.answers ?? {}).filter((x) => x.id !== "income" && x.id !== "credit");
@@ -200,17 +242,21 @@ function LeadCard({ l, busy, focus, onBook, onCalled, onNotFit }: { l: Lead; bus
           <div style={{ fontSize: 17, fontWeight: 700, color: C.navy }}>{l.name}</div>
           <div style={{ fontSize: 13, color: C.muted }}>Sent {ago(l.newest)}{l.reqs.length > 1 ? ` · ${l.reqs.length} homes` : ""}</div>
         </div>
-        {l.called && <Badge tone="blue">Called</Badge>}
+        <div style={{ display: "flex", gap: 6 }}>
+          {l.called && <Badge tone="blue">Called</Badge>}
+          {home && <Badge tone={l.heat === "hot" ? "green" : l.heat === "warm" ? "amber" : "grey"}>{HEAT[l.heat].label}</Badge>}
+        </div>
       </div>
 
-      <div style={{ marginTop: 10, display: "grid", gap: 4 }}>
+      {home && !!l.also?.length && <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>Also asked about {l.also.join(", ")}</div>}
+      {!home && <div style={{ marginTop: 10, display: "grid", gap: 4 }}>
         {l.reqs.map((r) => (
           <div key={r.id} style={{ fontSize: 14, color: C.text, display: "flex", justifyContent: "space-between", gap: 8 }}>
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.property_snapshot.address}</span>
             <span style={{ color: C.muted, whiteSpace: "nowrap" }}>{money(r.property_snapshot.price)}</span>
           </div>
         ))}
-      </div>
+      </div>}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
         {l.tags.map((t) => (
